@@ -112,7 +112,7 @@ export class FinanceRepository {
     partyType?: string;
     status?: string;
   }): Promise<{ rows: any[]; total: number }> {
-    const where: string[] = [`NOT EXISTS (SELECT 1 FROM settlement_commission_items sci JOIN commissions sc ON sc.id = sci.commission_id JOIN orders so ON so.id = sc.order_id WHERE sci.settlement_id = s.id AND so.is_test IS TRUE)`];
+    const where: string[] = [];
     const params: unknown[] = [];
     let i = 1;
 
@@ -141,7 +141,13 @@ export class FinanceRepository {
         COALESCE(st.name_ar, du.full_name) AS party_name,
         s.period_start, s.period_end,
         s.gross_amount, s.commission_amount, s.net_amount, s.currency,
-        s.status, s.notes, s.settled_at, s.created_at
+        s.status, s.notes, s.settled_at, s.created_at,
+        EXISTS (
+          SELECT 1 FROM settlement_commission_items sci
+          JOIN commissions sc ON sc.id = sci.commission_id
+          JOIN orders so ON so.id = sc.order_id
+          WHERE sci.settlement_id = s.id AND so.is_test IS TRUE
+        ) AS has_test_orders
       FROM settlements s
       LEFT JOIN stores st ON st.id = s.party_id AND s.party_type = 'store'
       LEFT JOIN users du ON du.id = s.party_id AND s.party_type = 'driver'
@@ -240,12 +246,17 @@ export class FinanceRepository {
         COALESCE(st.name_ar, du.full_name) AS party_name,
         s.period_start, s.period_end,
         s.gross_amount, s.commission_amount, s.net_amount, s.currency,
-        s.status, s.notes, s.settled_at, s.created_at
+        s.status, s.notes, s.settled_at, s.created_at,
+        EXISTS (
+          SELECT 1 FROM settlement_commission_items sci
+          JOIN commissions sc ON sc.id = sci.commission_id
+          JOIN orders so ON so.id = sc.order_id
+          WHERE sci.settlement_id = s.id AND so.is_test IS TRUE
+        ) AS has_test_orders
       FROM settlements s
       LEFT JOIN stores st ON st.id = s.party_id AND s.party_type = 'store'
       LEFT JOIN users du ON du.id = s.party_id AND s.party_type = 'driver'
       WHERE s.id = $1
-        AND NOT EXISTS (SELECT 1 FROM settlement_commission_items sci JOIN commissions sc ON sc.id = sci.commission_id JOIN orders so ON so.id = sc.order_id WHERE sci.settlement_id = s.id AND so.is_test IS TRUE)
       LIMIT 1
       `,
       [id],
