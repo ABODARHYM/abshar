@@ -40,18 +40,7 @@ describe('Full Order Flow E2E', () => {
   let orderNumber: string;
 
   beforeAll(async () => {
-    // ═══ 0) تنظيف حالة المندوب قبل الاختبار ═══
-    const { execSync } = require('child_process');
-    try {
-      execSync(
-        `psql "postgresql://postgres:postgres@localhost:5432/absher_bi" -c "UPDATE drivers SET availability = 'online' WHERE status = 'active'; DELETE FROM driver_assignments WHERE status = 'offered';"`,
-        { stdio: 'ignore' }
-      );
-      console.log('✅ تم تنظيف حالة المندوب');
-    } catch (e) {
-      console.warn('⚠️  فشل تنظيف المندوب:', (e as Error).message);
-    }
-
+    // E2E fixtures must be provisioned explicitly; tests never mutate shared DB state.
     const customer = await login('test@example.com', 'Test12345');
     customerToken = customer.tokens.accessToken;
 
