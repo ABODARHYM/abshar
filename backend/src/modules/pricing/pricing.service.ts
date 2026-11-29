@@ -40,11 +40,6 @@ interface PricingResult {
   distanceSource: 'routing_api';
 }
 
-const APPROVED_DISTANCE_BANDS: Array<{ min: number; max: number | null }> = [
-  { min: 0, max: 2 }, { min: 2, max: 4 }, { min: 4, max: 6 },
-  { min: 6, max: 10 }, { min: 10, max: 15 }, { min: 15, max: null },
-];
-
 @Injectable()
 export class PricingService {
   private readonly logger = new Logger(PricingService.name);
@@ -71,7 +66,7 @@ export class PricingService {
 
   /**
    * Calculate delivery only from an active, administrator-approved zone,
-   * a verified coverage polygon, a configured road route, and one approved tier.
+   * a verified coverage polygon, a configured road route, and one administrator-configured tier.
    * There is deliberately no store/global fee fallback.
    */
   async calculate(ctx: PricingContext): Promise<PricingResult> {
@@ -348,9 +343,12 @@ export class PricingService {
   async createDistanceTier(input: {
     zoneId: string; minDistanceKm: number; maxDistanceKm: number | null; deliveryFee: number;
   }): Promise<DistanceTierRow> {
-    if (!APPROVED_DISTANCE_BANDS.some((band) => band.min === input.minDistanceKm && band.max === input.maxDistanceKm)) {
+    if (!Number.isFinite(input.minDistanceKm) || input.minDistanceKm < 0
+        || (input.maxDistanceKm !== null
+          && (!Number.isFinite(input.maxDistanceKm) || input.maxDistanceKm <= input.minDistanceKm))
+        || !Number.isFinite(input.deliveryFee) || input.deliveryFee < 0) {
       throw new BadRequestException({ code: ErrorCode.ValidationFailed,
-        message: 'شرائح المسافة المعتمدة هي: 0–2، أكثر من 2–4، أكثر من 4–6، أكثر من 6–10، أكثر من 10–15، وأكثر من 15 كم.' });
+        message: 'حدود المسافة غير صالحة. يجب أن تكون البداية صفراً أو أكثر، والنهاية أكبر من البداية، أو اترك النهاية مفتوحة. الرسوم لا تقل عن صفر.' });
     }
     const zone = await this.repo.getZoneById(input.zoneId);
     if (!zone) {
@@ -378,9 +376,10 @@ export class PricingService {
     const nextMin = fields.minDistanceKm ?? Number(current.min_distance_km);
     const nextMax = fields.maxDistanceKm !== undefined
       ? fields.maxDistanceKm : (current.max_distance_km === null ? null : Number(current.max_distance_km));
-    if (!APPROVED_DISTANCE_BANDS.some((band) => band.min === nextMin && band.max === nextMax)) {
+    if (!Number.isFinite(nextMin) || nextMin < 0
+        || (nextMax !== null && (!Number.isFinite(nextMax) || nextMax <= nextMin))) {
       throw new BadRequestException({ code: ErrorCode.ValidationFailed,
-        message: 'لا يمكن تغيير حدود الشريحة عن شرائح المسافة المعتمدة.' });
+        message: 'حدود المسافة غير صالحة. يجب أن تكون البداية صفراً أو أكثر، والنهاية أكبر من البداية، أو اترك النهاية مفتوحة.' });
     }
     try {
       const row = await this.repo.updateDistanceTier(id, fields);
