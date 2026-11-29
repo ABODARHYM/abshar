@@ -83,17 +83,17 @@ describe('real migration files', () => {
 
 describe('stripOuterTransactionStatements', () => {
   it('removes outer BEGIN and COMMIT while preserving the SQL body', () => {
-    const sql = '-- header\\nBEGIN;\\nSELECT 1;\\nCOMMIT;\\n';
-    expect(stripOuterTransactionStatements(sql)).toBe('-- header\\nSELECT 1;\\n');
+    const sql = '-- header\nBEGIN;\nSELECT 1;\nCOMMIT;\n';
+    expect(stripOuterTransactionStatements(sql)).toBe('-- header\nSELECT 1;\n');
   });
   it('leaves SQL without outer transaction wrappers unchanged', () => {
-    expect(stripOuterTransactionStatements('SELECT 1;\\n')).toBe('SELECT 1;\\n');
+    expect(stripOuterTransactionStatements('SELECT 1;\n')).toBe('SELECT 1;\n');
   });
   it('removes the wrapper from migration 031 without altering its body', () => {
     const sql = readFileSync(join(__dirname, 'migrations', '031_store_applications.sql'), 'utf8');
     const stripped = stripOuterTransactionStatements(sql);
-    expect(stripped).not.toMatch(/^\\s*BEGIN\\s*;/i);
-    expect(stripped).not.toMatch(/COMMIT\\s*;\\s*$/i);
+    expect(stripped).not.toMatch(/^\s*BEGIN\s*;/i);
+    expect(stripped).not.toMatch(/COMMIT\s*;\s*$/i);
     expect(stripped).toContain('CREATE TABLE IF NOT EXISTS store_applications');
   });
 });
