@@ -434,7 +434,7 @@ export class StoreOwnerRepository {
     storeId: string,
     query: StoreOrderQueryDto,
   ): Promise<{ rows: StoreOrderRow[]; total: number }> {
-    const where: string[] = ['o.store_id = $1'];
+    const where: string[] = ['o.store_id = $1', 'o.is_test IS NOT TRUE'];
     const params: unknown[] = [storeId];
     let i = 2;
 
@@ -649,13 +649,13 @@ export class StoreOwnerRepository {
     }>(
       `
       SELECT
-        (SELECT COUNT(*)::text FROM orders WHERE store_id = $1) AS total_orders,
-        (SELECT COUNT(*)::text FROM orders WHERE store_id = $1 AND status = 'pending') AS pending_orders,
-        (SELECT COUNT(*)::text FROM orders WHERE store_id = $1 AND status = 'accepted') AS accepted_orders,
-        (SELECT COUNT(*)::text FROM orders WHERE store_id = $1 AND status = 'preparing') AS preparing_orders,
-        (SELECT COUNT(*)::text FROM orders WHERE store_id = $1 AND status = 'ready') AS ready_orders,
-        (SELECT COUNT(*)::text FROM orders WHERE store_id = $1 AND status = 'delivered') AS delivered_orders,
-        (SELECT COUNT(*)::text FROM orders WHERE store_id = $1 AND status = 'cancelled') AS cancelled_orders,
+        (SELECT COUNT(*)::text FROM orders WHERE store_id = $1 AND is_test IS NOT TRUE) AS total_orders,
+        (SELECT COUNT(*)::text FROM orders WHERE store_id = $1 AND status = 'pending' AND is_test IS NOT TRUE) AS pending_orders,
+        (SELECT COUNT(*)::text FROM orders WHERE store_id = $1 AND status = 'accepted' AND is_test IS NOT TRUE) AS accepted_orders,
+        (SELECT COUNT(*)::text FROM orders WHERE store_id = $1 AND status = 'preparing' AND is_test IS NOT TRUE) AS preparing_orders,
+        (SELECT COUNT(*)::text FROM orders WHERE store_id = $1 AND status = 'ready' AND is_test IS NOT TRUE) AS ready_orders,
+        (SELECT COUNT(*)::text FROM orders WHERE store_id = $1 AND status = 'delivered' AND is_test IS NOT TRUE) AS delivered_orders,
+        (SELECT COUNT(*)::text FROM orders WHERE store_id = $1 AND status = 'cancelled' AND is_test IS NOT TRUE) AS cancelled_orders,
         (SELECT COUNT(*)::text FROM products WHERE store_id = $1 AND deleted_at IS NULL) AS total_products,
         (SELECT COUNT(*)::text FROM products WHERE store_id = $1 AND deleted_at IS NULL AND is_available = true) AS available_products
       `,
@@ -672,7 +672,7 @@ export class StoreOwnerRepository {
         COALESCE(SUM(total), 0)::text AS total_revenue,
         COUNT(*)::text AS delivered_orders
       FROM orders
-      WHERE store_id = $1 AND status = 'delivered'
+      WHERE store_id = $1 AND status = 'delivered' AND is_test IS NOT TRUE
       GROUP BY COALESCE(NULLIF(BTRIM(currency), ''), 'UNKNOWN')
       ORDER BY currency
       `,
