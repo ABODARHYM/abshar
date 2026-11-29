@@ -18,7 +18,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "jest --passWithNoTests",
     "test:cov": "jest --coverage",
-    "vapid:generate": "node scripts/generate-vapid.js"
+    "vapid:generate": "node scripts/generate-vapid.js",
+    "test:e2e": "bash test/run-e2e.sh"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.26",
