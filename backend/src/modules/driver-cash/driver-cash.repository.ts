@@ -55,8 +55,10 @@ export class DriverCashRepository {
         COALESCE(SUM(CASE WHEN type = 'cod_collection' AND direction = 'credit' THEN amount ELSE 0 END), 0)::text AS total_collected,
         COALESCE(SUM(CASE WHEN direction = 'debit' AND (type = 'cash_remittance' OR (type = 'settlement_payout' AND settlement_id IS NULL)) THEN amount ELSE 0 END), 0)::text AS total_submitted,
         COALESCE(SUM(CASE WHEN type = 'driver_earning' AND direction = 'credit' THEN amount ELSE 0 END), 0)::text AS total_earnings
-      FROM transactions
-      WHERE account_type = 'driver' AND account_id = $1 AND currency = $2
+      FROM transactions t
+      LEFT JOIN orders o ON o.id = t.order_id
+      WHERE t.account_type = 'driver' AND t.account_id = $1 AND t.currency = $2
+        AND (t.order_id IS NULL OR o.is_test IS NOT TRUE)
       `,
       [driverId, currency],
     );
@@ -77,7 +79,7 @@ export class DriverCashRepository {
     query: { page: number; limit: number },
   ): Promise<{ rows: CashTransactionRow[]; total: number }> {
     const countRes = await this.db.query<{ count: string }>(
-      `SELECT COUNT(*)::text AS count FROM transactions WHERE account_type = 'driver' AND account_id = $1`,
+      `SELECT COUNT(*)::text AS count FROM transactions t LEFT JOIN orders o ON o.id = t.order_id WHERE t.account_type = 'driver' AND t.account_id = $1 AND (t.order_id IS NULL OR o.is_test IS NOT TRUE)`,
       [driverId],
     );
     const total = parseInt(countRes.rows[0]?.count ?? '0', 10);
@@ -99,6 +101,7 @@ export class DriverCashRepository {
       FROM transactions t
       LEFT JOIN orders o ON o.id = t.order_id
       WHERE t.account_type = 'driver' AND t.account_id = $1
+        AND (t.order_id IS NULL OR o.is_test IS NOT TRUE)
       ORDER BY t.created_at DESC
       LIMIT $2 OFFSET $3
       `,
@@ -132,7 +135,8 @@ export class DriverCashRepository {
       client,
       `SELECT account_type, account_id, direction, amount::text,
               amount = $2::numeric AS amount_matches, currency
-       FROM transactions WHERE order_id = $1 AND type = 'cod_collection' LIMIT 1`,
+       FROM transactions WHERE order_id = $1 AND type = 'cod_collection'
+         AND EXISTS (SELECT 1 FROM orders o WHERE o.id = transactions.order_id AND o.is_test IS NOT TRUE) LIMIT 1`,
       [params.orderId, params.amount],
     );
     if (existing.rows.length > 0) {
@@ -153,7 +157,8 @@ export class DriverCashRepository {
         INSERT INTO transactions (
           order_id, account_type, account_id, type, direction, amount, currency, description, created_by, idempotency_key
         )
-        VALUES ($1, 'driver', $2, 'cod_collection', 'credit', $3, $4, 'Cash on delivery collected', $2, $5)
+        SELECT $1, 'driver', $2, 'cod_collection', 'credit', $3, $4, 'Cash on delivery collected', $2, $5
+        FROM orders o WHERE o.id = $1 AND o.is_test IS NOT TRUE
         `,
         [params.orderId, params.driverId, params.amount, params.currency, `order:${params.orderId}:driver:cod_collection:credit`],
       );
@@ -164,7 +169,7 @@ export class DriverCashRepository {
       `
       UPDATE orders
       SET cash_collected_amount = $1, cash_collected_at = now()
-      WHERE id = $2
+      WHERE id = $2 AND is_test IS NOT TRUE
       `,
       [params.amount, params.orderId],
     );
@@ -193,7 +198,8 @@ export class DriverCashRepository {
       client,
       `SELECT account_type, account_id, direction, amount::text,
               amount = $2::numeric AS amount_matches, currency
-       FROM transactions WHERE order_id = $1 AND type = 'driver_earning' LIMIT 1`,
+       FROM transactions WHERE order_id = $1 AND type = 'driver_earning'
+         AND EXISTS (SELECT 1 FROM orders o WHERE o.id = transactions.order_id AND o.is_test IS NOT TRUE) LIMIT 1`,
       [params.orderId, params.amount],
     );
     if (existing.rows.length > 0) {
@@ -216,8 +222,9 @@ export class DriverCashRepository {
       INSERT INTO transactions (
         order_id, account_type, account_id, type, direction, amount, currency, description, created_by, idempotency_key
       )
-      VALUES ($1, 'driver', $2, 'driver_earning', 'credit', $3, $4, 'Driver earning', $2,
-        'order:' || $1::text || ':driver:driver_earning:credit')
+      SELECT $1, 'driver', $2, 'driver_earning', 'credit', $3, $4, 'Driver earning', $2,
+        'order:' || $1::text || ':driver:driver_earning:credit'
+       FROM orders o WHERE o.id = $1 AND o.is_test IS NOT TRUE
       `,
       [params.orderId, params.driverId, params.amount, params.currency],
     );
@@ -257,8 +264,10 @@ export class DriverCashRepository {
             WHEN type = 'settlement_payout' AND direction = 'debit' AND settlement_id IS NULL THEN -amount
             ELSE 0
           END), 0) AS within_balance
-        FROM transactions
-        WHERE account_type = 'driver' AND account_id = $1 AND currency = $3
+        FROM transactions t
+        LEFT JOIN orders o ON o.id = t.order_id
+        WHERE t.account_type = 'driver' AND t.account_id = $1 AND t.currency = $3
+          AND (t.order_id IS NULL OR o.is_test IS NOT TRUE)
         `,
         [driverId, amount, currency],
       );
@@ -342,6 +351,7 @@ export class DriverCashRepository {
       FROM drivers d
       JOIN users u ON u.id = d.user_id
       LEFT JOIN transactions t ON t.account_type = 'driver' AND t.account_id = d.user_id AND t.currency = $3
+         AND (t.order_id IS NULL OR NOT EXISTS (SELECT 1 FROM orders o WHERE o.id = t.order_id AND o.is_test IS TRUE))
       WHERE d.status = 'active'
       GROUP BY d.user_id, u.full_name, u.phone
       ORDER BY outstanding_cash DESC
