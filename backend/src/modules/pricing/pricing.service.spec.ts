@@ -279,11 +279,45 @@ describe('PricingService distance-tier pricing', () => {
     expect(result.distanceKm).toBe(2.001);
   });
 
-  it('accepts only the six approved distance band boundaries', async () => {
+  it('accepts administrator-defined distance bands that differ from the previous presets', async () => {
     const { service, repo } = makeService();
-    await service.createDistanceTier({ zoneId: 'zone-1', minDistanceKm: 0, maxDistanceKm: 2, deliveryFee: 300 });
-    expect(repo.createDistanceTier).toHaveBeenCalledWith({ zoneId: 'zone-1', minDistanceKm: 0, maxDistanceKm: 2, deliveryFee: 300 });
-    await expect(service.createDistanceTier({ zoneId: 'zone-1', minDistanceKm: 2, maxDistanceKm: 5, deliveryFee: 500 }))
-      .rejects.toBeInstanceOf(BadRequestException);
+    await service.createDistanceTier({
+      zoneId: 'zone-1', minDistanceKm: 1.25, maxDistanceKm: 3.75, deliveryFee: 425,
+    });
+    expect(repo.createDistanceTier).toHaveBeenCalledWith({
+      zoneId: 'zone-1', minDistanceKm: 1.25, maxDistanceKm: 3.75, deliveryFee: 425,
+    });
+  });
+
+  it('allows an administrator-defined open-ended distance tier', async () => {
+    const { service, repo } = makeService();
+    await service.createDistanceTier({
+      zoneId: 'zone-1', minDistanceKm: 17.5, maxDistanceKm: null, deliveryFee: 900,
+    });
+    expect(repo.createDistanceTier).toHaveBeenCalledWith({
+      zoneId: 'zone-1', minDistanceKm: 17.5, maxDistanceKm: null, deliveryFee: 900,
+    });
+  });
+
+  it('rejects invalid distance ranges before persistence', async () => {
+    const { service, repo } = makeService();
+    await expect(service.createDistanceTier({
+      zoneId: 'zone-1', minDistanceKm: 4, maxDistanceKm: 4, deliveryFee: 500,
+    })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.updateDistanceTier('tier-2-4', {
+      minDistanceKm: 5, maxDistanceKm: 4,
+    })).rejects.toBeInstanceOf(BadRequestException);
+    expect(repo.createDistanceTier).not.toHaveBeenCalled();
+    expect(repo.updateDistanceTier).not.toHaveBeenCalled();
+  });
+
+  it('allows administrators to edit both boundaries of an existing tier', async () => {
+    const { service, repo } = makeService();
+    await service.updateDistanceTier('tier-2-4', {
+      minDistanceKm: 2.5, maxDistanceKm: 5.25,
+    });
+    expect(repo.updateDistanceTier).toHaveBeenCalledWith('tier-2-4', {
+      minDistanceKm: 2.5, maxDistanceKm: 5.25,
+    });
   });
 });
