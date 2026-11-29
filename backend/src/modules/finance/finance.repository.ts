@@ -125,7 +125,7 @@ export class FinanceRepository {
       params.push(query.status);
     }
 
-    const whereSql = 'WHERE ' + where.join(' AND ');
+    const whereSql = where.length ? 'WHERE ' + where.join(' AND ') : '';
 
     const countRes = await this.db.query<{ count: string }>(
       `SELECT COUNT(*)::text AS count FROM settlements s ${whereSql}`,
