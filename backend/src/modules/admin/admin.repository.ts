@@ -48,7 +48,7 @@ export class AdminRepository {
         (SELECT COUNT(*)::text FROM drivers d JOIN users u ON u.id = d.user_id WHERE d.status = 'active' AND u.is_test IS NOT TRUE) AS active_drivers,
         (SELECT COUNT(*)::text FROM orders WHERE is_test IS NOT TRUE) AS total_orders,
         (SELECT COUNT(*)::text FROM orders WHERE status = 'pending' AND is_test IS NOT TRUE) AS pending_orders,
-        (SELECT COUNT(*)::text FROM orders WHERE status = 'delivered' AND is_test IS NOT TRUE AND is_test IS NOT TRUE) AS delivered_orders,
+        (SELECT COUNT(*)::text FROM orders WHERE status = 'delivered' AND is_test IS NOT TRUE) AS delivered_orders,
         (SELECT COUNT(*)::text FROM orders WHERE status = 'cancelled' AND is_test IS NOT TRUE) AS cancelled_orders,
         (SELECT COUNT(*)::text FROM orders
           WHERE is_test IS NOT TRUE AND created_at >= ((CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Aden')::date::timestamp AT TIME ZONE 'Asia/Aden')
@@ -66,7 +66,7 @@ export class AdminRepository {
           WHERE delivered_at >= ((CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Aden')::date::timestamp AT TIME ZONE 'Asia/Aden')
         ), 0)::text AS today_revenue
       FROM orders
-      WHERE status = 'delivered'
+      WHERE status = 'delivered' AND is_test IS NOT TRUE
       GROUP BY COALESCE(NULLIF(BTRIM(currency), ''), 'UNKNOWN')
       ORDER BY currency
     `);
