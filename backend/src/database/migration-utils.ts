@@ -76,3 +76,13 @@ export function planMigrations(files: MigrationFile[], applied: AppliedMigration
 
   return { pending };
 }
+
+
+/** Strip legacy outer BEGIN/COMMIT wrappers; runner owns transaction and checksum uses original SQL. */
+export function stripOuterTransactionStatements(sql: string): string {
+  const withoutLeadingBegin = sql.replace(
+    /^((?:(?:[\\t ]*--[^\\n]*(?:\\n|$))|[\\t \\r\\n])*)BEGIN[\\t ]*;[\\t ]*(?:\\r?\\n|$)/i,
+    '$1',
+  );
+  return withoutLeadingBegin.replace(/(?:\\r?\\n)[\\t ]*COMMIT[\\t ]*;[\\t ]*(?:\\r?\\n)?[\\t ]*$/i, '\\n');
+}
