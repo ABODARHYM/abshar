@@ -40,18 +40,18 @@ export class AdminRepository {
       today_orders: string;
     }>(`
       SELECT
-        (SELECT COUNT(*)::text FROM users WHERE deleted_at IS NULL) AS total_users,
-        (SELECT COUNT(*)::text FROM users WHERE status = 'active' AND deleted_at IS NULL) AS active_users,
-        (SELECT COUNT(*)::text FROM stores WHERE deleted_at IS NULL) AS total_stores,
-        (SELECT COUNT(*)::text FROM stores WHERE status = 'active' AND deleted_at IS NULL) AS active_stores,
-        (SELECT COUNT(*)::text FROM drivers) AS total_drivers,
-        (SELECT COUNT(*)::text FROM drivers WHERE status = 'active') AS active_drivers,
-        (SELECT COUNT(*)::text FROM orders) AS total_orders,
-        (SELECT COUNT(*)::text FROM orders WHERE status = 'pending') AS pending_orders,
-        (SELECT COUNT(*)::text FROM orders WHERE status = 'delivered') AS delivered_orders,
-        (SELECT COUNT(*)::text FROM orders WHERE status = 'cancelled') AS cancelled_orders,
+        (SELECT COUNT(*)::text FROM users WHERE deleted_at IS NULL AND is_test IS NOT TRUE) AS total_users,
+        (SELECT COUNT(*)::text FROM users WHERE status = 'active' AND deleted_at IS NULL AND is_test IS NOT TRUE) AS active_users,
+        (SELECT COUNT(*)::text FROM stores WHERE deleted_at IS NULL AND is_test IS NOT TRUE) AS total_stores,
+        (SELECT COUNT(*)::text FROM stores WHERE status = 'active' AND deleted_at IS NULL AND is_test IS NOT TRUE) AS active_stores,
+        (SELECT COUNT(*)::text FROM drivers d JOIN users u ON u.id = d.user_id WHERE u.is_test IS NOT TRUE) AS total_drivers,
+        (SELECT COUNT(*)::text FROM drivers d JOIN users u ON u.id = d.user_id WHERE d.status = 'active' AND u.is_test IS NOT TRUE) AS active_drivers,
+        (SELECT COUNT(*)::text FROM orders WHERE is_test IS NOT TRUE) AS total_orders,
+        (SELECT COUNT(*)::text FROM orders WHERE status = 'pending' AND is_test IS NOT TRUE) AS pending_orders,
+        (SELECT COUNT(*)::text FROM orders WHERE status = 'delivered' AND is_test IS NOT TRUE) AS delivered_orders,
+        (SELECT COUNT(*)::text FROM orders WHERE status = 'cancelled' AND is_test IS NOT TRUE) AS cancelled_orders,
         (SELECT COUNT(*)::text FROM orders
-          WHERE created_at >= ((CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Aden')::date::timestamp AT TIME ZONE 'Asia/Aden')
+          WHERE is_test IS NOT TRUE AND created_at >= ((CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Aden')::date::timestamp AT TIME ZONE 'Asia/Aden')
         ) AS today_orders
     `);
     const revenue = await this.db.query<{
@@ -66,7 +66,7 @@ export class AdminRepository {
           WHERE delivered_at >= ((CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Aden')::date::timestamp AT TIME ZONE 'Asia/Aden')
         ), 0)::text AS today_revenue
       FROM orders
-      WHERE status = 'delivered'
+      WHERE status = 'delivered' AND is_test IS NOT TRUE
       GROUP BY COALESCE(NULLIF(BTRIM(currency), ''), 'UNKNOWN')
       ORDER BY currency
     `);

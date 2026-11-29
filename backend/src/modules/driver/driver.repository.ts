@@ -782,7 +782,7 @@ export class DriverRepository {
         COUNT(*) FILTER (WHERE o.delivered_at >= ((d.today - 29)::timestamp AT TIME ZONE 'Asia/Aden'))::text AS month_deliveries
       FROM orders o
       CROSS JOIN local_day d
-      WHERE o.driver_id = $1 AND o.status = 'delivered'
+      WHERE o.driver_id = $1 AND o.status = 'delivered' AND o.is_test IS NOT TRUE
       GROUP BY COALESCE(NULLIF(BTRIM(o.currency), ''), 'UNKNOWN')
       ORDER BY currency
       `,

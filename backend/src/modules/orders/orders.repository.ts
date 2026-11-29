@@ -184,7 +184,7 @@ export class OrdersRepository {
           recipient_name, recipient_phone, idempotency_key, coupon_id,
           delivery_distance_km, delivery_zone_id, delivery_distance_tier_id,
           delivery_distance_source, delivery_pricing_version, delivery_pricing_snapshot,
-          original_delivery_fee_verified
+          original_delivery_fee_verified, is_test
         )
         VALUES (
           $1, $2, 'pending', 'cash_on_delivery', 'pending',
@@ -192,7 +192,9 @@ export class OrdersRepository {
           $9, $10, $11,
           $12, $13,
           $14, $15, $16, $17,
-          $18, $19, $20, $21, $22, $23::jsonb, TRUE
+          $18, $19, $20, $21, $22, $23::jsonb, TRUE,
+          (EXISTS (SELECT 1 FROM users u WHERE u.id = $1 AND u.is_test IS TRUE)
+           OR EXISTS (SELECT 1 FROM stores s WHERE s.id = $2 AND s.is_test IS TRUE))
         )
         RETURNING *
         `,

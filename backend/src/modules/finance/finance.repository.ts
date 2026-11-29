@@ -78,6 +78,7 @@ export class FinanceRepository {
           FROM settlements s
           WHERE s.party_type = 'store' AND s.party_id = $1
             AND s.status IN ('pending', 'approved')
+            AND NOT EXISTS (SELECT 1 FROM settlement_commission_items sci JOIN commissions sc ON sc.id = sci.commission_id JOIN orders so ON so.id = sc.order_id WHERE sci.settlement_id = s.id AND so.is_test IS TRUE)
             AND COALESCE(NULLIF(BTRIM(s.currency), ''), 'UNKNOWN') =
                 COALESCE(NULLIF(BTRIM(o.currency), ''), 'UNKNOWN')
         ), 0)::text AS pending_settlement,
@@ -86,6 +87,7 @@ export class FinanceRepository {
           FROM settlements s
           WHERE s.party_type = 'store' AND s.party_id = $1
             AND s.status = 'paid'
+            AND NOT EXISTS (SELECT 1 FROM settlement_commission_items sci JOIN commissions sc ON sc.id = sci.commission_id JOIN orders so ON so.id = sc.order_id WHERE sci.settlement_id = s.id AND so.is_test IS TRUE)
             AND COALESCE(NULLIF(BTRIM(s.currency), ''), 'UNKNOWN') =
                 COALESCE(NULLIF(BTRIM(o.currency), ''), 'UNKNOWN')
         ) AS last_settlement_at
@@ -93,6 +95,7 @@ export class FinanceRepository {
       JOIN orders o ON o.id = c.order_id
       CROSS JOIN local_day d
       WHERE c.store_id = $1 AND o.status = 'delivered'
+        AND o.is_test IS NOT TRUE
       GROUP BY COALESCE(NULLIF(BTRIM(o.currency), ''), 'UNKNOWN')
       ORDER BY currency
       `,
@@ -109,7 +112,7 @@ export class FinanceRepository {
     partyType?: string;
     status?: string;
   }): Promise<{ rows: any[]; total: number }> {
-    const where: string[] = ['1=1'];
+    const where: string[] = [];
     const params: unknown[] = [];
     let i = 1;
 
@@ -122,7 +125,7 @@ export class FinanceRepository {
       params.push(query.status);
     }
 
-    const whereSql = 'WHERE ' + where.join(' AND ');
+    const whereSql = where.length ? 'WHERE ' + where.join(' AND ') : '';
 
     const countRes = await this.db.query<{ count: string }>(
       `SELECT COUNT(*)::text AS count FROM settlements s ${whereSql}`,
@@ -138,7 +141,13 @@ export class FinanceRepository {
         COALESCE(st.name_ar, du.full_name) AS party_name,
         s.period_start, s.period_end,
         s.gross_amount, s.commission_amount, s.net_amount, s.currency,
-        s.status, s.notes, s.settled_at, s.created_at
+        s.status, s.notes, s.settled_at, s.created_at,
+        EXISTS (
+          SELECT 1 FROM settlement_commission_items sci
+          JOIN commissions sc ON sc.id = sci.commission_id
+          JOIN orders so ON so.id = sc.order_id
+          WHERE sci.settlement_id = s.id AND so.is_test IS TRUE
+        ) AS has_test_orders
       FROM settlements s
       LEFT JOIN stores st ON st.id = s.party_id AND s.party_type = 'store'
       LEFT JOIN users du ON du.id = s.party_id AND s.party_type = 'driver'
@@ -156,12 +165,12 @@ export class FinanceRepository {
     return this.db.transaction(async (client: PoolClient) => {
       const current = await client.query(
         `SELECT id, status, driver_id, delivery_fee, original_delivery_fee,
-                original_delivery_fee_verified AS verified
+                original_delivery_fee_verified AS verified, is_test
          FROM orders WHERE id = $1 FOR UPDATE`,
         [params.orderId],
       );
       const order = current.rows[0];
-      if (!order || order.status !== 'delivered' || !order.driver_id) return null;
+      if (!order || order.status !== 'delivered' || !order.driver_id || order.is_test === true) return null;
       if (order.verified) throw new ConflictException('Original delivery fee is already verified');
       if (params.amount < Number(order.delivery_fee)) {
         throw new ConflictException('Verified original delivery fee cannot be lower than customer delivery fee');
@@ -204,7 +213,8 @@ export class FinanceRepository {
        FROM orders o
        WHERE o.status = 'delivered'
          AND o.driver_id IS NOT NULL
-         AND o.original_delivery_fee_verified IS NOT TRUE`,
+         AND o.original_delivery_fee_verified IS NOT TRUE
+         AND o.is_test IS NOT TRUE`,
     );
     const total = Number.parseInt(count.rows[0]?.count ?? '0', 10);
     const offset = toOffset(query);
@@ -220,6 +230,7 @@ export class FinanceRepository {
        WHERE o.status = 'delivered'
          AND o.driver_id IS NOT NULL
          AND o.original_delivery_fee_verified IS NOT TRUE
+         AND o.is_test IS NOT TRUE
        ORDER BY o.delivered_at ASC NULLS FIRST, o.id
        LIMIT $1 OFFSET $2`,
       [query.limit, offset],
@@ -235,7 +246,13 @@ export class FinanceRepository {
         COALESCE(st.name_ar, du.full_name) AS party_name,
         s.period_start, s.period_end,
         s.gross_amount, s.commission_amount, s.net_amount, s.currency,
-        s.status, s.notes, s.settled_at, s.created_at
+        s.status, s.notes, s.settled_at, s.created_at,
+        EXISTS (
+          SELECT 1 FROM settlement_commission_items sci
+          JOIN commissions sc ON sc.id = sci.commission_id
+          JOIN orders so ON so.id = sc.order_id
+          WHERE sci.settlement_id = s.id AND so.is_test IS TRUE
+        ) AS has_test_orders
       FROM settlements s
       LEFT JOIN stores st ON st.id = s.party_id AND s.party_type = 'store'
       LEFT JOIN users du ON du.id = s.party_id AND s.party_type = 'driver'
@@ -272,6 +289,7 @@ export class FinanceRepository {
         JOIN orders o ON o.id = c.order_id
         WHERE ${idColumn} = $1
           AND o.status = 'delivered'
+          AND o.is_test IS NOT TRUE
           AND o.delivered_at >= ($2::date::timestamp AT TIME ZONE 'Asia/Aden')
           AND o.delivered_at < (($3::date + 1)::timestamp AT TIME ZONE 'Asia/Aden')
           AND ${amountColumn} > 0
@@ -375,6 +393,13 @@ export class FinanceRepository {
       );
       const current = currentResult.rows[0];
       if (!current) return null;
+      if (status !== 'cancelled') {
+        const testOrders = await client.query(
+          `SELECT EXISTS (SELECT 1 FROM settlement_commission_items sci JOIN commissions c ON c.id = sci.commission_id JOIN orders o ON o.id = c.order_id WHERE sci.settlement_id = $1 AND o.is_test IS TRUE) AS has_test_orders`,
+          [id],
+        );
+        if (testOrders.rows[0]?.has_test_orders) throw new ConflictException('Settlement contains test orders and cannot be approved or paid');
+      }
 
       const allowed =
         (status === 'approved' && current.status === 'pending') ||
@@ -475,7 +500,7 @@ export class FinanceRepository {
     limit: number;
     storeId?: string;
   }): Promise<{ rows: any[]; total: number }> {
-    const where: string[] = ['1=1'];
+    const where: string[] = ['o.is_test IS NOT TRUE'];
     const params: unknown[] = [];
     let i = 1;
 
@@ -487,7 +512,7 @@ export class FinanceRepository {
     const whereSql = 'WHERE ' + where.join(' AND ');
 
     const countRes = await this.db.query<{ count: string }>(
-      `SELECT COUNT(*)::text AS count FROM commissions c ${whereSql}`,
+      `SELECT COUNT(*)::text AS count FROM commissions c JOIN orders o ON o.id = c.order_id ${whereSql}`,
       params,
     );
     const total = parseInt(countRes.rows[0]?.count ?? '0', 10);
@@ -538,7 +563,7 @@ export class FinanceRepository {
                original_delivery_fee_verified,
                discount_total, total, currency
         FROM orders
-        WHERE id = $1 AND status = 'delivered'
+        WHERE id = $1 AND status = 'delivered' AND is_test IS NOT TRUE
         FOR UPDATE
         `,
         [orderId],
@@ -816,7 +841,7 @@ export class FinanceRepository {
     accountType?: string;
     accountId?: string;
   }): Promise<{ rows: any[]; total: number }> {
-    const where: string[] = ['1=1'];
+    const where: string[] = ['(t.order_id IS NULL OR o.is_test IS NOT TRUE)'];
     const params: unknown[] = [];
     let i = 1;
 
@@ -832,7 +857,7 @@ export class FinanceRepository {
     const whereSql = 'WHERE ' + where.join(' AND ');
 
     const countRes = await this.db.query<{ count: string }>(
-      `SELECT COUNT(*)::text AS count FROM transactions t ${whereSql}`,
+      `SELECT COUNT(*)::text AS count FROM transactions t LEFT JOIN orders o ON o.id = t.order_id ${whereSql}`,
       params,
     );
     const total = parseInt(countRes.rows[0]?.count ?? '0', 10);
@@ -880,6 +905,7 @@ export class FinanceRepository {
       JOIN orders o ON o.id = c.order_id
       WHERE ${idColumn} = $1
         AND o.status = 'delivered'
+        AND o.is_test IS NOT TRUE
         AND o.delivered_at >= ($2::date::timestamp AT TIME ZONE 'Asia/Aden')
         AND o.delivered_at < (($3::date + 1)::timestamp AT TIME ZONE 'Asia/Aden')
         AND ($4 <> 'driver' OR o.original_delivery_fee_verified IS TRUE)

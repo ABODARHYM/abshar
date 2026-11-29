@@ -33,7 +33,9 @@ describe('AdminRepository dashboard revenue', () => {
     const [revenueSql] = db.query.mock.calls[1];
 
     expect(String(ordersSql)).toContain("AT TIME ZONE 'Asia/Aden'");
+    expect(String(ordersSql)).toContain("is_test IS NOT TRUE");
     expect(String(revenueSql)).toContain('GROUP BY');
+    expect(String(revenueSql)).toContain('is_test IS NOT TRUE');
     expect(String(revenueSql)).toContain('delivered_at');
     expect(result.total_revenue).toBe('0');
     expect(result.today_revenue).toBe('0');

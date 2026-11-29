@@ -87,6 +87,7 @@ describe('DriverRepository delivery transaction', () => {
     expect(String(sql)).toContain("o.original_delivery_fee_verified IS TRUE");
     expect(String(sql)).not.toContain('COALESCE(o.original_delivery_fee, o.delivery_fee)');
     expect(String(sql)).toContain("AT TIME ZONE 'Asia/Aden'");
+    expect(String(sql)).toContain('o.is_test IS NOT TRUE');
     expect(String(sql)).toContain('GROUP BY');
     expect(params).toEqual(['driver-1']);
     expect(result.currency_breakdown).toHaveLength(2);
