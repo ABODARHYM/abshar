@@ -3,6 +3,8 @@ import { ErrorCode } from '../../common/error-codes';
 import { DistanceTierRow, PricingRepository, ZoneRow } from './pricing.repository';
 import { DeliveryQuoteDto, ZoneResponseDto } from './dto/pricing-response.dto';
 
+const MAX_DELIVERY_DISTANCE_KM = 20;
+
 export interface PricingContext {
   storeId: string;
   zoneId?: string | null;
@@ -350,11 +352,13 @@ export class PricingService {
     zoneId: string; minDistanceKm: number; maxDistanceKm: number | null; deliveryFee: number;
   }): Promise<DistanceTierRow> {
     if (!Number.isFinite(input.minDistanceKm) || input.minDistanceKm < 0
-        || (input.maxDistanceKm !== null
-          && (!Number.isFinite(input.maxDistanceKm) || input.maxDistanceKm <= input.minDistanceKm))
+        || input.maxDistanceKm === null
+        || !Number.isFinite(input.maxDistanceKm)
+        || input.maxDistanceKm <= input.minDistanceKm
+        || input.maxDistanceKm > MAX_DELIVERY_DISTANCE_KM
         || !Number.isFinite(input.deliveryFee) || input.deliveryFee <= 0) {
       throw new BadRequestException({ code: ErrorCode.ValidationFailed,
-        message: 'حدود المسافة غير صالحة. يجب أن تكون البداية صفراً أو أكثر، والنهاية أكبر من البداية، أو اترك النهاية مفتوحة. رسوم التوصيل يجب أن تكون أكبر من صفر.' });
+        message: 'حدود المسافة غير صالحة. يجب ألا تتجاوز نهاية الشريحة 20 كم، ويجب أن تكون أكبر من البداية، ورسوم التوصيل أكبر من صفر.' });
     }
     const zone = await this.repo.getZoneById(input.zoneId);
     if (!zone) {
@@ -382,11 +386,13 @@ export class PricingService {
     const nextMin = fields.minDistanceKm ?? Number(current.min_distance_km);
     const nextMax = fields.maxDistanceKm !== undefined
       ? fields.maxDistanceKm : (current.max_distance_km === null ? null : Number(current.max_distance_km));
+    const nextIsActive = fields.isActive ?? current.is_active;
     if (!Number.isFinite(nextMin) || nextMin < 0
         || (nextMax !== null && (!Number.isFinite(nextMax) || nextMax <= nextMin))
+        || (nextIsActive && (nextMax === null || nextMax > MAX_DELIVERY_DISTANCE_KM))
         || (fields.deliveryFee !== undefined && (!Number.isFinite(fields.deliveryFee) || fields.deliveryFee <= 0))) {
       throw new BadRequestException({ code: ErrorCode.ValidationFailed,
-        message: 'حدود المسافة غير صالحة. يجب أن تكون البداية صفراً أو أكثر، والنهاية أكبر من البداية، أو اترك النهاية مفتوحة.' });
+        message: 'حدود المسافة غير صالحة. لا يمكن تفعيل شريحة مفتوحة النهاية أو تتجاوز 20 كم.' });
     }
     try {
       const row = await this.repo.updateDistanceTier(id, fields);
