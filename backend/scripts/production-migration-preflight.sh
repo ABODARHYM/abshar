@@ -12,10 +12,7 @@ if [[ -z "$DATABASE_URL" && -s "$URL_FILE" ]]; then
   URL_LINE="$(grep -m 1 -E 'DATABASE_URL=|postgres(ql)?://' "$URL_FILE" || true)"
   URL_LINE="${URL_LINE#export }"
   URL_LINE="${URL_LINE#DATABASE_URL=}"
-  URL_LINE="${URL_LINE#\"}"
-  URL_LINE="${URL_LINE%\"}"
-  URL_LINE="${URL_LINE#\'}"
-  URL_LINE="${URL_LINE%\'}"
+  URL_LINE="$(printf '%s' "$URL_LINE" | tr -d "\\"'")"
   DATABASE_URL="$URL_LINE"
 fi
 
