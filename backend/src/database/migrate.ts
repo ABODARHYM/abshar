@@ -21,7 +21,7 @@ const MIGRATIONS_DIR = chooseMigrationDirectory(
   ],
   (directory) => {
     try {
-      return readdirSync(directory).some((name) => /^\\d{3}_.+\\.sql$/i.test(name));
+      return readdirSync(directory).some((name) => /^\d{3}_.+\.sql$/i.test(name));
     } catch {
       return false;
     }
