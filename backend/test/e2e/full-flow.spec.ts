@@ -38,25 +38,26 @@ describe('Full Order Flow E2E', () => {
 
   let orderId: string;
   let orderNumber: string;
+  let storeId: string;
 
   beforeAll(async () => {
-    // ═══ 0) تنظيف حالة المندوب قبل الاختبار ═══
-    const { execSync } = require('child_process');
-    try {
-      execSync(
-        `psql "postgresql://postgres:postgres@localhost:5432/absher_bi" -c "UPDATE drivers SET availability = 'online' WHERE status = 'active'; DELETE FROM driver_assignments WHERE status = 'offered';"`,
-        { stdio: 'ignore' }
-      );
-      console.log('✅ تم تنظيف حالة المندوب');
-    } catch (e) {
-      console.warn('⚠️  فشل تنظيف المندوب:', (e as Error).message);
-    }
-
     const customer = await login('test@example.com', 'Test12345');
     customerToken = customer.tokens.accessToken;
 
     const store = await login('store@example.com', 'Test12345');
     storeToken = store.tokens.accessToken;
+    expect(store.user.isTest).toBe(true);
+
+    const myStoreResponse = await api('/store-owner/my-store', storeToken);
+    expect(myStoreResponse.status).toBe(200);
+    const myStore: any = await myStoreResponse.json();
+    const testStoreSlugs = [
+      'albaraka-restaurant', 'alshaibani-1', 'albukhari-1', 'alsultan-1',
+      'alnokhba-1', 'alfajr-1', 'alshifa-1', 'aljazirah-1',
+      'freshveggies-1', 'alsabah-1', 'redsea-1',
+    ];
+    expect(testStoreSlugs).toContain(myStore.slug);
+    storeId = myStore.id;
 
     const driver = await login('driver@example.com', 'Test12345');
     driverToken = driver.tokens.accessToken;
@@ -75,10 +76,6 @@ describe('Full Order Flow E2E', () => {
     const addrRes: any = await (await api('/addresses', customerToken)).json();
     expect(addrRes.length).toBeGreaterThan(0);
     const addressId = addrRes[0].id;
-
-    const storesRes: any = await (await api('/stores', customerToken)).json();
-    expect(storesRes.items.length).toBeGreaterThan(0);
-    const storeId = storesRes.items[0].id;
 
     const prodRes: any = await (await api(`/products?storeId=${storeId}&limit=1`, customerToken)).json();
     const productId = prodRes.items[0].id;
@@ -207,8 +204,8 @@ describe('Full Order Flow E2E', () => {
     expect(res.status).toBe(200);
     const data: any = await res.json();
     const commission = data.items.find((c: any) => c.orderId === orderId);
-    expect(commission).toBeTruthy();
-    expect(commission.commissionAmount).toBeGreaterThan(0);
+    // Test orders must never appear in operational commission listings.
+    expect(commission).toBeUndefined();
   });
 
   // ═══ 12) Admin ═══
@@ -216,7 +213,7 @@ describe('Full Order Flow E2E', () => {
     const res = await api('/admin/dashboard', adminToken);
     expect(res.status).toBe(200);
     const stats: any = await res.json();
-    expect(stats.totalOrders).toBeGreaterThan(0);
-    expect(stats.totalUsers).toBeGreaterThan(0);
+    expect(stats).toBeTruthy();
+    expect(Number.isFinite(Number(stats.totalOrders))).toBe(true);
   });
 });

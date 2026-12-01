@@ -462,6 +462,7 @@ export class AuthService {
       phone: string | null;
       full_name: string;
       status: string;
+      is_test: boolean;
       roles: string[] | null;
       permissions: string[] | null;
     }>(
@@ -472,6 +473,7 @@ export class AuthService {
         u.phone,
         u.full_name,
         u.status,
+        u.is_test,
         COALESCE(
           array_agg(DISTINCT r.code) FILTER (WHERE r.code IS NOT NULL),
           '{}'
@@ -493,7 +495,8 @@ export class AuthService {
         u.email,
         u.phone,
         u.full_name,
-        u.status
+        u.status,
+        u.is_test
       `,
       [userId],
     );
@@ -510,6 +513,7 @@ export class AuthService {
       phone: row.phone,
       fullName: row.full_name,
       status: row.status,
+      isTest: row.is_test === true,
       roles: row.roles || [],
       permissions: row.permissions || [],
     };
