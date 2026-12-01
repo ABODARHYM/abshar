@@ -146,6 +146,12 @@ export class PricingService {
       : (settings['free_delivery_threshold'] > 0 ? settings['free_delivery_threshold'] : null);
     const isFreeDelivery = freeThreshold !== null && ctx.subtotal >= freeThreshold;
     const tierFee = Math.round(Number(tier.delivery_fee) * 100) / 100;
+    if (!Number.isFinite(tierFee) || tierFee <= 0) {
+      throw new BadRequestException({
+        code: ErrorCode.ValidationFailed,
+        message: 'شريحة المسافة غير مسعّرة برسوم موجبة؛ لا يمكن إنشاء عرض سعر أو طلب قبل اعتماد رسومها.',
+      });
+    }
     const originalDeliveryFee = tierFee;
     const finalFee = isFreeDelivery ? 0 : originalDeliveryFee;
     const total = Math.round((ctx.subtotal + finalFee) * 100) / 100;
@@ -346,9 +352,9 @@ export class PricingService {
     if (!Number.isFinite(input.minDistanceKm) || input.minDistanceKm < 0
         || (input.maxDistanceKm !== null
           && (!Number.isFinite(input.maxDistanceKm) || input.maxDistanceKm <= input.minDistanceKm))
-        || !Number.isFinite(input.deliveryFee) || input.deliveryFee < 0) {
+        || !Number.isFinite(input.deliveryFee) || input.deliveryFee <= 0) {
       throw new BadRequestException({ code: ErrorCode.ValidationFailed,
-        message: 'حدود المسافة غير صالحة. يجب أن تكون البداية صفراً أو أكثر، والنهاية أكبر من البداية، أو اترك النهاية مفتوحة. الرسوم لا تقل عن صفر.' });
+        message: 'حدود المسافة غير صالحة. يجب أن تكون البداية صفراً أو أكثر، والنهاية أكبر من البداية، أو اترك النهاية مفتوحة. رسوم التوصيل يجب أن تكون أكبر من صفر.' });
     }
     const zone = await this.repo.getZoneById(input.zoneId);
     if (!zone) {
@@ -377,7 +383,8 @@ export class PricingService {
     const nextMax = fields.maxDistanceKm !== undefined
       ? fields.maxDistanceKm : (current.max_distance_km === null ? null : Number(current.max_distance_km));
     if (!Number.isFinite(nextMin) || nextMin < 0
-        || (nextMax !== null && (!Number.isFinite(nextMax) || nextMax <= nextMin))) {
+        || (nextMax !== null && (!Number.isFinite(nextMax) || nextMax <= nextMin))
+        || (fields.deliveryFee !== undefined && (!Number.isFinite(fields.deliveryFee) || fields.deliveryFee <= 0))) {
       throw new BadRequestException({ code: ErrorCode.ValidationFailed,
         message: 'حدود المسافة غير صالحة. يجب أن تكون البداية صفراً أو أكثر، والنهاية أكبر من البداية، أو اترك النهاية مفتوحة.' });
     }

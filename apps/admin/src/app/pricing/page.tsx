@@ -82,8 +82,8 @@ export default function PricingPage() {
     const deliveryFee = Number(form.deliveryFee);
     if (!Number.isFinite(minDistanceKm) || minDistanceKm < 0
         || (maxDistanceKm !== null && (!Number.isFinite(maxDistanceKm) || maxDistanceKm <= minDistanceKm))
-        || !form.deliveryFee.trim() || !Number.isFinite(deliveryFee) || deliveryFee < 0) {
-      setError('تحقق من حدود المسافة والرسوم: البداية صفر أو أكثر، والنهاية أكبر من البداية أو فارغة للمسافة المفتوحة.');
+        || !form.deliveryFee.trim() || !Number.isFinite(deliveryFee) || deliveryFee <= 0) {
+      setError('تحقق من حدود المسافة، وأدخل رسوماً موجبة أكبر من صفر.');
       setSaving(false);
       return;
     }
@@ -107,8 +107,8 @@ export default function PricingPage() {
     const deliveryFee = Number(editingFee);
     if (!Number.isFinite(minDistanceKm) || minDistanceKm < 0
         || (maxDistanceKm !== null && (!Number.isFinite(maxDistanceKm) || maxDistanceKm <= minDistanceKm))
-        || !editingFee.trim() || !Number.isFinite(deliveryFee) || deliveryFee < 0) {
-      setError('تحقق من حدود المسافة والرسوم قبل الحفظ.');
+        || !editingFee.trim() || !Number.isFinite(deliveryFee) || deliveryFee <= 0) {
+      setError('تحقق من حدود المسافة، وأدخل رسوماً موجبة أكبر من صفر قبل الحفظ.');
       return;
     }
     if (!confirm('سيُطبّق تعديل حدود الشريحة ورسومها على الطلبات القادمة فقط، ولن تتغير رسوم الطلبات السابقة. هل تريد المتابعة؟')) return;
@@ -210,9 +210,9 @@ export default function PricingPage() {
             <input className="input w-full mt-1" type="number" min="0" step="0.01" placeholder="اتركه فارغاً للنهاية المفتوحة" value={form.maxDistanceKm} onChange={(e) => setForm({ ...form, maxDistanceKm: e.target.value })} />
           </label>
           <label className="text-sm">رسوم التوصيل
-            <input className="input w-full mt-1" type="number" min="0" step="0.01" required value={form.deliveryFee} onChange={(e) => setForm({ ...form, deliveryFee: e.target.value })} />
+            <input className="input w-full mt-1" type="number" min="0.01" step="0.01" required value={form.deliveryFee} onChange={(e) => setForm({ ...form, deliveryFee: e.target.value })} />
           </label>
-          <button className="btn btn-primary" type="submit" disabled={saving || !zoneId || !form.deliveryFee.trim()}>{saving ? 'جارٍ الحفظ...' : 'إضافة الشريحة'}</button>
+          <button className="btn btn-primary" type="submit" disabled={saving || !zoneId || !form.deliveryFee.trim() || Number(form.deliveryFee) <= 0}>{saving ? 'جارٍ الحفظ...' : 'إضافة الشريحة'}</button>
         </form>
         <p className="text-xs text-[var(--text-muted)] mt-3">يمكنك تحديد بداية ونهاية كل شريحة بنفسك لكل منطقة. اترك النهاية فارغة إذا كانت الشريحة مفتوحة المسافة. يمنع النظام التداخل بين الشرائح النشطة.</p>
         <p className="text-xs text-[var(--text-muted)] mt-3">تُحسب الرسوم من مسافة الطريق عبر مزود التوجيه المهيأ. لا تُضاف أسعار افتراضية، وأضف الشرائح المطلوبة لتغطية مسافات المنطقة؛ أي مسافة لا تطابق شريحة نشطة لن تحصل على عرض سعر.</p>
@@ -237,7 +237,7 @@ export default function PricingPage() {
                 </td>
                 <td className="p-2 font-bold">
                   {editingTierId === t.id
-                    ? <input aria-label="رسوم الشريحة الجديدة" className="input w-28" type="number" min="0" step="0.01" value={editingFee} onChange={(e) => setEditingFee(e.target.value)} />
+                    ? <input aria-label="رسوم الشريحة الجديدة" className="input w-28" type="number" min="0.01" step="0.01" value={editingFee} onChange={(e) => setEditingFee(e.target.value)} />
                     : Number(t.delivery_fee).toLocaleString('ar-YE')}
                 </td>
                 <td className="p-2">{t.is_active ? 'نشطة' : 'متوقفة'}</td>
