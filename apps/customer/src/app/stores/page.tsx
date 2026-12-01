@@ -173,7 +173,7 @@ function StoresContent() {
                         <span className="font-bold">{Number(store.rating ?? 5).toFixed(1)}</span>
                       </span>
                       {store.avgPrepTime > 0 && <span>⏱️ {store.avgPrepTime} د</span>}
-                      <span>🚚 {store.deliveryFee ? `${store.deliveryFee} ر.ي` : 'مجاني'}</span>
+                      <span>🚚 'تُحسب حسب المسافة'</span>
                     </div>
                   </div>
                 </div>
