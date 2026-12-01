@@ -9,10 +9,14 @@ URL_FILE="$HOME/neon-url.txt"
 DATABASE_URL="${DATABASE_URL:-}"
 
 if [[ -z "$DATABASE_URL" && -s "$URL_FILE" ]]; then
-  DATABASE_URL="$(grep -Eo 'postgres(ql)?://[^[:space:]"'"']+' "$URL_FILE" | head -n 1 || true)"
-  if [[ -z "$DATABASE_URL" ]]; then
-    DATABASE_URL="$(sed -n '1{s/^[[:space:]]*export[[:space:]]\+//;s/^DATABASE_URL=//;s/^['"'"']//;s/['"'"']$//;p;}' "$URL_FILE")"
-  fi
+  URL_LINE="$(grep -m 1 -E 'DATABASE_URL=|postgres(ql)?://' "$URL_FILE" || true)"
+  URL_LINE="${URL_LINE#export }"
+  URL_LINE="${URL_LINE#DATABASE_URL=}"
+  URL_LINE="${URL_LINE#\"}"
+  URL_LINE="${URL_LINE%\"}"
+  URL_LINE="${URL_LINE#\'}"
+  URL_LINE="${URL_LINE%\'}"
+  DATABASE_URL="$URL_LINE"
 fi
 
 if [[ -z "$DATABASE_URL" ]]; then
@@ -271,7 +275,7 @@ SELECT
   count(*) FILTER (WHERE currency_count=1 AND EXISTS (
     SELECT 1 FROM transactions t
     WHERE t.settlement_id=paid_currency.id AND t.type='settlement_payout'
-      AND t.direction='debit' AND t.currency::text <> paid_currency.expected_currency
+      AND t.direction='debit' AND t.currency::text IS DISTINCT FROM paid_currency.expected_currency
   )) AS paid_payout_currency_mismatches
 FROM paid_currency;
 
