@@ -176,12 +176,12 @@ describe('chooseMigrationDirectory', () => {
 
 describe('stripOuterTransactionStatements unmatched wrappers', () => {
   it('preserves a standalone COMMIT statement', () => {
-    const sql = 'SELECT 1;\\nCOMMIT;\\n';
+    const sql = 'SELECT 1;\nCOMMIT;\n';
     expect(stripOuterTransactionStatements(sql)).toBe(sql);
   });
 
   it('preserves a standalone BEGIN statement', () => {
-    const sql = 'BEGIN;\\nSELECT 1;\\n';
+    const sql = 'BEGIN;\nSELECT 1;\n';
     expect(stripOuterTransactionStatements(sql)).toBe(sql);
   });
 });
