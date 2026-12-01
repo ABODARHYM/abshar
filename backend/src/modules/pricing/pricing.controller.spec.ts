@@ -1,4 +1,11 @@
 import 'reflect-metadata';
+
+jest.mock('../../auth/guards/jwt-auth.guard', () => ({
+  JwtAuthGuard: class JwtAuthGuard {},
+}));
+jest.mock('../../auth/guards/permissions.guard', () => ({
+  PermissionsGuard: class PermissionsGuard {},
+}));
 import { BadRequestException } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { PERMISSIONS_KEY } from '../../auth/decorators/require-permission.decorator';
