@@ -25,6 +25,8 @@ jobs:
   build:
     name: Build ${{ matrix.app }}
     runs-on: ubuntu-latest
+    env:
+      ABSHER_API_ORIGIN: https://abshar-p7g4.onrender.com
     strategy:
       fail-fast: false
       matrix:
