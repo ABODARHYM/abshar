@@ -82,7 +82,7 @@ export default function PricingPage() {
     const deliveryFee = Number(form.deliveryFee);
     if (!Number.isFinite(minDistanceKm) || minDistanceKm < 0
         || (maxDistanceKm !== null && (!Number.isFinite(maxDistanceKm) || maxDistanceKm <= minDistanceKm))
-        || !form.deliveryFee.trim() || !Number.isFinite(deliveryFee) || deliveryFee < 0) {
+        || !form.deliveryFee.trim() || !Number.isFinite(deliveryFee) || deliveryFee <= 0) {
       setError('تحقق من حدود المسافة والرسوم: البداية صفر أو أكثر، والنهاية أكبر من البداية أو فارغة للمسافة المفتوحة.');
       setSaving(false);
       return;
@@ -210,7 +210,7 @@ export default function PricingPage() {
             <input className="input w-full mt-1" type="number" min="0" step="0.01" placeholder="اتركه فارغاً للنهاية المفتوحة" value={form.maxDistanceKm} onChange={(e) => setForm({ ...form, maxDistanceKm: e.target.value })} />
           </label>
           <label className="text-sm">رسوم التوصيل
-            <input className="input w-full mt-1" type="number" min="0" step="0.01" required value={form.deliveryFee} onChange={(e) => setForm({ ...form, deliveryFee: e.target.value })} />
+            <input className="input w-full mt-1" type="number" min="0.01" step="0.01" required value={form.deliveryFee} onChange={(e) => setForm({ ...form, deliveryFee: e.target.value })} />
           </label>
           <button className="btn btn-primary" type="submit" disabled={saving || !zoneId || !form.deliveryFee.trim()}>{saving ? 'جارٍ الحفظ...' : 'إضافة الشريحة'}</button>
         </form>
@@ -237,7 +237,7 @@ export default function PricingPage() {
                 </td>
                 <td className="p-2 font-bold">
                   {editingTierId === t.id
-                    ? <input aria-label="رسوم الشريحة الجديدة" className="input w-28" type="number" min="0" step="0.01" value={editingFee} onChange={(e) => setEditingFee(e.target.value)} />
+                    ? <input aria-label="رسوم الشريحة الجديدة" className="input w-28" type="number" min="0.01" step="0.01" value={editingFee} onChange={(e) => setEditingFee(e.target.value)} />
                     : Number(t.delivery_fee).toLocaleString('ar-YE')}
                 </td>
                 <td className="p-2">{t.is_active ? 'نشطة' : 'متوقفة'}</td>
