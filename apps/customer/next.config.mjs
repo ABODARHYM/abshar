@@ -1,6 +1,21 @@
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  async rewrites() {
+    const configuredOrigin = process.env.ABSHER_API_ORIGIN ||
+      process.env.BACKEND_URL ||
+      (process.env.NODE_ENV === 'development' ? 'http://127.0.0.1:3000' : undefined);
+    if (!configuredOrigin) {
+      throw new Error('ABSHER_API_ORIGIN or BACKEND_URL must be configured; refusing to route API requests to an implicit environment.');
+    }
+    const apiOrigin = configuredOrigin.replace(/\/+$/, '');
+    return [
+      {
+        source: '/api/v1/:path*',
+        destination: apiOrigin + '/api/v1/:path*',
+      },
+    ];
+  },
   async headers() {
     return [
       {

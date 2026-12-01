@@ -24,28 +24,31 @@ describe('PricingController public and administrative access', () => {
     currency: 'YER',
   };
   const quoteResult = { deliveryFee: 250, distanceKm: 3.2, total: 1250 } as any;
-  let service: jest.Mocked<Pick<PricingService, 'getStoreQuoteDetails' | 'quote'>>;
+  let service: jest.Mocked<Pick<PricingService, 'getStoreQuoteDetails' | 'getAddressForQuote' | 'quote'>>;
   let controller: PricingController;
 
   beforeEach(() => {
     service = {
       getStoreQuoteDetails: jest.fn().mockResolvedValue(store),
+      getAddressForQuote: jest.fn().mockResolvedValue({
+        zoneId: 'zone-1', addressLat: 15.31, addressLng: 44.21,
+      }),
       quote: jest.fn().mockResolvedValue(quoteResult),
     };
     controller = new PricingController(service as unknown as PricingService);
   });
 
-  it('serves a coordinate-based quote without authentication metadata', async () => {
+  it('quotes from the authenticated customer-owned saved address', async () => {
     const query = {
       storeId: 'store-1',
-      zoneId: 'zone-1',
-      addressLat: 15.31,
-      addressLng: 44.21,
+      addressId: 'address-1',
       subtotal: 1000,
     };
+    const user = { id: 'customer-1' } as any;
 
-    await expect(controller.quote(query as any)).resolves.toBe(quoteResult);
+    await expect(controller.quote(query as any, user)).resolves.toBe(quoteResult);
     expect(service.getStoreQuoteDetails).toHaveBeenCalledWith('store-1');
+    expect(service.getAddressForQuote).toHaveBeenCalledWith('address-1', 'customer-1');
     expect(service.quote).toHaveBeenCalledWith({
       ...store,
       zoneId: 'zone-1',
@@ -53,17 +56,18 @@ describe('PricingController public and administrative access', () => {
       addressLng: 44.21,
       subtotal: 1000,
     });
-    expect(Reflect.getMetadata(GUARDS_METADATA, PricingController)).toBeUndefined();
-    expect(Reflect.getMetadata(GUARDS_METADATA, PricingController.prototype.quote)).toBeUndefined();
+    expect(Reflect.getMetadata(GUARDS_METADATA, PricingController.prototype.quote)).toEqual([
+      JwtAuthGuard,
+    ]);
   });
 
-  it('rejects incomplete public quote coordinates before reading store data', async () => {
+  it('rejects a missing saved address before querying the store', async () => {
     await expect(controller.quote({
       storeId: 'store-1',
-      zoneId: 'zone-1',
-      addressLat: 15.31,
-    } as any)).rejects.toBeInstanceOf(BadRequestException);
+      subtotal: 1000,
+    } as any, { id: 'customer-1' } as any)).rejects.toBeInstanceOf(BadRequestException);
     expect(service.getStoreQuoteDetails).not.toHaveBeenCalled();
+    expect(service.getAddressForQuote).not.toHaveBeenCalled();
   });
 
   it('keeps public zone reads unauthenticated', () => {

@@ -50,14 +50,8 @@ import {
 class QuoteQueryDto {
   @ApiProperty() @IsUUID() storeId!: string;
 
-  @ApiPropertyOptional() @IsOptional() @IsUUID()
-  zoneId?: string;
-
-  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(-90) @Max(90)
-  addressLat?: number;
-
-  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(-180) @Max(180)
-  addressLng?: number;
+  @ApiProperty() @IsUUID()
+  addressId!: string;
 
   @ApiPropertyOptional({ default: 0 })
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0)
@@ -175,24 +169,30 @@ export class PricingController {
   // ═══ Public Quote ═══
 
   @Get('quote')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('access-token')
   @ApiOperation({
     summary: 'Get delivery fee quote (customer)',
     description: 'حساب سعر التوصيل لموقع معيّن بدون إنشاء طلب',
   })
   @ApiResponse({ status: 200, type: DeliveryQuoteDto })
-  async quote(@Query() query: QuoteQueryDto): Promise<DeliveryQuoteDto> {
-    if (!query.zoneId || query.addressLat === undefined || query.addressLng === undefined) {
+  async quote(
+    @Query() query: QuoteQueryDto,
+    @CurrentUser() user: AuthUser,
+  ): Promise<DeliveryQuoteDto> {
+    if (!query.addressId) {
       throw new BadRequestException({
-        message: 'يجب تحديد منطقة التوصيل وإحداثيات العنوان.',
+        message: 'يجب تحديد عنوان توصيل محفوظ قبل احتساب الرسوم.',
       });
     }
 
-    const store = await this.service.getStoreQuoteDetails(query.storeId);
+    const [store, address] = await Promise.all([
+      this.service.getStoreQuoteDetails(query.storeId),
+      this.service.getAddressForQuote(query.addressId, user.id),
+    ]);
     return this.service.quote({
       ...store,
-      zoneId: query.zoneId,
-      addressLat: query.addressLat,
-      addressLng: query.addressLng,
+      ...address,
       subtotal: query.subtotal ?? 0,
     });
   }
