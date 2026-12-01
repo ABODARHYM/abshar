@@ -236,6 +236,29 @@ describe('PricingService distance-tier pricing', () => {
     expect(repo.listActiveDistanceTiers).not.toHaveBeenCalled();
   });
 
+  it('rejects road routes above 20km even if an open-ended tier exists', async () => {
+    const { service, repo } = makeService([{
+      id: 'tier-open', zone_id: 'zone-1', min_distance_km: 18,
+      max_distance_km: null, delivery_fee: 5000, is_active: true,
+    }]);
+    repo.calculateRouteDistanceKm.mockResolvedValue(20.001);
+    await expect(service.calculate(context)).rejects.toBeInstanceOf(BadRequestException);
+    expect(repo.listActiveDistanceTiers).not.toHaveBeenCalled();
+    expect(repo.getPricingSettings).not.toHaveBeenCalled();
+  });
+
+  it('accepts a road route of exactly 20km in the final configured tier', async () => {
+    const { service, repo } = makeService([{
+      id: 'tier-18-20', zone_id: 'zone-1', min_distance_km: 18,
+      max_distance_km: 20, delivery_fee: 5000, is_active: true,
+    }]);
+    repo.calculateRouteDistanceKm.mockResolvedValue(20);
+    const result = await service.calculate(context);
+    expect(result.deliveryFee).toBe(5000);
+    expect(result.distanceKm).toBe(20);
+    expect(result.distanceTierId).toBe('tier-18-20');
+  });
+
   it('rejects distances not covered by a configured tier', async () => {
     const { service } = makeService([{
       id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0,
@@ -289,14 +312,32 @@ describe('PricingService distance-tier pricing', () => {
     });
   });
 
-  it('allows an administrator-defined open-ended distance tier', async () => {
+  it('accepts a distance tier ending exactly at the 20km service limit', async () => {
     const { service, repo } = makeService();
     await service.createDistanceTier({
-      zoneId: 'zone-1', minDistanceKm: 17.5, maxDistanceKm: null, deliveryFee: 900,
+      zoneId: 'zone-1', minDistanceKm: 18, maxDistanceKm: 20, deliveryFee: 5000,
     });
     expect(repo.createDistanceTier).toHaveBeenCalledWith({
-      zoneId: 'zone-1', minDistanceKm: 17.5, maxDistanceKm: null, deliveryFee: 900,
+      zoneId: 'zone-1', minDistanceKm: 18, maxDistanceKm: 20, deliveryFee: 5000,
     });
+  });
+
+  it('rejects open-ended or over-20km active tiers on create and update', async () => {
+    const { service, repo } = makeService();
+    await expect(service.createDistanceTier({
+      zoneId: 'zone-1', minDistanceKm: 18, maxDistanceKm: 20.01, deliveryFee: 5100,
+    })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.createDistanceTier({
+      zoneId: 'zone-1', minDistanceKm: 18, maxDistanceKm: null, deliveryFee: 5100,
+    })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.updateDistanceTier('tier-2-4', {
+      maxDistanceKm: 20.01,
+    })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.updateDistanceTier('tier-2-4', {
+      maxDistanceKm: null,
+    })).rejects.toBeInstanceOf(BadRequestException);
+    expect(repo.createDistanceTier).not.toHaveBeenCalled();
+    expect(repo.updateDistanceTier).not.toHaveBeenCalled();
   });
 
   it('rejects zero-fee tiers and fails closed if a zero-fee tier already exists', async () => {
