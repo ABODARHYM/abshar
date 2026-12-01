@@ -152,3 +152,16 @@ describe('real migration files', () => {
     for (const s of states) expect(sql).toContain(`'${s}'`);
   });
 });
+
+
+describe('stripOuterTransactionStatements unmatched wrappers', () => {
+  it('preserves a standalone COMMIT statement', () => {
+    const sql = 'SELECT 1;\\nCOMMIT;\\n';
+    expect(stripOuterTransactionStatements(sql)).toBe(sql);
+  });
+
+  it('preserves a standalone BEGIN statement', () => {
+    const sql = 'BEGIN;\\nSELECT 1;\\n';
+    expect(stripOuterTransactionStatements(sql)).toBe(sql);
+  });
+});
