@@ -200,8 +200,6 @@ export class PricingController {
   @Get('routing/status')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @ApiBearerAuth('access-token')
-  @UseGuards(JwtAuthGuard, PermissionsGuard)
-  @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   @ApiOperation({ summary: 'Get safe routing-provider configuration status (admin)' })
   getRoutingProviderStatus() {
