@@ -236,6 +236,29 @@ describe('PricingService distance-tier pricing', () => {
     expect(repo.listActiveDistanceTiers).not.toHaveBeenCalled();
   });
 
+  it('rejects road routes above 20km even if an open-ended tier exists', async () => {
+    const { service, repo } = makeService([{
+      id: 'tier-open', zone_id: 'zone-1', min_distance_km: 18,
+      max_distance_km: null, delivery_fee: 5000, is_active: true,
+    }]);
+    repo.calculateRouteDistanceKm.mockResolvedValue(20.001);
+    await expect(service.calculate(context)).rejects.toBeInstanceOf(BadRequestException);
+    expect(repo.listActiveDistanceTiers).not.toHaveBeenCalled();
+    expect(repo.getPricingSettings).not.toHaveBeenCalled();
+  });
+
+  it('accepts a road route of exactly 20km in the final configured tier', async () => {
+    const { service, repo } = makeService([{
+      id: 'tier-18-20', zone_id: 'zone-1', min_distance_km: 18,
+      max_distance_km: 20, delivery_fee: 5000, is_active: true,
+    }]);
+    repo.calculateRouteDistanceKm.mockResolvedValue(20);
+    const result = await service.calculate(context);
+    expect(result.deliveryFee).toBe(5000);
+    expect(result.distanceKm).toBe(20);
+    expect(result.distanceTierId).toBe('tier-18-20');
+  });
+
   it('rejects distances not covered by a configured tier', async () => {
     const { service } = makeService([{
       id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0,
