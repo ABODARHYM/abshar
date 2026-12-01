@@ -63,9 +63,6 @@ class QuoteQueryDto {
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0)
   subtotal?: number;
 
-  @ApiPropertyOptional()
-  @IsOptional() @IsUUID()
-  addressId?: string;
 }
 
 class CreateDistanceTierDto {
@@ -171,9 +168,7 @@ class UpdateSettingsDto {
 // ═══ Controller ═══
 
 @ApiTags('pricing')
-@ApiBearerAuth('access-token')
 @Controller('pricing')
-@UseGuards(JwtAuthGuard, PermissionsGuard)
 export class PricingController {
   constructor(private readonly service: PricingService) {}
 
@@ -185,44 +180,26 @@ export class PricingController {
     description: 'حساب سعر التوصيل لموقع معيّن بدون إنشاء طلب',
   })
   @ApiResponse({ status: 200, type: DeliveryQuoteDto })
-  async quote(
-    @Query() query: QuoteQueryDto,
-    @CurrentUser() user: AuthUser,
-  ): Promise<DeliveryQuoteDto> {
-    let zoneId = query.zoneId;
-    let addressLat = query.addressLat;
-    let addressLng = query.addressLng;
-
-    if (query.addressId) {
-      const address = await this.service.getAddressForQuote(query.addressId, user.id);
-      if (zoneId && zoneId !== address.zoneId) {
-        throw new BadRequestException({
-          message: 'منطقة التوصيل لا تتطابق مع العنوان المحدد.',
-        });
-      }
-      zoneId = address.zoneId;
-      addressLat = address.addressLat;
-      addressLng = address.addressLng;
-    }
-
-    if (!zoneId || addressLat === undefined || addressLng === undefined) {
+  async quote(@Query() query: QuoteQueryDto): Promise<DeliveryQuoteDto> {
+    if (!query.zoneId || query.addressLat === undefined || query.addressLng === undefined) {
       throw new BadRequestException({
-        message: 'يجب تحديد عنوان محفوظ أو منطقة التوصيل وإحداثيات العنوان.',
+        message: 'يجب تحديد منطقة التوصيل وإحداثيات العنوان.',
       });
     }
 
     const store = await this.service.getStoreQuoteDetails(query.storeId);
-
     return this.service.quote({
       ...store,
-      zoneId,
-      addressLat,
-      addressLng,
+      zoneId: query.zoneId,
+      addressLat: query.addressLat,
+      addressLng: query.addressLng,
       subtotal: query.subtotal ?? 0,
     });
   }
 
   @Get('routing/status')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   @ApiOperation({ summary: 'Get safe routing-provider configuration status (admin)' })
   getRoutingProviderStatus() {
