@@ -1,3 +1,4 @@
+import { refreshAccessToken } from '@/lib/auth';
 import { useEffect, useRef } from 'react';
 import { io, Socket } from 'socket.io-client';
 
@@ -42,6 +43,7 @@ export function useNotifications(opts: {
     if (!userId || !token) return;
     const base = process.env.NEXT_PUBLIC_WS_URL || 'http://localhost:3000';
 
+    let refreshInProgress = false;
     const s = io(`${base}/notifications`, {
       auth: { token, userId, role },
       transports: ['websocket'],
@@ -51,7 +53,22 @@ export function useNotifications(opts: {
     socketRef.current = s;
 
     s.on('connect', () => console.log('🔔 Notifications WS connected', s.id));
-    s.on('connect_error', (e) => console.error('❌ WS connect_error:', e.message));
+    s.on('connect_error', async (error) => {
+      console.error('❌ WS connect_error:', error.message);
+      if (refreshInProgress || !String(error.message).toLowerCase().includes('jwt expired')) return;
+      refreshInProgress = true;
+      try {
+        const refreshedToken = await refreshAccessToken();
+        if (!refreshedToken) {
+          s.disconnect();
+          return;
+        }
+        s.auth = { token: refreshedToken, userId, role };
+        s.connect();
+      } finally {
+        refreshInProgress = false;
+      }
+    });
     s.on('disconnect', (r) => console.log('🔌 WS disconnect:', r));
 
     s.on('notification', (n: any) => {
