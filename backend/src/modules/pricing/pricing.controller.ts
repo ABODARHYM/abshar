@@ -63,9 +63,6 @@ class QuoteQueryDto {
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0)
   subtotal?: number;
 
-  @ApiPropertyOptional()
-  @IsOptional() @IsUUID()
-  addressId?: string;
 }
 
 class CreateDistanceTierDto {
@@ -171,9 +168,7 @@ class UpdateSettingsDto {
 // ═══ Controller ═══
 
 @ApiTags('pricing')
-@ApiBearerAuth('access-token')
 @Controller('pricing')
-@UseGuards(JwtAuthGuard, PermissionsGuard)
 export class PricingController {
   constructor(private readonly service: PricingService) {}
 
@@ -185,44 +180,26 @@ export class PricingController {
     description: 'حساب سعر التوصيل لموقع معيّن بدون إنشاء طلب',
   })
   @ApiResponse({ status: 200, type: DeliveryQuoteDto })
-  async quote(
-    @Query() query: QuoteQueryDto,
-    @CurrentUser() user: AuthUser,
-  ): Promise<DeliveryQuoteDto> {
-    let zoneId = query.zoneId;
-    let addressLat = query.addressLat;
-    let addressLng = query.addressLng;
-
-    if (query.addressId) {
-      const address = await this.service.getAddressForQuote(query.addressId, user.id);
-      if (zoneId && zoneId !== address.zoneId) {
-        throw new BadRequestException({
-          message: 'منطقة التوصيل لا تتطابق مع العنوان المحدد.',
-        });
-      }
-      zoneId = address.zoneId;
-      addressLat = address.addressLat;
-      addressLng = address.addressLng;
-    }
-
-    if (!zoneId || addressLat === undefined || addressLng === undefined) {
+  async quote(@Query() query: QuoteQueryDto): Promise<DeliveryQuoteDto> {
+    if (!query.zoneId || query.addressLat === undefined || query.addressLng === undefined) {
       throw new BadRequestException({
-        message: 'يجب تحديد عنوان محفوظ أو منطقة التوصيل وإحداثيات العنوان.',
+        message: 'يجب تحديد منطقة التوصيل وإحداثيات العنوان.',
       });
     }
 
     const store = await this.service.getStoreQuoteDetails(query.storeId);
-
     return this.service.quote({
       ...store,
-      zoneId,
-      addressLat,
-      addressLng,
+      zoneId: query.zoneId,
+      addressLat: query.addressLat,
+      addressLng: query.addressLng,
       subtotal: query.subtotal ?? 0,
     });
   }
 
   @Get('routing/status')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   @ApiOperation({ summary: 'Get safe routing-provider configuration status (admin)' })
   getRoutingProviderStatus() {
@@ -232,11 +209,15 @@ export class PricingController {
   // ═══ Zones (Public read, Admin write) ═══
 
   @Get('zones/admin')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   @ApiOperation({ summary: 'List all delivery zones including unverified legacy records (admin)' })
   listZonesForAdmin() { return this.service.listZonesForAdmin(); }
 
   @Post('zones')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   @ApiOperation({ summary: 'Create an inactive operational delivery zone (admin)' })
   createZone(@Body() dto: CreateZoneDto) {
@@ -258,6 +239,8 @@ export class PricingController {
   }
 
   @Patch('zones/:id')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   @ApiOperation({ summary: 'Update zone (admin)' })
   @ApiResponse({ status: 200, type: ZoneResponseDto })
@@ -270,6 +253,8 @@ export class PricingController {
 
 
   @Patch('zones/:id/coverage')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   @ApiOperation({ summary: 'Set and explicitly approve a delivery coverage polygon (admin)' })
   updateZoneCoverage(
@@ -284,12 +269,16 @@ export class PricingController {
   }
 
   @Get('zones/:id/distance-tiers')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   listDistanceTiers(@Param('id', ParseUUIDPipe) id: string) {
     return this.service.listDistanceTiers(id);
   }
 
   @Post('zones/:id/distance-tiers')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   createDistanceTier(
     @Param('id', ParseUUIDPipe) id: string,
@@ -304,6 +293,8 @@ export class PricingController {
   }
 
   @Patch('distance-tiers/:id')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   updateDistanceTier(
     @Param('id', ParseUUIDPipe) id: string,
@@ -313,6 +304,8 @@ export class PricingController {
   }
 
   @Delete('distance-tiers/:id')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   deactivateDistanceTier(@Param('id', ParseUUIDPipe) id: string) {
     return this.service.deactivateDistanceTier(id);
@@ -321,6 +314,8 @@ export class PricingController {
   // ═══ Settings (Admin) ═══
 
   @Get('settings')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('settings.manage')
   @ApiOperation({ summary: 'Get pricing settings (admin)' })
   getSettings(): Promise<Record<string, number>> {
@@ -328,6 +323,8 @@ export class PricingController {
   }
 
   @Patch('settings')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('settings.manage')
   @ApiOperation({ summary: 'Update pricing settings (admin)' })
   updateSettings(
