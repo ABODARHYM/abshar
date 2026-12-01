@@ -322,6 +322,35 @@ SELECT
   count(*) FILTER (WHERE delivery_fee<0) AS negative_customer_fee_orders
 FROM orders;
 
+-- Migration 038 sets an unrecoverable original fee to NULL. Quantify the exact
+-- rows before Production migration; when 035 has not run yet, its backfill is
+-- delivery_fee, so zero-fee rows are the only rows 038 will null at that point.
+DO $preflight$
+DECLARE
+  has_original_fee boolean;
+  affected_rows bigint;
+BEGIN
+  SELECT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='orders'
+      AND column_name='original_delivery_fee'
+  ) INTO has_original_fee;
+
+  IF has_original_fee THEN
+    EXECUTE
+      'SELECT count(*) FROM orders
+       WHERE original_delivery_fee = 0
+          OR (original_delivery_fee IS NOT NULL
+              AND original_delivery_fee < delivery_fee)'
+      INTO affected_rows;
+  ELSE
+    SELECT count(*) INTO affected_rows FROM orders WHERE delivery_fee = 0;
+  END IF;
+
+  RAISE NOTICE 'MIGRATION_038_ROWS_TO_SET_UNKNOWN_ORIGINAL_FEE=%', affected_rows;
+END
+$preflight$;
+
 \echo '===== MIGRATION 050 TEST FIXTURE TARGETS ====='
 SELECT id, email, status
 FROM users
