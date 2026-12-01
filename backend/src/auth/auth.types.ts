@@ -4,6 +4,7 @@ export interface AuthUser {
   phone: string | null;
   fullName: string;
   status: string;
+  isTest: boolean;
   roles: string[];
   permissions: string[];
 }
