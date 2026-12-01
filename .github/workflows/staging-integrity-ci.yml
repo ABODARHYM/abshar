@@ -29,6 +29,8 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
+      - name: Validate Production preflight script syntax
+        run: bash -n scripts/production-migration-preflight.sh
       - uses: actions/setup-node@v4
         with:
           node-version: 22
