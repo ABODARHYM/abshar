@@ -180,19 +180,18 @@ export default function DriverDashboard() {
           </div>
         </section>
 
-        {/* Map preview */}
+        {/* Navigation entry point; live order coordinates are shown in the active-order screen. */}
         <section className="card">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="font-black">📍 موقعي</h3>
-            <span className="text-xs text-emerald-400 font-bold">
-              {isOnline ? 'يتتبع تلقائياً' : 'متوقف'}
-            </span>
-          </div>
-          <div className="rounded-xl bg-[var(--bg-elevated)] py-8 text-center">
-            <p className="text-3xl mb-2">🗺️</p>
-            <p className="text-xs text-[var(--text-muted)]">
-              سيتم عرض الخريطة هنا
-            </p>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h3 className="font-black">🧭 التنقل والاتجاهات</h3>
+              <p className="text-xs text-[var(--text-muted)] mt-1">
+                افتح طلبك الحالي لعرض موقع المتجر والعميل وفتح الاتجاهات عبر الخرائط
+              </p>
+            </div>
+            <Link href="/active" className="btn btn-primary btn-sm whitespace-nowrap">
+              عرض الطلب
+            </Link>
           </div>
         </section>
       </main>
