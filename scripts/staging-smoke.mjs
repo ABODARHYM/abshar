@@ -77,13 +77,13 @@ for (const [name, rawBase] of apps) {
 }
 
 await check("backend: liveness", async () => {
-  const response = await request(`${backend}/health`);
+  const response = await request(`${backend}/api/v1/health`);
   const data = await response.json();
   if (data.status !== "ok") throw new Error("Health response status is not ok");
 });
 
 await check("backend: readiness and database connectivity", async () => {
-  const response = await request(`${backend}/health/ready`);
+  const response = await request(`${backend}/api/v1/health/ready`);
   const data = await response.json();
   if (data.status !== "ready" || data.database !== "up") {
     throw new Error("Readiness response does not confirm database connectivity");
