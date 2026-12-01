@@ -108,9 +108,7 @@ class UpdateSettingsDto {
 // ═══ Controller ═══
 
 @ApiTags('pricing')
-@ApiBearerAuth('access-token')
 @Controller('pricing')
-@UseGuards(JwtAuthGuard, PermissionsGuard)
 export class PricingController {
   constructor(private readonly service: PricingService) {}
 
@@ -123,7 +121,6 @@ export class PricingController {
   })
   @ApiResponse({ status: 200, type: DeliveryQuoteDto })
   async quote(@Query() query: QuoteQueryDto): Promise<DeliveryQuoteDto> {
-    // نحتاج بيانات المتجر
     const store = await this.service['repo']['db'].query<{
       id: string;
       latitude: string | number;
@@ -174,6 +171,8 @@ export class PricingController {
   }
 
   @Patch('zones/:id')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   @ApiOperation({ summary: 'Update zone (admin)' })
   @ApiResponse({ status: 200, type: ZoneResponseDto })
@@ -187,6 +186,8 @@ export class PricingController {
   // ═══ Settings (Admin) ═══
 
   @Get('settings')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('settings.manage')
   @ApiOperation({ summary: 'Get pricing settings (admin)' })
   getSettings(): Promise<Record<string, number>> {
@@ -194,6 +195,8 @@ export class PricingController {
   }
 
   @Patch('settings')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('settings.manage')
   @ApiOperation({ summary: 'Update pricing settings (admin)' })
   updateSettings(
