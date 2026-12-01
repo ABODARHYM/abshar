@@ -7,6 +7,7 @@ on:
       - fix/staging-integrity-completion-20261120
       - integration/staging-safe-consolidation-20261126
       - fix/store-push-loading-finally-20261125
+      - release/absher-bi-20261201
   pull_request:
     branches:
       - main
