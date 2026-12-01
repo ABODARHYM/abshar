@@ -200,6 +200,8 @@ export class PricingController {
   @Get('routing/status')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @ApiBearerAuth('access-token')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   @ApiOperation({ summary: 'Get safe routing-provider configuration status (admin)' })
   getRoutingProviderStatus() {
@@ -209,11 +211,15 @@ export class PricingController {
   // ═══ Zones (Public read, Admin write) ═══
 
   @Get('zones/admin')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   @ApiOperation({ summary: 'List all delivery zones including unverified legacy records (admin)' })
   listZonesForAdmin() { return this.service.listZonesForAdmin(); }
 
   @Post('zones')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   @ApiOperation({ summary: 'Create an inactive operational delivery zone (admin)' })
   createZone(@Body() dto: CreateZoneDto) {
@@ -235,6 +241,8 @@ export class PricingController {
   }
 
   @Patch('zones/:id')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   @ApiOperation({ summary: 'Update zone (admin)' })
   @ApiResponse({ status: 200, type: ZoneResponseDto })
@@ -247,6 +255,8 @@ export class PricingController {
 
 
   @Patch('zones/:id/coverage')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   @ApiOperation({ summary: 'Set and explicitly approve a delivery coverage polygon (admin)' })
   updateZoneCoverage(
@@ -261,12 +271,16 @@ export class PricingController {
   }
 
   @Get('zones/:id/distance-tiers')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   listDistanceTiers(@Param('id', ParseUUIDPipe) id: string) {
     return this.service.listDistanceTiers(id);
   }
 
   @Post('zones/:id/distance-tiers')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   createDistanceTier(
     @Param('id', ParseUUIDPipe) id: string,
@@ -281,6 +295,8 @@ export class PricingController {
   }
 
   @Patch('distance-tiers/:id')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   updateDistanceTier(
     @Param('id', ParseUUIDPipe) id: string,
@@ -290,6 +306,8 @@ export class PricingController {
   }
 
   @Delete('distance-tiers/:id')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   deactivateDistanceTier(@Param('id', ParseUUIDPipe) id: string) {
     return this.service.deactivateDistanceTier(id);
@@ -298,6 +316,8 @@ export class PricingController {
   // ═══ Settings (Admin) ═══
 
   @Get('settings')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('settings.manage')
   @ApiOperation({ summary: 'Get pricing settings (admin)' })
   getSettings(): Promise<Record<string, number>> {
@@ -305,6 +325,8 @@ export class PricingController {
   }
 
   @Patch('settings')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
   @RequirePermission('settings.manage')
   @ApiOperation({ summary: 'Update pricing settings (admin)' })
   updateSettings(
