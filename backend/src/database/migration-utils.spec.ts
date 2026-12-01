@@ -52,7 +52,7 @@ describe('real migration files', () => {
   const names = orderMigrationNames(readdirSync(dir));
 
   it('start at 001 and are sorted numerically while allowing reserved gaps', () => {
-    const numbers = names.map((name) => Number(name.match(/^(\\d+)/)?.[1]));
+    const numbers = names.map((name) => Number(name.match(/^(\d+)/)?.[1]));
     expect(numbers[0]).toBe(1);
     expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
     expect(new Set(numbers).size).toBe(numbers.length);
