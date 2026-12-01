@@ -100,3 +100,15 @@ describe('stripOuterTransactionStatements', () => {
     expect(stripped).toContain('CREATE TABLE IF NOT EXISTS store_applications');
   });
 });
+
+describe('stripOuterTransactionStatements unmatched wrappers', () => {
+  it('preserves a standalone COMMIT', () => {
+    const sql = 'SELECT 1;\nCOMMIT;\n';
+    expect(stripOuterTransactionStatements(sql)).toBe(sql);
+  });
+
+  it('preserves a standalone BEGIN', () => {
+    const sql = 'BEGIN;\nSELECT 1;\n';
+    expect(stripOuterTransactionStatements(sql)).toBe(sql);
+  });
+});
