@@ -51,8 +51,11 @@ describe('real migration files', () => {
   const dir = join(__dirname, 'migrations');
   const names = orderMigrationNames(readdirSync(dir));
 
-  it('are numbered contiguously from 001', () => {
-    names.forEach((name, i) => expect(name.startsWith(String(i + 1).padStart(3, '0'))).toBe(true));
+  it('start at 001 and are sorted numerically while allowing reserved gaps', () => {
+    const numbers = names.map((name) => Number(name.match(/^(\\d+)/)?.[1]));
+    expect(numbers[0]).toBe(1);
+    expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
+    expect(new Set(numbers).size).toBe(numbers.length);
   });
 
   it('contain every table required by the spec', () => {
