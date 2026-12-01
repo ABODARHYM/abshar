@@ -68,19 +68,34 @@ async function saveSubscription(fetcher: Fetcher, sub: PushSubscription): Promis
   return res.ok;
 }
 
-/** الحالة الحالية + مزامنة صامتة للاشتراك مع الخادم إن كان موجودًا والإذن ممنوحًا. */
+/** الحالة الحالية مع مزامنة الاشتراك تلقائيًا عند تدوير مفتاح VAPID، دون طلب إذن جديد. */
 export async function getPushState(fetcher: Fetcher = plainFetch): Promise<PushState> {
   if (!pushSupported()) return 'unsupported';
   if (Notification.permission === 'denied') return 'denied';
   try {
     const reg = await readyRegistration();
-    const sub = await reg.pushManager.getSubscription();
-    if (sub && Notification.permission === 'granted') {
-      // يضمن أن الاشتراك مسجّل للمستخدم الحالي (مثلًا بعد تبديل الحساب على نفس الجهاز)
-      saveSubscription(fetcher, sub).catch(() => undefined);
-      return 'on';
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub || Notification.permission !== 'granted') return 'off';
+
+    const publicKey = await fetchPublicKey(fetcher);
+    if (!publicKey) return 'unavailable';
+    const key = urlBase64ToUint8Array(publicKey);
+
+    if (!sameKey(sub, key)) {
+      // احذف سجل الطرفية القديمة من الخادم أولًا حتى لا يبقى اشتراك يتيم.
+      const removed = await fetcher(`${BASE}/unsubscribe`, {
+        method: 'DELETE',
+        body: JSON.stringify({ endpoint: sub.endpoint }),
+      });
+      if (!removed.ok) return 'unavailable';
+      await sub.unsubscribe();
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: key,
+      });
     }
-    return 'off';
+
+    return (await saveSubscription(fetcher, sub)) ? 'on' : 'unavailable';
   } catch {
     return 'unsupported';
   }
