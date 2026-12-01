@@ -289,14 +289,32 @@ describe('PricingService distance-tier pricing', () => {
     });
   });
 
-  it('allows an administrator-defined open-ended distance tier', async () => {
+  it('accepts a distance tier ending exactly at the 20km service limit', async () => {
     const { service, repo } = makeService();
     await service.createDistanceTier({
-      zoneId: 'zone-1', minDistanceKm: 17.5, maxDistanceKm: null, deliveryFee: 900,
+      zoneId: 'zone-1', minDistanceKm: 18, maxDistanceKm: 20, deliveryFee: 5000,
     });
     expect(repo.createDistanceTier).toHaveBeenCalledWith({
-      zoneId: 'zone-1', minDistanceKm: 17.5, maxDistanceKm: null, deliveryFee: 900,
+      zoneId: 'zone-1', minDistanceKm: 18, maxDistanceKm: 20, deliveryFee: 5000,
     });
+  });
+
+  it('rejects open-ended or over-20km active tiers on create and update', async () => {
+    const { service, repo } = makeService();
+    await expect(service.createDistanceTier({
+      zoneId: 'zone-1', minDistanceKm: 18, maxDistanceKm: 20.01, deliveryFee: 5100,
+    })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.createDistanceTier({
+      zoneId: 'zone-1', minDistanceKm: 18, maxDistanceKm: null, deliveryFee: 5100,
+    })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.updateDistanceTier('tier-2-4', {
+      maxDistanceKm: 20.01,
+    })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.updateDistanceTier('tier-2-4', {
+      maxDistanceKm: null,
+    })).rejects.toBeInstanceOf(BadRequestException);
+    expect(repo.createDistanceTier).not.toHaveBeenCalled();
+    expect(repo.updateDistanceTier).not.toHaveBeenCalled();
   });
 
   it('rejects zero-fee tiers and fails closed if a zero-fee tier already exists', async () => {
