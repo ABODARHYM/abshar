@@ -40,6 +40,8 @@ async function refreshToken(): Promise<string | null> {
   return refreshing;
 }
 
+export async function refreshAccessToken(): Promise<string | null> { return refreshToken(); }
+
 export async function authFetch(url: string, options: RequestInit = {}): Promise<Response> {
   const token = localStorage.getItem('accessToken');
   const headers: Record<string, string> = {
