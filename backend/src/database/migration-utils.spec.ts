@@ -154,6 +154,26 @@ describe('real migration files', () => {
 });
 
 
+describe('chooseMigrationDirectory', () => {
+  it('uses the first candidate containing SQL files', () => {
+    expect(chooseMigrationDirectory(
+      ['dist/database/migrations', 'src/database/migrations'],
+      (directory) => directory === 'src/database/migrations',
+    )).toBe('src/database/migrations');
+  });
+
+  it('keeps the compiled directory as the fallback when no candidate is populated', () => {
+    expect(chooseMigrationDirectory(
+      ['dist/database/migrations', 'src/database/migrations'],
+      () => false,
+    )).toBe('dist/database/migrations');
+  });
+
+  it('rejects an empty candidate list', () => {
+    expect(() => chooseMigrationDirectory([], () => false)).toThrow(/No migration directories/);
+  });
+});
+
 describe('stripOuterTransactionStatements unmatched wrappers', () => {
   it('preserves a standalone COMMIT statement', () => {
     const sql = 'SELECT 1;\\nCOMMIT;\\n';
