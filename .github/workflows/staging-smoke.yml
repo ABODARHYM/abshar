@@ -1,6 +1,9 @@
 name: Staging Smoke Checks
 
 on:
+  pull_request:
+    branches:
+      - fix/staging-integrity-completion-20261120
   workflow_dispatch:
     inputs:
       customer_url:
