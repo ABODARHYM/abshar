@@ -122,6 +122,13 @@ export class PricingService {
         message: 'تعذر التحقق من مسافة الطريق؛ لا يمكن احتساب رسوم التوصيل.',
       });
     }
+    if (routeDistanceKm > MAX_DELIVERY_DISTANCE_KM) {
+      throw new BadRequestException({
+        code: ErrorCode.ValidationFailed,
+        message: 'المسافة تتجاوز الحد الأقصى للتوصيل وهو 20 كم.',
+        details: [{ field: 'deliveryDistance', constraints: ['maximum_delivery_distance_exceeded'] }],
+      });
+    }
     // Use the unrounded route distance for tier selection to avoid undercharging
     // when a route is just above a band boundary; round only the displayed snapshot.
     const distanceKm = Math.round(routeDistanceKm * 1000) / 1000;
