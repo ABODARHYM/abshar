@@ -1,4 +1,4 @@
-import { checksumOf, MigrationFile, orderMigrationNames, planMigrations, stripOuterTransactionStatements } from './migration-utils';
+import { checksumOf, MigrationFile, orderMigrationNames, planMigrations, stripOuterTransactionStatements, chooseMigrationDirectory } from './migration-utils';
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 
