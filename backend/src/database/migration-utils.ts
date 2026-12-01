@@ -89,3 +89,17 @@ export function stripOuterTransactionStatements(sql: string): string {
   if (!beginPattern.test(sql) || !commitPattern.test(sql)) return sql;
   return sql.replace(beginPattern, '$1').replace(commitPattern, '\n');
 }
+
+
+/**
+ * Select the first migration directory that actually contains SQL files.
+ * Production build configuration may leave dist/database/migrations empty;
+ * in that case the checked-out source migration directory remains available.
+ */
+export function chooseMigrationDirectory(
+  candidates: string[],
+  hasSqlFiles: (directory: string) => boolean,
+): string {
+  if (candidates.length === 0) throw new Error('No migration directories were configured');
+  return candidates.find(hasSqlFiles) ?? candidates[0];
+}
