@@ -1,0 +1,52 @@
+name: Staging Smoke Checks
+
+on:
+  pull_request:
+    branches:
+      - fix/staging-integrity-completion-20261120
+  workflow_dispatch:
+    inputs:
+      customer_url:
+        description: Customer staging URL
+        required: false
+        default: https://absher-bi-customer-prep.onrender.com
+      store_url:
+        description: Store staging URL
+        required: false
+        default: https://absher-bi-store-prep.onrender.com
+      driver_url:
+        description: Driver staging URL
+        required: false
+        default: https://absher-bi-driver-prep.onrender.com
+      admin_url:
+        description: Admin staging URL
+        required: false
+        default: https://absher-bi-admin-staging.onrender.com
+      backend_url:
+        description: Backend staging URL
+        required: false
+        default: https://absher-bi-backend-staging.onrender.com
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Read-only Staging smoke checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check deployed apps and backend
+        env:
+          CUSTOMER_URL: ${{ inputs.customer_url }}
+          STORE_URL: ${{ inputs.store_url }}
+          DRIVER_URL: ${{ inputs.driver_url }}
+          ADMIN_URL: ${{ inputs.admin_url }}
+          BACKEND_URL: ${{ inputs.backend_url }}
+        run: node scripts/staging-smoke.mjs
