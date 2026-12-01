@@ -170,6 +170,41 @@ SELECT
   count(*) FILTER (WHERE candidate_count > 0) AS settlements_with_delivered_commissions
 FROM settlement_mapping;
 
+WITH candidate_links AS (
+  SELECT s.id AS settlement_id, s.party_type, c.id AS commission_id
+  FROM settlements s
+  JOIN commissions c ON TRUE
+  JOIN orders o ON o.id=c.order_id
+  WHERE s.status <> 'cancelled'
+    AND o.status='delivered'
+    AND o.delivered_at >= s.period_start
+    AND o.delivered_at < (s.period_end + INTERVAL '1 day')
+    AND ((s.party_type='store' AND c.store_id=s.party_id)
+      OR (s.party_type='driver' AND o.driver_id=s.party_id))
+    AND EXISTS (
+      SELECT 1
+      FROM commissions c2 JOIN orders o2 ON o2.id=c2.order_id
+      WHERE o2.status='delivered'
+        AND o2.delivered_at >= s.period_start
+        AND o2.delivered_at < (s.period_end + INTERVAL '1 day')
+        AND ((s.party_type='store' AND c2.store_id=s.party_id)
+          OR (s.party_type='driver' AND o2.driver_id=s.party_id))
+      HAVING
+        (CASE WHEN s.party_type='store' THEN COALESCE(sum(c2.store_amount),0)
+              ELSE COALESCE(sum(c2.driver_amount),0) END)=s.gross_amount
+        AND COALESCE(sum(c2.commission_amount),0)=s.commission_amount
+        AND (CASE WHEN s.party_type='store' THEN COALESCE(sum(c2.store_amount),0)
+                  ELSE COALESCE(sum(c2.driver_amount),0) END)=s.net_amount
+    )
+)
+SELECT count(*) AS duplicate_active_commission_reservations
+FROM (
+  SELECT commission_id, party_type
+  FROM candidate_links
+  GROUP BY commission_id, party_type
+  HAVING count(*) > 1
+) duplicates;
+
 \echo '===== MIGRATION 040 YEMEN-TIMEZONE PREFLIGHT ====='
 WITH utc_map AS (
   SELECT s.id,
