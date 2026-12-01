@@ -204,22 +204,25 @@ WHERE u.commission_ids IS DISTINCT FROM a.commission_ids;
 
 WITH yemen_totals AS (
   SELECT s.id, s.status, s.party_type, s.gross_amount, s.commission_amount, s.net_amount,
-    COALESCE(sum(CASE WHEN s.party_type='store' THEN c.order_amount ELSE c.driver_amount END),0)::numeric(14,2) AS expected_gross,
-    COALESCE(sum(CASE WHEN s.party_type='store' THEN c.commission_amount ELSE 0 END),0)::numeric(14,2) AS expected_commission,
-    COALESCE(sum(CASE WHEN s.party_type='store' THEN c.store_amount ELSE c.driver_amount END),0)::numeric(14,2) AS expected_net
+         COALESCE(t.expected_gross,0)::numeric(14,2) AS expected_gross,
+         COALESCE(t.expected_commission,0)::numeric(14,2) AS expected_commission,
+         COALESCE(t.expected_net,0)::numeric(14,2) AS expected_net
   FROM settlements s
-  LEFT JOIN commissions c ON TRUE
-  LEFT JOIN orders o ON o.id=c.order_id
-    AND o.status='delivered'
-    AND o.delivered_at >= (s.period_start::timestamp AT TIME ZONE 'Asia/Aden')
-    AND o.delivered_at < ((s.period_end + 1)::timestamp AT TIME ZONE 'Asia/Aden')
+  LEFT JOIN LATERAL (
+    SELECT
+      sum(CASE WHEN s.party_type='store' THEN c.order_amount ELSE c.driver_amount END)::numeric(14,2) AS expected_gross,
+      sum(CASE WHEN s.party_type='store' THEN c.commission_amount ELSE 0 END)::numeric(14,2) AS expected_commission,
+      sum(CASE WHEN s.party_type='store' THEN c.store_amount ELSE c.driver_amount END)::numeric(14,2) AS expected_net
+    FROM commissions c
+    JOIN orders o ON o.id=c.order_id
+    WHERE o.status='delivered'
+      AND o.delivered_at >= (s.period_start::timestamp AT TIME ZONE 'Asia/Aden')
+      AND o.delivered_at < ((s.period_end + 1)::timestamp AT TIME ZONE 'Asia/Aden')
+      AND ((s.party_type='store' AND c.store_id=s.party_id)
+        OR (s.party_type='driver' AND o.driver_id=s.party_id))
+      AND (CASE WHEN s.party_type='store' THEN c.store_amount ELSE c.driver_amount END) > 0
+  ) t ON true
   WHERE s.status <> 'cancelled'
-    AND (o.id IS NULL OR
-      ((s.party_type='store' AND c.store_id=s.party_id)
-       OR (s.party_type='driver' AND o.driver_id=s.party_id)))
-    AND (o.id IS NULL OR
-      (CASE WHEN s.party_type='store' THEN c.store_amount ELSE c.driver_amount END) > 0)
-  GROUP BY s.id, s.status, s.party_type, s.gross_amount, s.commission_amount, s.net_amount
 )
 SELECT
   count(*) FILTER (WHERE expected_net IS DISTINCT FROM net_amount) AS settlement_net_mismatches,
@@ -236,15 +239,52 @@ WHERE s.status IN ('pending','approved')
 ORDER BY s.created_at
 LIMIT 20;
 
+SELECT
+  count(*) FILTER (WHERE s.status='paid' AND NOT EXISTS (
+    SELECT 1 FROM transactions t
+    WHERE t.settlement_id=s.id AND t.type='settlement_payout'
+      AND t.direction='debit' AND t.account_type=s.party_type
+      AND t.account_id=s.party_id AND t.amount=s.net_amount
+  )) AS paid_settlements_without_matching_payout,
+  count(*) FILTER (WHERE s.status<>'paid' AND EXISTS (
+    SELECT 1 FROM transactions t
+    WHERE t.settlement_id=s.id AND t.type='settlement_payout'
+  )) AS nonpaid_settlements_with_payout
+FROM settlements s;
+
+WITH paid_currency AS (
+  SELECT s.id, count(DISTINCT o.currency) AS currency_count, min(o.currency::text) AS expected_currency
+  FROM settlements s
+  JOIN commissions c ON TRUE
+  JOIN orders o ON o.id=c.order_id
+  WHERE s.status='paid'
+    AND o.status='delivered'
+    AND o.delivered_at >= (s.period_start::timestamp AT TIME ZONE 'Asia/Aden')
+    AND o.delivered_at < ((s.period_end + 1)::timestamp AT TIME ZONE 'Asia/Aden')
+    AND ((s.party_type='store' AND c.store_id=s.party_id)
+      OR (s.party_type='driver' AND o.driver_id=s.party_id))
+    AND (CASE WHEN s.party_type='store' THEN c.store_amount ELSE c.driver_amount END) > 0
+  GROUP BY s.id
+)
+SELECT
+  count(*) FILTER (WHERE currency_count <> 1) AS paid_settlements_with_ambiguous_currency,
+  count(*) FILTER (WHERE currency_count=1 AND EXISTS (
+    SELECT 1 FROM transactions t
+    WHERE t.settlement_id=paid_currency.id AND t.type='settlement_payout'
+      AND t.direction='debit' AND t.currency::text <> paid_currency.expected_currency
+  )) AS paid_payout_currency_mismatches
+FROM paid_currency;
+
 \echo '===== MIGRATION 038/041 ORIGINAL DELIVERY FEE PREFLIGHT ====='
 SELECT
+  EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='orders'
+      AND column_name='original_delivery_fee'
+  ) AS original_delivery_fee_column_already_exists,
   count(*) FILTER (WHERE delivery_fee=0) AS zero_customer_fee_orders,
-  count(*) FILTER (WHERE delivery_fee<0) AS negative_customer_fee_orders,
-  count(*) FILTER (WHERE original_delivery_fee IS NOT NULL) AS existing_original_fee_column_rows
-FROM orders
-LEFT JOIN LATERAL (
-  SELECT NULL::numeric AS original_delivery_fee
-) x ON true;
+  count(*) FILTER (WHERE delivery_fee<0) AS negative_customer_fee_orders
+FROM orders;
 
 \echo '===== MIGRATION 050 TEST FIXTURE TARGETS ====='
 SELECT id, email, status
