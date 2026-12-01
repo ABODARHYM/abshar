@@ -183,7 +183,7 @@ export default function HomePage() {
                         {store.avgPrepMinutes > 0 && <span>⏱️ {store.avgPrepMinutes} د</span>}
                       </div>
                       <div className="text-xs text-[var(--text-muted)]">
-                        🚚 {store.deliveryFee ? `${store.deliveryFee} ر.ي` : 'مجاني'}
+                        🚚 'تُحسب حسب المسافة'
                       </div>
                     </div>
                   </div>
