@@ -81,9 +81,9 @@ export class CouponsService {
    return this.toResponse(row);
   }catch(e){throw new BadRequestException({code:ErrorCode.ValidationFailed,message:(e as Error).message});}
  }
- async update(id:string,dto:UpdateCouponDto){
+ async update(actorId:string,actorRole:string,id:string,dto:UpdateCouponDto){
   if(dto.type==='percentage'&&dto.value!==undefined&&dto.value>100)throw new BadRequestException({code:ErrorCode.ValidationFailed,message:'النسبة يجب أن تكون 0-100'});
-  try{const row=await this.repo.update(id,dto as Record<string,unknown>);if(!row)throw new NotFoundException({code:ErrorCode.NotFound,message:'Coupon not found'});return this.toResponse(row);}
+  try{const row=await this.repo.update(id,dto as Record<string,unknown>,actorId,actorRole);if(!row)throw new NotFoundException({code:ErrorCode.NotFound,message:'Coupon not found'});return this.toResponse(row);}
   catch(e){if(e instanceof NotFoundException)throw e;throw new BadRequestException({code:ErrorCode.ValidationFailed,message:(e as Error).message});}
  }
  async remove(id:string){const ok=await this.repo.softDelete(id);if(!ok)throw new NotFoundException({code:ErrorCode.NotFound,message:'Coupon not found'});return {status:'ok'};}
