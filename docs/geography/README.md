@@ -44,6 +44,24 @@ The Paintmaps Marib City sample page exposes a discovery bounding box (15.351578
 
 A reproducible Overpass query is included as `marib-city-candidate-extract.overpassql`. It requests named highway ways, place features, and administrative-boundary relations in the discovery envelope. **It has not yet been executed or independently validated.** A WFP/GeoNode Yemen-wide streets-and-pathways dataset also exists and is OSM-derived, but its WFS download endpoints returned a gateway error during this check; it is a fallback source, not yet acquired.
 
+## Executed OSM extraction results (2026-12-02)
+
+The reproducible Overpass extraction workflow completed successfully (GitHub Actions run 46815706578). Snapshot timestamp: 2026-12-02T05:15:42Z; endpoint: `https://overpass-api.de/api/interpreter`.
+
+- 128 raw OSM elements returned in the Marib City discovery envelope.
+- 38 named highway-way features exported as candidate road centerlines.
+- 86 named place point features exported.
+- 4 administrative/place relations preserved in the raw response.
+- GeoJSON output validation passed. The GIS validation package separately clips road centerlines to the discovery envelope; this is a display/analysis clip only, not a city boundary.
+- Five user-provided locality names have direct Arabic-name candidate point matches: الفاو (OSM node 5340564748, place=village), الخسيف (1226953534, village), الجفينة (6936989126, hamlet), حاجبة (1226953258, farm), and حصون الأشراف (1217718290, locality). These are point candidates only; Hajbah's OSM classification is farm, not a neighborhood.
+- The named OSM route `طريق صنعاء خولان مأرب` is a corridor candidate for the wider Sana'a connection, not a verified match to the precise urban شارع صنعاء.
+- OSM `الطريق الدائري لمأرب` features are in the northern portion of the discovery envelope and are **not** accepted as شارع الأربعين / the southern ring road.
+- No exact OSM name match was found for streets 3–10 in the current extract. This is not proof those streets do not exist; they may be unnamed, differently named, or mapped outside this envelope.
+
+OSM relation 9869990 provides a valid polygon for **مديرية مدينة مأرب** (admin_level=6; source tag GNS). It is an administrative district context polygon only. It must not be used as the urban built-up boundary, a neighborhood polygon, or a delivery-zone polygon.
+
+The executed GIS outputs (raw OSM JSON, roads GeoJSON, place-points GeoJSON, administrative-district GeoJSON, and match/validation report) are bundled as a downloadable run artifact for 30 days. Preserve ODbL attribution to OpenStreetMap contributors and comply with share-alike requirements.
+
 ## Important constraints
 
 - No coordinates, street lines, neighborhood polygons, or delivery coverage geometries are asserted.
