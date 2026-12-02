@@ -110,4 +110,28 @@ export class GeographyService {
       longitude: a.longitude !== null ? Number(a.longitude) : null,
     };
   }
+
+  async createGovernorate(input:{nameAr:string;nameEn:string;slug:string;sourceName:string;sourceUrl:string;sourceUpdatedAt:string},actorId:string,actorRole:string|null) {
+    const row=await this.repo.createGovernorate(input,actorId,actorRole);
+    return {id:row.id,countryCode:row.country_code,nameAr:row.name_ar,nameEn:row.name_en,slug:row.slug,sourceName:row.source_name,sourceUrl:row.source_url,sourceUpdatedAt:row.source_updated_at,isActive:row.is_active};
+  }
+
+  async updateGovernorate(id:string,input:{nameAr:string;nameEn:string;slug:string;sourceName:string;sourceUrl:string;sourceUpdatedAt:string;isActive:boolean},actorId:string,actorRole:string|null) {
+    const row=await this.repo.updateGovernorate(id,input,actorId,actorRole);
+    if(!row) throw new NotFoundException({code:ErrorCode.NotFound,message:'Governorate not found'});
+    return {id:row.id,countryCode:row.country_code,nameAr:row.name_ar,nameEn:row.name_en,slug:row.slug,sourceName:row.source_name,sourceUrl:row.source_url,sourceUpdatedAt:row.source_updated_at,isActive:row.is_active};
+  }
+
+  async createAdministrativeDistrict(governorateId:string,input:{nameAr:string;nameEn:string;slug:string;sourceName:string;sourceUrl:string;sourceUpdatedAt:string},actorId:string,actorRole:string|null) {
+    const row=await this.repo.createAdministrativeDistrict(governorateId,input,actorId,actorRole);
+    if(!row) throw new NotFoundException({code:ErrorCode.NotFound,message:'Active sourced governorate not found'});
+    return {id:row.id,governorateId:row.governorate_id,nameAr:row.name_ar,nameEn:row.name_en,slug:row.slug,sourceName:row.source_name,sourceUrl:row.source_url,sourceUpdatedAt:row.source_updated_at,isActive:row.is_active};
+  }
+
+  async updateAdministrativeDistrict(id:string,input:{nameAr:string;nameEn:string;slug:string;sourceName:string;sourceUrl:string;sourceUpdatedAt:string;isActive:boolean},actorId:string,actorRole:string|null) {
+    const row=await this.repo.updateAdministrativeDistrict(id,input,actorId,actorRole);
+    if(!row) throw new NotFoundException({code:ErrorCode.NotFound,message:'Administrative district not found'});
+    return {id:row.id,governorateId:row.governorate_id,nameAr:row.name_ar,nameEn:row.name_en,slug:row.slug,sourceName:row.source_name,sourceUrl:row.source_url,sourceUpdatedAt:row.source_updated_at,isActive:row.is_active};
+  }
+
 }
