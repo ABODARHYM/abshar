@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 
 BBOX = (15.351578, 45.226292, 15.479063, 45.381451)  # south,west,north,east
 S,W,N,E = BBOX
-QUERY = f"""[out:json][timeout:180];
+QUERY = f"""[out:json][timeout:75];
 (
  way["highway"]["name"]({S},{W},{N},{E});
  way["highway"]["name:ar"]({S},{W},{N},{E});
@@ -28,17 +28,17 @@ def fetch():
     data = urllib.parse.urlencode({"data": QUERY}).encode()
     errors=[]
     for endpoint in ENDPOINTS:
-        for attempt in range(3):
+        for attempt in range(2):
             try:
                 req=urllib.request.Request(endpoint, data=data, headers={**HEADERS,"Content-Type":"application/x-www-form-urlencoded"})
-                with urllib.request.urlopen(req, timeout=240) as response:
+                with urllib.request.urlopen(req, timeout=55) as response:
                     payload=response.read()
                 parsed=json.loads(payload)
                 if "elements" not in parsed: raise ValueError("Overpass response missing elements")
                 return parsed, endpoint
             except Exception as exc:
                 errors.append(f"{endpoint} attempt {attempt+1}: {type(exc).__name__}: {exc}")
-                time.sleep(3*(attempt+1))
+                time.sleep(2*(attempt+1))
     raise RuntimeError("All Overpass endpoints failed: " + " | ".join(errors))
 
 def props(el):
