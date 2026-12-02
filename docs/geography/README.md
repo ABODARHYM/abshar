@@ -81,3 +81,12 @@ The executed GIS outputs (raw OSM JSON, roads GeoJSON, place-points GeoJSON, adm
 5. Verify landmark coordinates and current names from authoritative or institutional sources.
 6. Build a reviewed import file, validate uniqueness and hierarchy, then test on Staging only.
 7. Enable delivery zones and pricing only after separate operational approval and complete coverage/pricing validation.
+
+
+## Administrative reference (draft, not importable)
+
+- `marib-admin-codab-reference.draft.json` records the Marib governorate P-code `YE26` and the Marib City administrative-district P-code `YE2612`, alongside the 14 district-code references under Marib.
+- The primary dataset is UN OCHA / Yemen CSO COD-AB (Admin 1: 22 governorates; Admin 2: 335 districts; source dataset dates recorded in the draft). OCHA P-code guidance explains that P-codes uniquely identify administrative units.
+- The P-code/name cross-reference is independently cross-checked against the Open Admin Data Yemen index and humanitarian reporting that uses `YE2612` for Marib City. It remains a candidate until the original OCHA GeoJSON/Shapefile resource is downloaded and the codes are matched directly in that source.
+- No boundary, centroid, city urban edge, neighborhood geometry, or delivery polygon is included. The Marib City administrative district must never be treated as the built-up city boundary or a delivery zone.
+- The registry validator checks the code hierarchy, uniqueness, pending status, null geometry, and non-importable flag. No database write or Production activation is part of this documentation change.
