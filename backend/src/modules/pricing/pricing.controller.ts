@@ -73,7 +73,7 @@ class CreateDistanceTierDto {
   @Type(() => Number) @IsNumber() @Min(0)
   maxDistanceKm?: number | null;
 
-  @ApiProperty() @Type(() => Number) @IsNumber() @Min(0)
+  @ApiProperty() @Type(() => Number) @IsNumber() @Min(0.01)
   deliveryFee!: number;
 }
 
@@ -85,7 +85,7 @@ class UpdateDistanceTierDto {
   @Type(() => Number) @IsNumber() @Min(0)
   maxDistanceKm?: number | null;
 
-  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(0)
+  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(0.01)
   deliveryFee?: number;
 
   @ApiPropertyOptional() @IsOptional() @IsBoolean()
@@ -120,6 +120,10 @@ class UpdateZoneDto {
 class CreateZoneDto {
   @ApiProperty() @IsUUID()
   cityId!: string;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'Optional verified delivery locality within the selected city' })
+  @IsOptional() @IsUUID()
+  districtId?: string;
 
   @ApiProperty({ maxLength: 120 }) @IsString() @MinLength(2) @MaxLength(120)
   nameAr!: string;
@@ -220,8 +224,8 @@ export class PricingController {
   @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   @ApiOperation({ summary: 'Create an inactive operational delivery zone (admin)' })
-  createZone(@Body() dto: CreateZoneDto) {
-    return this.service.createZone({ cityId: dto.cityId, nameAr: dto.nameAr, nameEn: dto.nameEn });
+  createZone(@CurrentUser() user: AuthUser, @Body() dto: CreateZoneDto) {
+    return this.service.createZone({ cityId: dto.cityId, districtId: dto.districtId ?? null, nameAr: dto.nameAr, nameEn: dto.nameEn }, user.id, user.roles[0] ?? null);
   }
 
   @Get('zones')
@@ -245,10 +249,11 @@ export class PricingController {
   @ApiOperation({ summary: 'Update zone (admin)' })
   @ApiResponse({ status: 200, type: ZoneResponseDto })
   updateZone(
+    @CurrentUser() user: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateZoneDto,
   ): Promise<ZoneResponseDto> {
-    return this.service.updateZone(id, dto);
+    return this.service.updateZone(id, dto, user.id, user.roles[0] ?? null);
   }
 
 
@@ -264,7 +269,7 @@ export class PricingController {
   ) {
     return this.service.updateZoneCoverage({
       zoneId: id, geojson: dto.geojson ?? null, status: dto.status,
-      actorId: user.id, note: dto.note,
+      actorId: user.id, actorRole: user.roles[0] ?? null, note: dto.note,
     });
   }
 
@@ -281,6 +286,7 @@ export class PricingController {
   @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   createDistanceTier(
+    @CurrentUser() user: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CreateDistanceTierDto,
   ) {
@@ -289,7 +295,7 @@ export class PricingController {
       minDistanceKm: dto.minDistanceKm,
       maxDistanceKm: dto.maxDistanceKm ?? null,
       deliveryFee: dto.deliveryFee,
-    });
+    }, user.id, user.roles[0] ?? null);
   }
 
   @Patch('distance-tiers/:id')
@@ -297,18 +303,19 @@ export class PricingController {
   @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
   updateDistanceTier(
+    @CurrentUser() user: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateDistanceTierDto,
   ) {
-    return this.service.updateDistanceTier(id, dto);
+    return this.service.updateDistanceTier(id, dto, user.id, user.roles[0] ?? null);
   }
 
   @Delete('distance-tiers/:id')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @ApiBearerAuth('access-token')
   @RequirePermission('zones.manage')
-  deactivateDistanceTier(@Param('id', ParseUUIDPipe) id: string) {
-    return this.service.deactivateDistanceTier(id);
+  deactivateDistanceTier(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.service.deactivateDistanceTier(id, user.id, user.roles[0] ?? null);
   }
 
   // ═══ Settings (Admin) ═══
