@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ErrorCode } from '../../common/error-codes';
 import { DistanceTierRow, PricingRepository, ZoneRow } from './pricing.repository';
 import { DeliveryQuoteDto, ZoneResponseDto } from './dto/pricing-response.dto';
@@ -229,9 +229,16 @@ export class PricingService {
   }
 
   async createZone(input: { cityId: string; districtId?: string | null; nameAr: string; nameEn: string }, actorId: string, actorRole: string | null): Promise<ZoneRow> {
-    const row = await this.repo.createZone(input, actorId, actorRole);
-    if (!row) throw new NotFoundException({ code: ErrorCode.NotFound, message: 'المدينة غير موجودة أو غير مفعلة.' });
-    return row;
+    try {
+      const row = await this.repo.createZone(input, actorId, actorRole);
+      if (!row) throw new NotFoundException({ code: ErrorCode.NotFound, message: 'المدينة أو الحي غير موجود أو غير موثق.' });
+      return row;
+    } catch (error) {
+      if ((error as { code?: string }).code === '23505') {
+        throw new ConflictException({ code: ErrorCode.Conflict, message: 'اسم منطقة التوصيل مستخدم بالفعل داخل المدينة والحي المحددين.' });
+      }
+      throw error;
+    }
   }
 
   async updateZoneCoverage(input: {
