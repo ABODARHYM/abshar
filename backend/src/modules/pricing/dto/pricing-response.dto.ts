@@ -15,6 +15,7 @@ export class DeliveryQuoteDto {
   @ApiProperty({ nullable: true }) zoneId!: string | null;
   @ApiProperty({ nullable: true }) zoneName!: string | null;
   @ApiProperty({ nullable: true }) distanceTierId!: string | null;
+  @ApiProperty({ description: 'Delivery price in Yemeni rials per road kilometer' }) feePerKm!: number;
   @ApiProperty() currency!: string;
 }
 
