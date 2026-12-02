@@ -157,3 +157,36 @@ describe('PricingRepository administrator distance-tier listing', () => {
     expect(params).toEqual(['zone-1']);
   });
 });
+
+describe('PricingRepository distance-tier activation serialization', () => {
+  it('locks the zone and refuses tier creation after activation', async () => {
+    const clientQuery = jest.fn().mockResolvedValueOnce({ rows: [{ is_active: true }] });
+    const transaction = jest.fn((work) => work({ query: clientQuery }));
+    const repository = new PricingRepository({ transaction } as any);
+
+    await expect(repository.createDistanceTier({
+      zoneId: 'zone-1', minDistanceKm: 4, maxDistanceKm: null, deliveryFee: 900,
+    }, 'admin-1', 'admin')).rejects.toMatchObject({
+      code: '23514', constraint: 'delivery_zones_distance_tiers_zone_inactive',
+    });
+    expect(clientQuery).toHaveBeenCalledTimes(1);
+    expect(clientQuery.mock.calls[0][0]).toContain('FOR UPDATE');
+  });
+
+  it('rechecks complete tier coverage under the zone lock before activation', async () => {
+    const clientQuery = jest.fn()
+      .mockResolvedValueOnce({ rows: [{ id: 'zone-1', is_active: false }] })
+      .mockResolvedValueOnce({ rows: [
+        { id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0, max_distance_km: 2, delivery_fee: 300, is_active: true },
+        { id: 'tier-3-plus', zone_id: 'zone-1', min_distance_km: 3, max_distance_km: null, delivery_fee: 500, is_active: true },
+      ] });
+    const transaction = jest.fn((work) => work({ query: clientQuery }));
+    const repository = new PricingRepository({ transaction } as any);
+
+    await expect(repository.updateZone('zone-1', { isActive: true }, 'admin-1', 'admin'))
+      .rejects.toMatchObject({ code: '23514', constraint: 'delivery_zones_distance_tiers_complete' });
+    expect(clientQuery).toHaveBeenCalledTimes(2);
+    expect(clientQuery.mock.calls[0][0]).toContain('FOR UPDATE');
+    expect(clientQuery.mock.calls[1][0]).toContain('FOR UPDATE');
+  });
+});
