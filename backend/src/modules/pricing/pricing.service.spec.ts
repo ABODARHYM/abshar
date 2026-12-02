@@ -116,10 +116,10 @@ describe('PricingService distance-tier pricing', () => {
     process.env.ROUTING_API_URL = 'https://api.heigit.org/openrouteservice/v2/directions/driving-car/json';
     process.env.ROUTING_API_KEY = 'test-api-key';
     try {
-      const { service, repo } = makeService([{
-        id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0,
-        max_distance_km: 2, delivery_fee: 300, is_active: true,
-      }]);
+      const { service, repo } = makeService([
+        { id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0, max_distance_km: 2, delivery_fee: 300, is_active: true },
+        { id: 'tier-2-plus', zone_id: 'zone-1', min_distance_km: 2, max_distance_km: null, delivery_fee: 500, is_active: true },
+      ]);
       await expect(service.updateZone('zone-1', { isActive: true }, 'admin-1', 'admin')).resolves.toBeDefined();
       expect(repo.updateZone).toHaveBeenCalledWith('zone-1', { isActive: true }, 'admin-1', 'admin');
     } finally {
@@ -127,6 +127,25 @@ describe('PricingService distance-tier pricing', () => {
       else process.env.ROUTING_API_URL = previous;
       if (previousKey === undefined) delete process.env.ROUTING_API_KEY;
       else process.env.ROUTING_API_KEY = previousKey;
+    }
+  });
+
+  it('blocks activation when distance bands have a gap or no open-ended final band', async () => {
+    const { service, repo } = makeService([
+      { id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0, max_distance_km: 2, delivery_fee: 300, is_active: true },
+      { id: 'tier-3-plus', zone_id: 'zone-1', min_distance_km: 3, max_distance_km: null, delivery_fee: 500, is_active: true },
+    ]);
+    const previous = process.env.ROUTING_API_URL;
+    const previousKey = process.env.ROUTING_API_KEY;
+    process.env.ROUTING_API_URL = 'https://api.heigit.org/openrouteservice/v2/directions/driving-car/json';
+    process.env.ROUTING_API_KEY = 'test-api-key';
+    try {
+      await expect(service.updateZone('zone-1', { isActive: true }, 'admin-1', 'admin'))
+        .rejects.toBeInstanceOf(BadRequestException);
+      expect(repo.updateZone).not.toHaveBeenCalled();
+    } finally {
+      if (previous === undefined) delete process.env.ROUTING_API_URL; else process.env.ROUTING_API_URL = previous;
+      if (previousKey === undefined) delete process.env.ROUTING_API_KEY; else process.env.ROUTING_API_KEY = previousKey;
     }
   });
 
@@ -175,7 +194,10 @@ describe('PricingService distance-tier pricing', () => {
     const previous = process.env.ROUTING_API_URL;
     delete process.env.ROUTING_API_URL;
     try {
-      const { service, repo } = makeService();
+      const { service, repo } = makeService([
+        { id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0, max_distance_km: 2, delivery_fee: 300, is_active: true },
+        { id: 'tier-2-plus', zone_id: 'zone-1', min_distance_km: 2, max_distance_km: null, delivery_fee: 500, is_active: true },
+      ]);
       await expect(service.updateZone('zone-1', { isActive: true }, 'admin-1', 'admin')).rejects.toBeInstanceOf(BadRequestException);
       expect(repo.updateZone).not.toHaveBeenCalled();
     } finally {
