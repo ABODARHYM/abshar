@@ -196,7 +196,7 @@ describe('PricingService distance-tier pricing', () => {
   it('rejects self-intersecting delivery coverage polygons', async () => {
     const { service, repo } = makeService(undefined, { ...zone, is_active: false });
     await expect(service.updateZoneCoverage({
-      zoneId: 'zone-1', status: 'verified', actorId: 'admin-1', note: 'حدود غير صالحة',
+      zoneId: 'zone-1', status: 'verified', actorId: 'admin-1', actorRole: 'admin', note: 'حدود غير صالحة',
       geojson: { type: 'Polygon', coordinates: [[[45, 15], [46, 16], [45, 16], [46, 15], [45, 15]]] },
     })).rejects.toBeInstanceOf(BadRequestException);
     expect(repo.updateZoneCoverage).not.toHaveBeenCalled();
@@ -206,7 +206,7 @@ describe('PricingService distance-tier pricing', () => {
     const { service, repo } = makeService(undefined, { ...zone, is_active: false });
     const geojson = { type: 'Polygon', coordinates: [[[45, 15], [46, 15], [46, 16], [45, 16], [45, 15]]] };
     await expect(service.updateZoneCoverage({
-      zoneId: 'zone-1', status: 'verified', actorId: 'admin-1', note: 'تم التحقق من الحدود', geojson,
+      zoneId: 'zone-1', status: 'verified', actorId: 'admin-1', actorRole: 'admin', note: 'تم التحقق من الحدود', geojson,
     })).resolves.toEqual({ status: 'ok' });
     expect(repo.updateZoneCoverage).toHaveBeenCalledWith(expect.objectContaining({
       zoneId: 'zone-1', status: 'verified', actorId: 'admin-1', geojson,
@@ -278,6 +278,26 @@ describe('PricingService distance-tier pricing', () => {
     expect(result.deliveryFee).toBe(700);
     expect(result.distanceTierId).toBe('tier-2-4');
     expect(result.distanceKm).toBe(2.001);
+  });
+
+  it('refuses to approve a coverage polygon while city or locality provenance is incomplete', async () => {
+    const { service, repo } = makeService(undefined, { ...zone, is_active: false });
+    repo.isZoneGeographyVerified.mockResolvedValue(false);
+    await expect(service.updateZoneCoverage({
+      zoneId: 'zone-1', status: 'verified', actorId: 'admin-1', actorRole: 'admin',
+      note: 'اعتماد حدود المنطقة',
+      geojson: { type: 'Polygon', coordinates: [[[45, 15], [46, 15], [46, 16], [45, 16], [45, 15]]] },
+    })).rejects.toBeInstanceOf(BadRequestException);
+    expect(repo.updateZoneCoverage).not.toHaveBeenCalled();
+  });
+
+  it('refuses to configure distance fees for an unverified geographic hierarchy', async () => {
+    const { service, repo } = makeService();
+    repo.isZoneGeographyVerified.mockResolvedValue(false);
+    await expect(service.createDistanceTier({
+      zoneId: 'zone-1', minDistanceKm: 0, maxDistanceKm: 2, deliveryFee: 250,
+    }, 'admin-1', 'admin')).rejects.toBeInstanceOf(BadRequestException);
+    expect(repo.createDistanceTier).not.toHaveBeenCalled();
   });
 
   it('accepts administrator-defined distance bands that differ from the previous presets', async () => {
