@@ -65,3 +65,32 @@ print(f"streets={sum(r.get('entityType') == 'street' for r in records)} "
       f"landmarks={sum(r.get('entityType') == 'landmark' for r in records)}")
 print(f"osm_candidate_points={sum(bool(r.get('osmCandidatePoint')) for r in records)}")
 print("safety=all candidate records unverified; no locality enabled; no unverified geometry promoted")
+
+# Administrative COD-AB reference remains a non-importable candidate until the
+# original OCHA resource is downloaded, checksummed, and attribute-validated.
+ADMIN_REFERENCE_PATH = Path("docs/geography/marib-admin-codab-reference.draft.json")
+admin_reference = json.loads(ADMIN_REFERENCE_PATH.read_text(encoding="utf-8"))
+admin_units = admin_reference.get("administrativeUnits", [])
+admin_codes = [unit.get("pcode") for unit in admin_units]
+require(admin_reference.get("countryCode") == "YE", "admin reference country must remain Yemen")
+require(len(admin_codes) == len(set(admin_codes)), "duplicate administrative P-codes")
+require(any(u.get("level") == 1 and u.get("pcode") == "YE26" for u in admin_units),
+        "Marib governorate P-code YE26 is required")
+marib_city = [u for u in admin_units if u.get("pcode") == "YE2612"]
+require(len(marib_city) == 1, "Marib City district P-code YE2612 must occur exactly once")
+require(marib_city[0].get("parentPcode") == "YE26", "Marib City must remain linked to Marib governorate")
+require(len([u for u in admin_units if u.get("level") == 2]) == 14,
+        "expected 14 Marib governorate district code references")
+require(all(u.get("recordStatus") == "candidate_code_cross_reference_not_yet_matched_to_primary_resource"
+            for u in admin_units), "admin units must not be promoted to verified")
+geometry_policy = admin_reference.get("geometryPolicy", {})
+require(geometry_policy.get("governorateBoundary") is None, "unverified governorate geometry must remain null")
+require(geometry_policy.get("districtBoundary") is None, "unverified district geometry must remain null")
+require(geometry_policy.get("centroids") is None, "unverified centroids must remain null")
+require(geometry_policy.get("doNotInferUrbanBoundaryFromDistrict") is True,
+        "district polygon must not be treated as urban boundary")
+require(geometry_policy.get("doNotUseAdministrativeDistrictAsDeliveryZone") is True,
+        "administrative district must not be used as delivery coverage")
+require(admin_reference.get("importReadiness", {}).get("ready") is False,
+        "admin reference must remain non-importable")
+print(f"admin_reference_units={len(admin_units)} marib_governorate=YE26 marib_city_district=YE2612")
