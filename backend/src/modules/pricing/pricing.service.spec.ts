@@ -120,7 +120,7 @@ describe('PricingService distance-tier pricing', () => {
         id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0,
         max_distance_km: 2, delivery_fee: 300, is_active: true,
       }]);
-      await expect(service.updateZone('zone-1', { isActive: true })).resolves.toBeDefined();
+      await expect(service.updateZone('zone-1', { isActive: true }, 'admin-1', 'admin')).resolves.toBeDefined();
       expect(repo.updateZone).toHaveBeenCalledWith('zone-1', { isActive: true }, 'admin-1', 'admin');
     } finally {
       if (previous === undefined) delete process.env.ROUTING_API_URL;
@@ -176,7 +176,7 @@ describe('PricingService distance-tier pricing', () => {
     delete process.env.ROUTING_API_URL;
     try {
       const { service, repo } = makeService();
-      await expect(service.updateZone('zone-1', { isActive: true })).rejects.toBeInstanceOf(BadRequestException);
+      await expect(service.updateZone('zone-1', { isActive: true }, 'admin-1', 'admin')).rejects.toBeInstanceOf(BadRequestException);
       expect(repo.updateZone).not.toHaveBeenCalled();
     } finally {
       if (previous === undefined) delete process.env.ROUTING_API_URL;
