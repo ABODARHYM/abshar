@@ -214,20 +214,27 @@ export class PricingRepository {
 
   async createDistanceTier(input: {
     zoneId: string; minDistanceKm: number; maxDistanceKm: number | null; deliveryFee: number;
-  }): Promise<DistanceTierRow> {
-    const r = await this.db.query<DistanceTierRow>(
-      `INSERT INTO delivery_zone_distance_tiers
-       (zone_id, min_distance_km, max_distance_km, delivery_fee)
-       VALUES ($1, $2, $3, $4)
-       RETURNING id, zone_id, min_distance_km, max_distance_km, delivery_fee, is_active`,
-      [input.zoneId, input.minDistanceKm, input.maxDistanceKm, input.deliveryFee],
-    );
-    return r.rows[0];
+  }, actorId: string, actorRole: string | null): Promise<DistanceTierRow> {
+    return this.db.transaction(async (client) => {
+      const inserted = await client.query<DistanceTierRow>(
+        `INSERT INTO delivery_zone_distance_tiers (zone_id, min_distance_km, max_distance_km, delivery_fee)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id, zone_id, min_distance_km, max_distance_km, delivery_fee, is_active`,
+        [input.zoneId, input.minDistanceKm, input.maxDistanceKm, input.deliveryFee],
+      );
+      const row = inserted.rows[0];
+      await client.query(
+        `INSERT INTO audit_logs(actor_user_id,actor_role,action,entity_type,entity_id,old_value,new_value)
+         VALUES($1,$2,'pricing.distance_tier.created','delivery_distance_tier',$3,NULL,$4::jsonb)`,
+        [actorId, actorRole, row.id, JSON.stringify(row)],
+      );
+      return row;
+    });
   }
 
   async updateDistanceTier(id: string, fields: {
     minDistanceKm?: number; maxDistanceKm?: number | null; deliveryFee?: number; isActive?: boolean;
-  }): Promise<DistanceTierRow | null> {
+  }, actorId: string, actorRole: string | null): Promise<DistanceTierRow | null> {
     const columns: Array<[string, unknown]> = [
       ['min_distance_km', fields.minDistanceKm],
       ['max_distance_km', fields.maxDistanceKm],
@@ -237,22 +244,30 @@ export class PricingRepository {
     const sets: string[] = [];
     const values: unknown[] = [];
     for (const [column, value] of columns) {
-      if (value !== undefined) { values.push(value); sets.push(`${column} = ${values.length}`); }
+      if (value !== undefined) { values.push(value); sets.push(`${column} = $${values.length}`); }
     }
-    if (!sets.length) {
-      const current = await this.db.query<DistanceTierRow>(
+    return this.db.transaction(async (client) => {
+      const before = await client.query<DistanceTierRow>(
         `SELECT id, zone_id, min_distance_km, max_distance_km, delivery_fee, is_active
-         FROM delivery_zone_distance_tiers WHERE id = $1 LIMIT 1`, [id]);
-      return current.rows[0] ?? null;
-    }
-    values.push(id);
-    const r = await this.db.query<DistanceTierRow>(
-      `UPDATE delivery_zone_distance_tiers SET ${sets.join(', ')}, updated_at = now()
-       WHERE id = ${values.length}
-       RETURNING id, zone_id, min_distance_km, max_distance_km, delivery_fee, is_active`,
-      values,
-    );
-    return r.rows[0] ?? null;
+         FROM delivery_zone_distance_tiers WHERE id = $1 FOR UPDATE`, [id]);
+      if (!before.rows[0]) return null;
+      let updated = before.rows[0];
+      if (sets.length) {
+        values.push(id);
+        const result = await client.query<DistanceTierRow>(
+          `UPDATE delivery_zone_distance_tiers SET ${sets.join(', ')}, updated_at = now()
+           WHERE id = $${values.length}
+           RETURNING id, zone_id, min_distance_km, max_distance_km, delivery_fee, is_active`, values,
+        );
+        updated = result.rows[0];
+      }
+      await client.query(
+        `INSERT INTO audit_logs(actor_user_id,actor_role,action,entity_type,entity_id,old_value,new_value)
+         VALUES($1,$2,'pricing.distance_tier.updated','delivery_distance_tier',$3,$4::jsonb,$5::jsonb)`,
+        [actorId, actorRole, id, JSON.stringify(before.rows[0]), JSON.stringify(updated)],
+      );
+      return updated;
+    });
   }
 
   async listZonesForAdmin(): Promise<ZoneRow[]> {
