@@ -1,0 +1,45 @@
+name: Marib OSM candidate extraction
+on:
+  push:
+    branches:
+      - docs/marib-geography-registry-20261202
+    paths:
+      - 'scripts/geography/**'
+      - '.github/workflows/marib-osm-extract.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: marib-osm-extraction
+  cancel-in-progress: true
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Extract OSM candidate roads and places
+        run: python scripts/geography/extract_marib_osm.py
+      - name: Validate GeoJSON outputs
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for p in sorted(Path("output").glob("*.geojson")):
+              d=json.loads(p.read_text(encoding="utf-8"))
+              assert d.get("type") == "FeatureCollection"
+              assert isinstance(d.get("features"), list)
+              print(f"{p}: {len(d['features'])} features")
+          r=json.loads(Path("output/marib-osm-extraction-report.json").read_text(encoding="utf-8"))
+          assert r["bbox_is_search_envelope_only"] is True
+          assert r["named_highway_features"] + r["named_place_features"] > 0
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: marib-osm-candidate-gis
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
