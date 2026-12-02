@@ -45,6 +45,7 @@ export default function PricingPage() {
   const [editingFee, setEditingFee] = useState('');
   const [editingMin, setEditingMin] = useState('');
   const [editingMax, setEditingMax] = useState('');
+  const selectedZoneForTiers = zones.find((zone) => zone.id === zoneId);
 
   const loadZones = useCallback(async () => {
     const [response, routingResponse] = await Promise.all([
@@ -133,15 +134,16 @@ export default function PricingPage() {
     if (!confirm('سيُطبّق تعديل حدود الشريحة ورسومها على الطلبات القادمة فقط، ولن تتغير رسوم الطلبات السابقة. هل تريد المتابعة؟')) return;
     setSaving(true); setError('');
     try {
+      const updatePayload = selectedZoneForTiers?.is_active ? { deliveryFee } : { minDistanceKm, maxDistanceKm, deliveryFee };
       const response = await authFetch(`/api/v1/pricing/distance-tiers/${id}`, {
-        method: 'PATCH', body: JSON.stringify({ minDistanceKm, maxDistanceKm, deliveryFee }),
+        method: 'PATCH', body: JSON.stringify(updatePayload),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.message || 'تعذر تعديل شريحة المسافة');
       setEditingTierId(null); setEditingFee(''); setEditingMin(''); setEditingMax('');
       await loadTiers();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'تعذر تعديل شريحة المسافة؛ تحقق من عدم تداخلها مع شريحة نشطة.');
+      setError(e instanceof Error ? e.message : 'تعذر تعديل شريحة المسافة؛ أوقف المنطقة أولاً إذا كنت تغيّر حدود الشريحة.');
     } finally { setSaving(false); }
   };
 
@@ -209,6 +211,7 @@ export default function PricingPage() {
             {!selected?.is_active && !hasActiveTier && <div className="text-xs text-amber-600 mt-1">أضف شرائح مسافة برسوم موجبة قبل تفعيل المنطقة.</div>}
             {!selected?.is_active && hasActiveTier && !completeDistanceCoverage && <div className="text-xs text-amber-600 mt-1">يجب أن تبدأ أول شريحة من 0 كم، وأن تتصل الشرائح دون فجوات، وتنتهي شريحة أخيرة بنهاية مفتوحة.</div>}
             {!selected?.is_active && !routingConfigured && <div className="text-xs text-amber-600 mt-1">يجب ضبط عنوان ORS الرسمي ومفتاح ROUTING_API_KEY في إعدادات Backend Staging.</div>}
+            {selected?.is_active && <div className="text-xs text-amber-600 mt-1">المنطقة نشطة: يمكن تعديل الرسوم للطلبات الجديدة، لكن يجب إيقاف المنطقة قبل تغيير حدود الشرائح أو إيقاف شريحة.</div>}
           </div>
           <button type="button" className="btn btn-primary" disabled={saving || legacy || (selected?.is_active ? false : !canActivate)} onClick={async () => {
             setSaving(true); setError('');
@@ -250,12 +253,12 @@ export default function PricingPage() {
               <tbody>{tiers.map((t) => <tr key={t.id} className="border-b">
                 <td className="p-2">
                   {editingTierId === t.id
-                    ? <input aria-label="بداية الشريحة بالكيلومتر" className="input w-24" type="number" min="0" step="0.01" value={editingMin} onChange={(e) => setEditingMin(e.target.value)} />
+                    ? <input aria-label="بداية الشريحة بالكيلومتر" className="input w-24" type="number" min="0" step="0.01" disabled={selectedZoneForTiers?.is_active} value={editingMin} onChange={(e) => setEditingMin(e.target.value)} />
                     : Number(t.min_distance_km).toFixed(2)}
                 </td>
                 <td className="p-2">
                   {editingTierId === t.id
-                    ? <input aria-label="نهاية الشريحة بالكيلومتر" className="input w-24" type="number" min="0" step="0.01" placeholder="مفتوح" value={editingMax} onChange={(e) => setEditingMax(e.target.value)} />
+                    ? <input aria-label="نهاية الشريحة بالكيلومتر" className="input w-24" type="number" min="0" step="0.01" disabled={selectedZoneForTiers?.is_active} placeholder="مفتوح" value={editingMax} onChange={(e) => setEditingMax(e.target.value)} />
                     : t.max_distance_km === null ? 'مفتوح' : Number(t.max_distance_km).toFixed(2)}
                 </td>
                 <td className="p-2 font-bold">
@@ -271,8 +274,8 @@ export default function PricingPage() {
                   </> : <>
                     <button type="button" className="text-blue-600 font-bold ml-3" disabled={saving} onClick={() => { setEditingTierId(t.id); setEditingFee(String(t.delivery_fee)); setEditingMin(String(t.min_distance_km)); setEditingMax(t.max_distance_km === null ? '' : String(t.max_distance_km)); }}>تعديل الشريحة</button>
                     {t.is_active
-                      ? <button type="button" className="text-red-500 font-bold ml-3" disabled={saving} onClick={() => deactivate(t.id)}>إيقاف</button>
-                      : <button type="button" className="text-emerald-600 font-bold" disabled={saving} onClick={() => reactivate(t.id)}>إعادة تفعيل</button>}
+                      ? <button type="button" className="text-red-500 font-bold ml-3" disabled={saving || selectedZoneForTiers?.is_active} onClick={() => deactivate(t.id)}>إيقاف</button>
+                      : <button type="button" className="text-emerald-600 font-bold" disabled={saving || selectedZoneForTiers?.is_active} onClick={() => reactivate(t.id)}>إعادة تفعيل</button>}
                   </>}
                 </td>
               </tr>)}</tbody>
