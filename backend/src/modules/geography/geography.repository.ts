@@ -85,6 +85,7 @@ export class GeographyRepository {
                 THEN 'verified' ELSE 'legacy_unverified' END AS geography_status
        FROM cities c
        LEFT JOIN governorates g ON g.id = c.governorate_id
+       WHERE c.is_active = true
        ORDER BY c.sort_order ASC, c.name_ar ASC`,
     );
     return r.rows;
@@ -162,6 +163,9 @@ export class GeographyRepository {
          AND NULLIF(BTRIM(d.source_name), '') IS NOT NULL
          AND NULLIF(BTRIM(d.source_url), '') IS NOT NULL
          AND d.source_updated_at IS NOT NULL
+         AND NULLIF(BTRIM(c.source_name), '') IS NOT NULL
+         AND NULLIF(BTRIM(c.source_url), '') IS NOT NULL
+         AND c.source_updated_at IS NOT NULL
          AND NULLIF(BTRIM(g.source_name), '') IS NOT NULL
          AND NULLIF(BTRIM(g.source_url), '') IS NOT NULL
          AND g.source_updated_at IS NOT NULL
@@ -201,6 +205,9 @@ export class GeographyRepository {
          AND NULLIF(BTRIM(ar.source_url), '') IS NOT NULL
          AND ar.source_updated_at IS NOT NULL
          AND COALESCE(to_jsonb(d)->>'source_status', 'legacy_unverified') IN ('verified', 'community_verified')
+         AND NULLIF(BTRIM(c.source_name), '') IS NOT NULL
+         AND NULLIF(BTRIM(c.source_url), '') IS NOT NULL
+         AND c.source_updated_at IS NOT NULL
          AND NULLIF(BTRIM(g.source_name), '') IS NOT NULL
          AND NULLIF(BTRIM(g.source_url), '') IS NOT NULL
          AND g.source_updated_at IS NOT NULL
@@ -240,6 +247,9 @@ export class GeographyRepository {
          FROM cities c
          JOIN governorates g ON g.id = c.governorate_id AND g.is_active = true
          WHERE c.is_active = true
+           AND NULLIF(BTRIM(c.source_name), '') IS NOT NULL
+           AND NULLIF(BTRIM(c.source_url), '') IS NOT NULL
+           AND c.source_updated_at IS NOT NULL
            AND NULLIF(BTRIM(g.source_name), '') IS NOT NULL
            AND NULLIF(BTRIM(g.source_url), '') IS NOT NULL
            AND g.source_updated_at IS NOT NULL
@@ -254,6 +264,9 @@ export class GeographyRepository {
          JOIN governorates g ON g.id = c.governorate_id AND g.is_active = true
          WHERE d.is_active = true
            AND COALESCE(to_jsonb(d)->>'source_status', 'legacy_unverified') IN ('verified', 'community_verified')
+           AND NULLIF(BTRIM(c.source_name), '') IS NOT NULL
+           AND NULLIF(BTRIM(c.source_url), '') IS NOT NULL
+           AND c.source_updated_at IS NOT NULL
            AND NULLIF(BTRIM(g.source_name), '') IS NOT NULL
            AND NULLIF(BTRIM(g.source_url), '') IS NOT NULL
            AND g.source_updated_at IS NOT NULL
@@ -270,6 +283,9 @@ export class GeographyRepository {
          WHERE ar.is_active = true
            AND COALESCE(to_jsonb(ar)->>'source_status', 'legacy_unverified') IN ('verified', 'community_verified')
            AND COALESCE(to_jsonb(d)->>'source_status', 'legacy_unverified') IN ('verified', 'community_verified')
+           AND NULLIF(BTRIM(c.source_name), '') IS NOT NULL
+           AND NULLIF(BTRIM(c.source_url), '') IS NOT NULL
+           AND c.source_updated_at IS NOT NULL
            AND NULLIF(BTRIM(g.source_name), '') IS NOT NULL
            AND NULLIF(BTRIM(g.source_url), '') IS NOT NULL
            AND g.source_updated_at IS NOT NULL
