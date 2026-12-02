@@ -25,6 +25,7 @@ describe('PricingService distance-tier pricing', () => {
       getZoneById: jest.fn().mockResolvedValue(zoneOverride),
       getActiveVerifiedZoneById: jest.fn().mockResolvedValue(zoneOverride),
       isZoneVerifiedForDelivery: jest.fn().mockResolvedValue(true),
+      isZoneGeographyVerified: jest.fn().mockResolvedValue(true),
       getZoneCoverage: jest.fn().mockResolvedValue({"type":"Polygon","coordinates":[[[45.3,15.4],[45.32,15.4],[45.32,15.42],[45.3,15.42],[45.3,15.4]]]}),
       calculateRouteDistanceKm: jest.fn().mockResolvedValue(3.2),
       listActiveDistanceTiers: jest.fn().mockResolvedValue(tiers),
@@ -105,7 +106,7 @@ describe('PricingService distance-tier pricing', () => {
   it('blocks activation of a zone without verified coverage', async () => {
     const { service, repo } = makeService();
     repo.isZoneVerifiedForDelivery.mockResolvedValue(false);
-    await expect(service.updateZone('zone-1', { isActive: true })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.updateZone('zone-1', { isActive: true }, 'admin-1', 'admin')).rejects.toBeInstanceOf(BadRequestException);
     expect(repo.updateZone).not.toHaveBeenCalled();
   });
 
@@ -186,7 +187,7 @@ describe('PricingService distance-tier pricing', () => {
   it('requires a valid closed GeoJSON polygon and an audit note before approving coverage', async () => {
     const { service, repo } = makeService(undefined, { ...zone, is_active: false });
     await expect(service.updateZoneCoverage({
-      zoneId: 'zone-1', status: 'verified', actorId: 'admin-1', note: 'اعتماد حدود المنطقة',
+      zoneId: 'zone-1', status: 'verified', actorId: 'admin-1', actorRole: 'admin', note: 'اعتماد حدود المنطقة',
       geojson: { type: 'Polygon', coordinates: [[[45, 15], [46, 15], [46, 16], [45, 16]]] },
     })).rejects.toBeInstanceOf(BadRequestException);
     expect(repo.updateZoneCoverage).not.toHaveBeenCalled();
@@ -283,17 +284,17 @@ describe('PricingService distance-tier pricing', () => {
     const { service, repo } = makeService();
     await service.createDistanceTier({
       zoneId: 'zone-1', minDistanceKm: 1.25, maxDistanceKm: 3.75, deliveryFee: 425,
-    });
+    }, 'admin-1', 'admin');
     expect(repo.createDistanceTier).toHaveBeenCalledWith({
       zoneId: 'zone-1', minDistanceKm: 1.25, maxDistanceKm: 3.75, deliveryFee: 425,
-    });
+    }, 'admin-1', 'admin');
   });
 
   it('allows an administrator-defined open-ended distance tier', async () => {
     const { service, repo } = makeService();
     await service.createDistanceTier({
       zoneId: 'zone-1', minDistanceKm: 17.5, maxDistanceKm: null, deliveryFee: 900,
-    });
+    }, 'admin-1', 'admin');
     expect(repo.createDistanceTier).toHaveBeenCalledWith({
       zoneId: 'zone-1', minDistanceKm: 17.5, maxDistanceKm: null, deliveryFee: 900,
     });
@@ -306,10 +307,10 @@ describe('PricingService distance-tier pricing', () => {
     await expect(service.calculate(context)).rejects.toBeInstanceOf(BadRequestException);
     await expect(service.createDistanceTier({
       zoneId: 'zone-1', minDistanceKm: 2, maxDistanceKm: 4, deliveryFee: 0,
-    })).rejects.toBeInstanceOf(BadRequestException);
+    }, 'admin-1', 'admin')).rejects.toBeInstanceOf(BadRequestException);
     await expect(service.updateDistanceTier('tier-2-4', {
       deliveryFee: 0,
-    })).rejects.toBeInstanceOf(BadRequestException);
+    }, 'admin-1', 'admin')).rejects.toBeInstanceOf(BadRequestException);
     expect(repo.createDistanceTier).not.toHaveBeenCalled();
     expect(repo.updateDistanceTier).not.toHaveBeenCalled();
   });
@@ -318,10 +319,10 @@ describe('PricingService distance-tier pricing', () => {
     const { service, repo } = makeService();
     await expect(service.createDistanceTier({
       zoneId: 'zone-1', minDistanceKm: 4, maxDistanceKm: 4, deliveryFee: 500,
-    })).rejects.toBeInstanceOf(BadRequestException);
+    }, 'admin-1', 'admin')).rejects.toBeInstanceOf(BadRequestException);
     await expect(service.updateDistanceTier('tier-2-4', {
       minDistanceKm: 5, maxDistanceKm: 4,
-    })).rejects.toBeInstanceOf(BadRequestException);
+    }, 'admin-1', 'admin')).rejects.toBeInstanceOf(BadRequestException);
     expect(repo.createDistanceTier).not.toHaveBeenCalled();
     expect(repo.updateDistanceTier).not.toHaveBeenCalled();
   });
@@ -330,9 +331,9 @@ describe('PricingService distance-tier pricing', () => {
     const { service, repo } = makeService();
     await service.updateDistanceTier('tier-2-4', {
       minDistanceKm: 2.5, maxDistanceKm: 5.25,
-    });
+    }, 'admin-1', 'admin');
     expect(repo.updateDistanceTier).toHaveBeenCalledWith('tier-2-4', {
       minDistanceKm: 2.5, maxDistanceKm: 5.25,
-    });
+    }, 'admin-1', 'admin');
   });
 });
