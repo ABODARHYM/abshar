@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags, ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsDateString, IsString, IsUrl, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsDateString, IsIn, IsNumber, IsOptional, IsString, IsUrl, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import { AuthUser } from '../../auth/auth.types';
 import { GeographyService } from './geography.service';
@@ -32,6 +32,28 @@ class CreateGeographyRecordDto {
   @ApiProperty({ format: 'date' })
   @IsDateString({ strict: true })
   sourceUpdatedAt!: string;
+}
+
+
+class CreateCityDto extends CreateGeographyRecordDto {
+  @ApiProperty({ format: 'uuid' }) @IsString() governorateId!: string;
+  @ApiProperty({ minimum: -90, maximum: 90 }) @IsNumber() @Min(-90) @Max(90) latitude!: number;
+  @ApiProperty({ minimum: -180, maximum: 180 }) @IsNumber() @Min(-180) @Max(180) longitude!: number;
+  @ApiProperty({ required: false }) @IsOptional() @IsString() timezone?: string;
+}
+class UpdateCityDto extends CreateCityDto {
+  @ApiProperty() @IsBoolean() isActive!: boolean;
+}
+class CreateDeliveryLocalityDto extends CreateGeographyRecordDto {
+  @ApiProperty({ enum: ['administrative_district','neighborhood','locality','delivery_zone'] })
+  @IsIn(['administrative_district','neighborhood','locality','delivery_zone'])
+  localityType!: string;
+}
+class UpdateDeliveryLocalityDto extends CreateDeliveryLocalityDto {
+  @ApiProperty() @IsBoolean() isActive!: boolean;
+}
+class UpdateAreaDto extends CreateGeographyRecordDto {
+  @ApiProperty() @IsBoolean() isActive!: boolean;
 }
 
 class UpdateGeographyRecordDto extends CreateGeographyRecordDto {
@@ -111,7 +133,63 @@ export class GeographyController {
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @RequirePermission('zones.manage')
   @ApiOperation({ summary: 'List active cities for authorized operational setup, including legacy unverified records' })
-  listCitiesForAdmin() { return this.service.listCitiesForAdmin(); }
+  listCitiesForAdmin() { return this.service.listCitiesForAdminAll(); }
+
+  @Get('admin/cities/:id/delivery-localities')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermission('zones.manage')
+  listDeliveryLocalitiesForAdmin(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.listDeliveryLocalitiesForAdmin(id);
+  }
+
+  @Post('admin/cities')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermission('zones.manage')
+  createCity(@CurrentUser() user: AuthUser, @Body() dto: CreateCityDto) {
+    return this.service.createCity(dto, user.id, user.roles[0] ?? null);
+  }
+
+  @Patch('admin/cities/:id')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermission('zones.manage')
+  updateCity(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateCityDto) {
+    return this.service.updateCity(id, dto, user.id, user.roles[0] ?? null);
+  }
+
+  @Post('admin/cities/:id/delivery-localities')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermission('zones.manage')
+  createDeliveryLocality(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CreateDeliveryLocalityDto) {
+    return this.service.createDeliveryLocality(id, dto, user.id, user.roles[0] ?? null);
+  }
+
+  @Patch('admin/delivery-localities/:id')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermission('zones.manage')
+  updateDeliveryLocality(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateDeliveryLocalityDto) {
+    return this.service.updateDeliveryLocality(id, dto, user.id, user.roles[0] ?? null);
+  }
+
+  @Get('admin/delivery-localities/:id/areas')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermission('zones.manage')
+  listAreasForAdmin(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.listAreasForAdmin(id);
+  }
+
+  @Post('admin/delivery-localities/:id/areas')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermission('zones.manage')
+  createArea(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CreateGeographyRecordDto) {
+    return this.service.createArea(id, dto, user.id, user.roles[0] ?? null);
+  }
+
+  @Patch('admin/areas/:id')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermission('zones.manage')
+  updateArea(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateAreaDto) {
+    return this.service.updateArea(id, dto, user.id, user.roles[0] ?? null);
+  }
 
   @Get('cities')
   @ApiOperation({ summary: 'List selectable cities linked to an active, sourced governorate' })
