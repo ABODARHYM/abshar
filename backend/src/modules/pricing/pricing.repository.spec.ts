@@ -173,6 +173,22 @@ describe('PricingRepository distance-tier activation serialization', () => {
     expect(clientQuery.mock.calls[0][0]).toContain('FOR UPDATE');
   });
 
+  it('locks the zone before refusing boundary changes to an active tier', async () => {
+    const clientQuery = jest.fn()
+      .mockResolvedValueOnce({ rows: [{ zone_id: 'zone-1' }] })
+      .mockResolvedValueOnce({ rows: [{ is_active: true }] });
+    const transaction = jest.fn((work) => work({ query: clientQuery }));
+    const repository = new PricingRepository({ transaction } as any);
+
+    await expect(repository.updateDistanceTier('tier-2-4', {
+      minDistanceKm: 2.5,
+    }, 'admin-1', 'admin')).rejects.toMatchObject({
+      code: '23514', constraint: 'delivery_zones_active_distance_tier_boundaries',
+    });
+    expect(clientQuery).toHaveBeenCalledTimes(2);
+    expect(clientQuery.mock.calls[1][0]).toContain('FOR UPDATE');
+  });
+
   it('rechecks complete tier coverage under the zone lock before activation', async () => {
     const clientQuery = jest.fn()
       .mockResolvedValueOnce({ rows: [{ id: 'zone-1', is_active: false }] })
