@@ -57,7 +57,9 @@ export default function DeliveryCoveragePage() {
     if ((!cityId || !cityRows.some((city: City) => city.id === cityId && city.geographyStatus === 'verified')) && firstVerifiedCity?.id) setCityId(firstVerifiedCity.id);
     const firstVerifiedZone = zoneRows.find((zone: Zone) => zone.city_source_status === 'verified'
       && (!zone.district_id || zone.district_source_status === 'verified' || zone.district_source_status === 'community_verified'));
-    if ((!zoneId || !zoneRows.some((zone: Zone) => zone.id === zoneId)) && firstVerifiedZone?.id) setZoneId(firstVerifiedZone.id);
+    if ((!zoneId || !zoneRows.some((zone: Zone) => zone.id === zoneId && zone.city_source_status === 'verified'
+      && (!zone.district_id || zone.district_source_status === 'verified' || zone.district_source_status === 'community_verified')))
+      && firstVerifiedZone?.id) setZoneId(firstVerifiedZone.id);
   };
 
   useEffect(() => {
