@@ -59,11 +59,19 @@ export default function CouponsPage(){
   try{
    const payload:any={code:code.trim().toUpperCase(),type,value:Number(value)||0,scope,minOrderAmount:Number(minOrder)||0,isActive:editing?editActive:true};
    if(scope==='products')payload.productIds=selected;
-   if(maxDiscount.trim())payload.maxDiscountAmount=Number(maxDiscount);
-   if(usageLimit.trim())payload.usageLimit=Number(usageLimit);
-   if(perUserLimit.trim())payload.perUserLimit=Number(perUserLimit);
-   if(startsAt)payload.startsAt=new Date(startsAt+'T00:00:00').toISOString();
-   if(expiresAt)payload.expiresAt=new Date(expiresAt+'T23:59:59').toISOString();
+   if(editing){
+    payload.maxDiscountAmount=maxDiscount.trim()?Number(maxDiscount):null;
+    payload.usageLimit=usageLimit.trim()?Number(usageLimit):null;
+    payload.perUserLimit=perUserLimit.trim()?Number(perUserLimit):null;
+    payload.startsAt=startsAt?new Date(startsAt+'T00:00:00').toISOString():null;
+    payload.expiresAt=expiresAt?new Date(expiresAt+'T23:59:59').toISOString():null;
+   }else{
+    if(maxDiscount.trim())payload.maxDiscountAmount=Number(maxDiscount);
+    if(usageLimit.trim())payload.usageLimit=Number(usageLimit);
+    if(perUserLimit.trim())payload.perUserLimit=Number(perUserLimit);
+    if(startsAt)payload.startsAt=new Date(startsAt+'T00:00:00').toISOString();
+    if(expiresAt)payload.expiresAt=new Date(expiresAt+'T23:59:59').toISOString();
+   }
    const r=await authFetch(editing?('/api/v1/coupons/'+editing.id):'/api/v1/coupons',{method:editing?'PATCH':'POST',body:JSON.stringify(payload)});
    const data=await r.json().catch(()=>null);
    if(!r.ok)throw new Error(data?.message||'تعذر إنشاء الكوبون');
