@@ -490,7 +490,7 @@ export class PricingService {
       const tier = active[index];
       const min = Number(tier.min_distance_km);
       const max = tier.max_distance_km === null ? null : Number(tier.max_distance_km);
-      const fee = Number(tier.delivery_fee);
+      const fee = Number(tier.fee_per_km);
       if (!Number.isFinite(min) || min < 0 || !Number.isFinite(fee) || fee <= 0
           || (max !== null && (!Number.isFinite(max) || max <= min))) return false;
       if (max === null) return index === active.length - 1;
@@ -520,7 +520,7 @@ export class PricingService {
       const activeTiers = await this.repo.listActiveDistanceTiers(id);
       if (!this.hasCompleteDistanceTierCoverage(activeTiers)) {
         throw new BadRequestException({ code: ErrorCode.ValidationFailed,
-          message: 'لا يمكن تفعيل المنطقة قبل تغطية المسافات من صفر كم إلى نهاية مفتوحة بشرائح متصلة، برسوم موجبة لكل شريحة.' });
+          message: 'لا يمكن تفعيل المنطقة قبل تغطية المسافات من صفر كم إلى نهاية مفتوحة بشرائح متصلة، بسعر موجب لكل كيلومتر في كل شريحة.' });
       }
       const routingStatus = this.getRoutingProviderStatus();
       if (!routingStatus.configured) {
