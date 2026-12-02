@@ -337,4 +337,20 @@ export class GeographyRepository {
     });
   }
 
+
+  async listGovernoratesForAdmin() {
+    const r=await this.db.query(
+      `SELECT * FROM governorates ORDER BY sort_order ASC,name_ar ASC`,
+    );
+    return r.rows;
+  }
+
+  async listAdministrativeDistrictsForAdmin(governorateId:string) {
+    const r=await this.db.query(
+      `SELECT * FROM administrative_districts WHERE governorate_id=$1 ORDER BY sort_order ASC,name_ar ASC`,
+      [governorateId],
+    );
+    return r.rows;
+  }
+
 }
