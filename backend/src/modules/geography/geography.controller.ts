@@ -18,6 +18,21 @@ export class GeographyController {
   constructor(private readonly service: GeographyService) {}
 
 
+
+  @Get('admin/governorates')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermission('zones.manage')
+  @ApiOperation({ summary: 'List all administrative governorates for management, including inactive records' })
+  listGovernoratesForAdmin() { return this.service.listGovernoratesForAdmin(); }
+
+  @Get('admin/governorates/:id/administrative-districts')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermission('zones.manage')
+  @ApiOperation({ summary: 'List all administrative districts for management, including inactive records' })
+  listAdministrativeDistrictsForAdmin(@Param('id',ParseUUIDPipe) id:string) {
+    return this.service.listAdministrativeDistrictsForAdmin(id);
+  }
+
   @Post('admin/governorates')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @RequirePermission('zones.manage')
