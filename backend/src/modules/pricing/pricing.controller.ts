@@ -73,12 +73,8 @@ class CreateDistanceTierDto {
   @Type(() => Number) @IsNumber() @Min(0)
   maxDistanceKm?: number | null;
 
-  @ApiPropertyOptional({ default: 250, description: 'Delivery price in YER per road kilometer' }) @IsOptional() @Type(() => Number) @IsNumber() @Min(0.01)
-  feePerKm?: number;
-
-  /** Legacy client compatibility; interpreted as a per-kilometer rate. */
-  @ApiPropertyOptional({ deprecated: true }) @IsOptional() @Type(() => Number) @IsNumber() @Min(0.01)
-  deliveryFee?: number;
+  @ApiProperty({ default: 250, description: 'Delivery price in YER per road kilometer' }) @Type(() => Number) @IsNumber() @Min(0.01)
+  feePerKm!: number;
 }
 
 class UpdateDistanceTierDto {
@@ -91,10 +87,6 @@ class UpdateDistanceTierDto {
 
   @ApiPropertyOptional({ description: 'Delivery price in YER per road kilometer' }) @IsOptional() @Type(() => Number) @IsNumber() @Min(0.01)
   feePerKm?: number;
-
-  /** Legacy client compatibility; interpreted as a per-kilometer rate. */
-  @ApiPropertyOptional({ deprecated: true }) @IsOptional() @Type(() => Number) @IsNumber() @Min(0.01)
-  deliveryFee?: number;
 
   @ApiPropertyOptional() @IsOptional() @IsBoolean()
   isActive?: boolean;
@@ -302,7 +294,7 @@ export class PricingController {
       zoneId: id,
       minDistanceKm: dto.minDistanceKm,
       maxDistanceKm: dto.maxDistanceKm ?? null,
-      feePerKm: dto.feePerKm ?? dto.deliveryFee ?? 250,
+      feePerKm: dto.feePerKm,
     }, user.id, user.roles[0] ?? null);
   }
 
@@ -315,7 +307,7 @@ export class PricingController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateDistanceTierDto,
   ) {
-    return this.service.updateDistanceTier(id, { ...dto, feePerKm: dto.feePerKm ?? dto.deliveryFee }, user.id, user.roles[0] ?? null);
+    return this.service.updateDistanceTier(id, dto, user.id, user.roles[0] ?? null);
   }
 
   @Delete('distance-tiers/:id')
