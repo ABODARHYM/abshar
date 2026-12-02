@@ -128,6 +128,16 @@ describe('real migration files', () => {
     expect(reconciliation).not.toContain("s.status = 'paid'");
   });
 
+  it('guards delivery-zone activation against mismatched or unverified city/locality ancestry', () => {
+    const sql = readFileSync(join(dir, '052_delivery_zone_geography_guard.sql'), 'utf8');
+    expect(sql).toContain('delivery_zones_locality_city_match');
+    expect(sql).toContain('delivery_zones_verified_geography_required');
+    expect(sql).toContain('delivery_zones_verified_locality_required');
+    expect(sql).toContain('BEFORE INSERT OR UPDATE OF city_id, district_id, is_active');
+    expect(sql).not.toMatch(/UPDATE\\s+delivery_zones\\s+SET/i);
+    expect(sql).not.toMatch(/DELETE\\s+FROM\\s+delivery_zones/i);
+  });
+
   it('contains every table required by the spec', () => {
     const all = names.map((n) => readFileSync(join(dir, n), 'utf8')).join('\n');
     const required = [
