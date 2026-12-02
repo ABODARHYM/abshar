@@ -28,8 +28,8 @@ describe('OrdersRepository original delivery fee', () => {
       originalDeliveryFee: 120,
       deliveryPricingSnapshot: {
         distanceKm: 4.2, zoneId: 'zone-1', zoneName: 'Zone 1', distanceTierId: 'tier-1',
-        distanceTierMinKm: 4, distanceTierMaxKm: 6, distanceTierFee: 120,
-        distanceSource: 'routing_api', pricingVersion: 1, currency: 'YER',
+        distanceTierMinKm: 4, distanceTierMaxKm: 6, distanceTierFee: 800, feePerKm: 250,
+        distanceSource: 'routing_api', roundingMode: 'nearest_whole_yer', pricingVersion: 2, currency: 'YER',
         originalDeliveryFee: 120, customerDeliveryFee: 0,
       },
       discountTotal: 0,
@@ -68,7 +68,7 @@ describe('OrdersRepository original delivery fee', () => {
     expect(JSON.parse(String(params[22]))).toMatchObject({
       distanceKm: 4.2, zoneId: 'zone-1', zoneName: 'Zone 1', distanceTierId: 'tier-1',
       distanceTierMinKm: 4, distanceTierMaxKm: 6, distanceTierFee: 120,
-      distanceSource: 'routing_api', pricingVersion: 1,
+      distanceSource: 'routing_api', roundingMode: 'nearest_whole_yer', pricingVersion: 2,
     });
   });
 });
