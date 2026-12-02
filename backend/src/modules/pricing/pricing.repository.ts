@@ -263,22 +263,35 @@ export class PricingRepository {
     return r.rows;
   }
 
-  async createZone(input: { cityId: string; nameAr: string; nameEn: string }): Promise<ZoneRow | null> {
-    const r = await this.db.query<ZoneRow>(
-      `INSERT INTO delivery_zones (
-         city, name_ar, name_en, city_id, district_id,
-         base_delivery_fee, fee_per_km, min_order_amount, free_delivery_threshold,
-         surge_multiplier, fuel_surcharge, is_active
-       )
-       SELECT c.name_ar, $2, $3, c.id, NULL,
-              0, 0, 0, NULL, 1, 0, false
-       FROM cities c WHERE c.id = $1 AND c.is_active = true
-       RETURNING id, city, name_ar, name_en, city_id, district_id,
-                 base_delivery_fee, fee_per_km, min_order_amount,
-                 free_delivery_threshold, surge_multiplier, fuel_surcharge, is_active`,
-      [input.cityId, input.nameAr.trim(), input.nameEn.trim()],
-    );
-    return r.rows[0] ?? null;
+  async createZone(input: { cityId: string; districtId?: string | null; nameAr: string; nameEn: string }, actorId: string, actorRole: string | null): Promise<ZoneRow | null> {
+    return this.db.transaction(async (client) => {
+      const inserted = await client.query<ZoneRow>(
+        `INSERT INTO delivery_zones (
+           city, name_ar, name_en, city_id, district_id,
+           base_delivery_fee, fee_per_km, min_order_amount, free_delivery_threshold,
+           surge_multiplier, fuel_surcharge, is_active
+         )
+         SELECT c.name_ar, $3, $4, c.id, d.id, 0, 0, 0, NULL, 1, 0, false
+         FROM cities c JOIN governorates g ON g.id = c.governorate_id
+         LEFT JOIN districts d ON d.id = $2::uuid AND d.city_id = c.id
+         WHERE c.id = $1 AND c.is_active = true AND g.is_active = true
+           AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
+           AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
+           AND ($2::uuid IS NULL OR (d.id IS NOT NULL AND d.is_active = true
+             AND COALESCE(to_jsonb(d)->>'source_status','legacy_unverified') IN ('verified','community_verified')
+             AND NULLIF(BTRIM(d.source_name),'') IS NOT NULL AND NULLIF(BTRIM(d.source_url),'') IS NOT NULL AND d.source_updated_at IS NOT NULL))
+         RETURNING *`,
+        [input.cityId, input.districtId ?? null, input.nameAr.trim(), input.nameEn.trim()],
+      );
+      const row = inserted.rows[0];
+      if (!row) return null;
+      await client.query(
+        `INSERT INTO audit_logs(actor_user_id,actor_role,action,entity_type,entity_id,old_value,new_value)
+         VALUES($1,$2,'pricing.delivery_zone.created','delivery_zone',$3,NULL,$4::jsonb)`,
+        [actorId, actorRole, row.id, JSON.stringify(row)],
+      );
+      return row;
+    });
   }
 
   async getZoneById(id: string): Promise<ZoneRow | null> {
