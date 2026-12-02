@@ -358,7 +358,7 @@ describe('PricingService distance-tier pricing', () => {
   });
 
   it('does not reactivate an existing zero-fee tier', async () => {
-    const { service, repo } = makeService();
+    const { service, repo } = makeService(undefined, { ...zone, is_active: false });
     repo.getDistanceTierById.mockResolvedValue({
       id: 'tier-2-4', zone_id: 'zone-1', min_distance_km: 2,
       max_distance_km: 4, delivery_fee: 0, is_active: false,
@@ -380,8 +380,17 @@ describe('PricingService distance-tier pricing', () => {
     expect(repo.updateDistanceTier).not.toHaveBeenCalled();
   });
 
-  it('allows administrators to edit both boundaries of an existing tier', async () => {
+  it('prevents changing tier boundaries or deactivating a tier while its zone is active', async () => {
     const { service, repo } = makeService();
+    await expect(service.updateDistanceTier('tier-2-4', { minDistanceKm: 2.5 }, 'admin-1', 'admin'))
+      .rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.deactivateDistanceTier('tier-2-4', 'admin-1', 'admin'))
+      .rejects.toBeInstanceOf(BadRequestException);
+    expect(repo.updateDistanceTier).not.toHaveBeenCalled();
+  });
+
+  it('allows administrators to edit both boundaries while the zone is inactive', async () => {
+    const { service, repo } = makeService(undefined, { ...zone, is_active: false });
     await service.updateDistanceTier('tier-2-4', {
       minDistanceKm: 2.5, maxDistanceKm: 5.25,
     }, 'admin-1', 'admin');
