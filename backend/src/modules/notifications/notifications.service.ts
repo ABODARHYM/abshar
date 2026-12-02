@@ -94,8 +94,19 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
           await this.repo.markPushOutboxFailed(job.id, job.attempts, 'Push outbox delivery failed');
         }
       }
-    } catch {
-      this.logger.error('Push outbox processing failed');
+    } catch (error) {
+      // Log only stable error metadata. Never log raw messages, SQL text, endpoints, or secrets.
+      const failure = error as { name?: unknown; code?: unknown };
+      const errorName = typeof failure?.name === 'string' && /^[A-Za-z0-9_]{1,80}$/.test(failure.name)
+        ? failure.name
+        : 'UnknownError';
+      const errorCode = typeof failure?.code === 'string' && /^[A-Z0-9_]{1,40}$/i.test(failure.code)
+        ? failure.code
+        : undefined;
+      this.logger.error(
+        'Push outbox processing failed',
+        JSON.stringify({ errorName, ...(errorCode ? { errorCode } : {}) }),
+      );
     } finally {
       this.processingPushOutbox = false;
     }
