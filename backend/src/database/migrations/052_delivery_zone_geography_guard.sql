@@ -2,7 +2,7 @@
 -- Existing rows are not rewritten; legacy zones remain preserved but cannot be newly activated.
 
 CREATE OR REPLACE FUNCTION enforce_delivery_zone_geography()
-RETURNS trigger AS $
+RETURNS trigger AS $guard$
 DECLARE
   validate_locality boolean;
 BEGIN
@@ -62,7 +62,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$guard$ LANGUAGE plpgsql;
 
 DROP TRIGGER IF EXISTS delivery_zones_geography_guard ON delivery_zones;
 CREATE TRIGGER delivery_zones_geography_guard
