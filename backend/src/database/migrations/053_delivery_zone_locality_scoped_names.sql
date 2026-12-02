@@ -13,7 +13,7 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Duplicate delivery-zone names exist within a city/locality; resolve them before applying migration 053';
   END IF;
-END
+END;
 $migration$;
 
 ALTER TABLE delivery_zones
