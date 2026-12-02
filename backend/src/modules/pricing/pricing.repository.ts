@@ -255,9 +255,19 @@ export class PricingRepository {
               z.base_delivery_fee, z.fee_per_km, z.min_order_amount,
               z.free_delivery_threshold, z.surge_multiplier, z.fuel_surcharge,
               z.is_active, z.coverage_status, z.coverage_verified_at,
-              d.source_status AS district_source_status
+              d.source_status AS district_source_status, d.name_ar AS district_name_ar,
+              CASE WHEN c.id IS NOT NULL AND c.is_active = true AND g.is_active = true
+                AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
+                AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
+                THEN 'verified' ELSE 'legacy_unverified' END AS city_source_status,
+              g.name_ar AS governorate_name_ar,
+              CASE WHEN g.id IS NOT NULL AND g.is_active = true
+                AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
+                THEN 'verified' ELSE 'legacy_unverified' END AS governorate_source_status
        FROM delivery_zones z
-       LEFT JOIN districts d ON d.id = z.district_id
+       LEFT JOIN cities c ON c.id = z.city_id
+       LEFT JOIN governorates g ON g.id = c.governorate_id
+       LEFT JOIN districts d ON d.id = z.district_id AND d.city_id = c.id
        ORDER BY z.city ASC, z.name_ar ASC`,
     );
     return r.rows;
