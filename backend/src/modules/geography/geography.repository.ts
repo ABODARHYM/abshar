@@ -463,6 +463,10 @@ export class GeographyRepository {
         AND NULLIF(BTRIM(source_name),'') IS NOT NULL AND NULLIF(BTRIM(source_url),'') IS NOT NULL
         AND source_updated_at IS NOT NULL FOR UPDATE`,[input.governorateId]);
       if(!parent.rows[0]) return null;
+      if(before.rows[0].name_ar !== input.nameAr) {
+        await client.query(`INSERT INTO geography_name_aliases(entity_type,entity_id,old_name_ar,normalized_name)
+          VALUES('city',$1,$2,LOWER(BTRIM($2))) ON CONFLICT DO NOTHING`,[id,before.rows[0].name_ar]);
+      }
       const updated=await client.query(`UPDATE cities SET governorate_id=$2,name_ar=$3,name_en=$4,slug=$5,
         latitude=$6,longitude=$7,timezone=$8,source_name=$9,source_url=$10,source_updated_at=$11::date,
         is_active=$12,updated_at=now() WHERE id=$1 RETURNING *`,
@@ -495,6 +499,18 @@ export class GeographyRepository {
     return this.db.transaction(async client=>{
       const before=await client.query('SELECT * FROM districts WHERE id=$1 FOR UPDATE',[id]);
       if(!before.rows[0]) return null;
+      if(input.isActive) {
+        const parent=await client.query(`SELECT c.id FROM cities c JOIN governorates g ON g.id=c.governorate_id
+          WHERE c.id=$1 AND c.is_active=true AND g.is_active=true
+          AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
+          AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL`,
+          [before.rows[0].city_id]);
+        if(!parent.rows[0]) return null;
+      }
+      if(before.rows[0].name_ar !== input.nameAr) {
+        await client.query(`INSERT INTO geography_name_aliases(entity_type,entity_id,old_name_ar,normalized_name)
+          VALUES('district',$1,$2,LOWER(BTRIM($2))) ON CONFLICT DO NOTHING`,[id,before.rows[0].name_ar]);
+      }
       const updated=await client.query(`UPDATE districts SET name_ar=$2,name_en=$3,slug=$4,locality_type=$5,
         source_status='verified',source_name=$6,source_url=$7,source_updated_at=$8::date,is_active=$9,updated_at=now()
         WHERE id=$1 RETURNING *`,
@@ -529,6 +545,20 @@ export class GeographyRepository {
     return this.db.transaction(async client=>{
       const before=await client.query('SELECT * FROM areas WHERE id=$1 FOR UPDATE',[id]);
       if(!before.rows[0]) return null;
+      if(input.isActive) {
+        const parent=await client.query(`SELECT d.id FROM districts d JOIN cities c ON c.id=d.city_id
+          JOIN governorates g ON g.id=c.governorate_id
+          WHERE d.id=$1 AND d.is_active=true AND c.is_active=true AND g.is_active=true
+          AND NULLIF(BTRIM(d.source_name),'') IS NOT NULL AND NULLIF(BTRIM(d.source_url),'') IS NOT NULL AND d.source_updated_at IS NOT NULL
+          AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
+          AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL`,
+          [before.rows[0].district_id]);
+        if(!parent.rows[0]) return null;
+      }
+      if(before.rows[0].name_ar !== input.nameAr) {
+        await client.query(`INSERT INTO geography_name_aliases(entity_type,entity_id,old_name_ar,normalized_name)
+          VALUES('area',$1,$2,LOWER(BTRIM($2))) ON CONFLICT DO NOTHING`,[id,before.rows[0].name_ar]);
+      }
       const updated=await client.query(`UPDATE areas SET name_ar=$2,name_en=$3,slug=$4,source_status='verified',
         source_name=$5,source_url=$6,source_updated_at=$7::date,is_active=$8,updated_at=now()
         WHERE id=$1 RETURNING *`,
