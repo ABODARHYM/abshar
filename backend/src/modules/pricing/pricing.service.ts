@@ -364,6 +364,10 @@ export class PricingService {
     if (!zone) {
       throw new NotFoundException({ code: ErrorCode.NotFound, message: 'Delivery zone not found' });
     }
+    if (!(await this.repo.isZoneGeographyVerified(zone.id))) {
+      throw new BadRequestException({ code: ErrorCode.ValidationFailed,
+        message: 'لا يمكن إعداد رسوم هذه المنطقة قبل توثيق المحافظة والمدينة والحي المرتبط بها.' });
+    }
     try {
       return await this.repo.createDistanceTier(input, actorId, actorRole);
     } catch (error) {
@@ -383,6 +387,10 @@ export class PricingService {
   }, actorId: string, actorRole: string | null): Promise<DistanceTierRow> {
     const current = await this.repo.getDistanceTierById(id);
     if (!current) throw new NotFoundException({ code: ErrorCode.NotFound, message: 'Distance tier not found' });
+    if (!(await this.repo.isZoneGeographyVerified(current.zone_id))) {
+      throw new BadRequestException({ code: ErrorCode.ValidationFailed,
+        message: 'لا يمكن تعديل شريحة منطقة جغرافيتها غير موثقة.' });
+    }
     const nextMin = fields.minDistanceKm ?? Number(current.min_distance_km);
     const nextMax = fields.maxDistanceKm !== undefined
       ? fields.maxDistanceKm : (current.max_distance_km === null ? null : Number(current.max_distance_km));
@@ -452,7 +460,7 @@ export class PricingService {
     if (dto.isActive === true) {
       if (!(await this.repo.isZoneVerifiedForDelivery(id))) {
         throw new BadRequestException({ code: ErrorCode.ValidationFailed,
-          message: 'لا يمكن تفعيل المنطقة قبل اعتماد حدود التغطية الجغرافية.' });
+          message: 'لا يمكن تفعيل المنطقة قبل توثيق تسلسلها الجغرافي واعتماد حدود التغطية.' });
       }
       const activeTiers = await this.repo.listActiveDistanceTiers(id);
       if (activeTiers.length === 0) {
