@@ -115,6 +115,13 @@
       "type": "business_address_reference",
       "url": "https://asn-ye.com/en/contact-us/",
       "limitation": "A business contact address is weak corroboration of the street name and commercial presence, not an authoritative street registry."
+    },
+    {
+      "id": "SUHAIL-MARIB-SANAA-ROUTE-REPORT",
+      "name": "Suhail News Network — Marib Sana'a Street route report (Telegram channel repost)",
+      "type": "local_media_road_route_report",
+      "url": "https://t.me/s/suhailt?after=55988",
+      "limitation": "Secondary media repost; it describes the route through Governorate Street and Sirwah Street to Al-Mail and mentions 26 September Street. Use for name/route leads only, not as a primary GIS source."
     }
   ],
   "records": [
@@ -127,7 +134,8 @@
       "description": "يربط منطقة المجمع بالأحياء الغربية والجنوبية والأسواق الشرقية خلف المطار والأحياء الشمالية؛ يمتد من شارع الأربعين عبر شارع المحافظة وشارع صرواح حتى المدخل الشمالي.",
       "sourceIds": [
         "USER-PROVIDED-2026-12-02",
-        "MARIB-GOV-SANAA-STREET-2021"
+        "MARIB-GOV-SANAA-STREET-2021",
+        "SUHAIL-MARIB-SANAA-ROUTE-REPORT"
       ],
       "sourceNote": "تؤكد محافظة مأرب تنفيذ توسعة ورصف مقطع من المدخل الجنوبي حتى تقاطع شارع صرواح في 2021؛ يلزم تتبع بقية المسار ميدانياً/GIS.",
       "verificationStatus": "pending_independent_verification",
@@ -144,7 +152,8 @@
       "sourceIds": [
         "USER-PROVIDED-2026-12-02",
         "SABA-40TH-STREET-2019",
-        "26SEPT-NEWS-ROADWORKS-2017"
+        "26SEPT-NEWS-ROADWORKS-2017",
+        "SUHAIL-MARIB-SANAA-ROUTE-REPORT"
       ],
       "sourceNote": "تؤكد تقارير سبأ ومحلية أعمال شارع الأربعين والدائري الجنوبي/الغربي؛ لا توفر هذه المصادر خطاً رقمياً للمسار.",
       "verificationStatus": "pending_independent_verification",
@@ -159,7 +168,8 @@
       "nameEn": "Governorate Street",
       "description": "من الشوارع القديمة ويتقاطع مع شارع صنعاء.",
       "sourceIds": [
-        "USER-PROVIDED-2026-12-02"
+        "USER-PROVIDED-2026-12-02",
+        "SUHAIL-MARIB-SANAA-ROUTE-REPORT"
       ],
       "sourceNote": "ورد اسم شارع المحافظة ضمن وصف امتداد شارع صنعاء في تقرير صحفي محلي؛ لا يوجد بعد مصدر خرائطي مستقل لمساره.",
       "verificationStatus": "pending_independent_verification",
@@ -175,7 +185,8 @@
       "description": "من الشوارع القديمة وله نشاط تجاري.",
       "sourceIds": [
         "USER-PROVIDED-2026-12-02",
-        "ASN-MARIB-26SEPT-STREET-ADDRESS"
+        "ASN-MARIB-26SEPT-STREET-ADDRESS",
+        "SUHAIL-MARIB-SANAA-ROUTE-REPORT"
       ],
       "sourceNote": "يوجد عنوان تجاري في مأرب على شارع 26 سبتمبر؛ قرينة على استعمال الاسم والنشاط التجاري وليست سجلاً رسمياً للشارع.",
       "verificationStatus": "pending_independent_verification",
@@ -192,7 +203,8 @@
       "sourceIds": [
         "USER-PROVIDED-2026-12-02",
         "MARIB-GOV-SANAA-STREET-2021",
-        "26SEPT-NEWS-ROADWORKS-2017"
+        "26SEPT-NEWS-ROADWORKS-2017",
+        "SUHAIL-MARIB-SANAA-ROUTE-REPORT"
       ],
       "sourceNote": "تقارير مشاريع الطرق تذكر شارع صرواح وتقاطع شارع صنعاء معه؛ لم تُحدد بعد هندسة الطريق كاملة.",
       "verificationStatus": "pending_independent_verification",
@@ -654,7 +666,8 @@
         "MARIB-GOV-SANAA-STREET-2021",
         "SABA-40TH-STREET-2019",
         "26SEPT-NEWS-ROADWORKS-2017",
-        "ASN-MARIB-26SEPT-STREET-ADDRESS"
+        "ASN-MARIB-26SEPT-STREET-ADDRESS",
+        "SUHAIL-MARIB-SANAA-ROUTE-REPORT"
       ],
       "note": "تؤيد مصادر محلية/رسمية أسماء ومحاور صنعاء والأربعين وصرواح، وتوجد قرينة تجارية لشارع 26 سبتمبر. المصادر لا توفر مسارات GIS كاملة؛ شارع المحافظة والمطار يحتاجان مطابقة أدق، ولا يوجد تحقق مستقل حتى الآن من شارع عدن أو بقية الشوارع."
     }
