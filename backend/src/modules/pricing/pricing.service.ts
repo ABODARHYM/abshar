@@ -228,15 +228,15 @@ export class PricingService {
     return this.repo.listZonesForAdmin();
   }
 
-  async createZone(input: { cityId: string; nameAr: string; nameEn: string }): Promise<ZoneRow> {
-    const row = await this.repo.createZone(input);
+  async createZone(input: { cityId: string; districtId?: string | null; nameAr: string; nameEn: string }, actorId: string, actorRole: string | null): Promise<ZoneRow> {
+    const row = await this.repo.createZone(input, actorId, actorRole);
     if (!row) throw new NotFoundException({ code: ErrorCode.NotFound, message: 'المدينة غير موجودة أو غير مفعلة.' });
     return row;
   }
 
   async updateZoneCoverage(input: {
     zoneId: string; geojson: Record<string, unknown> | null;
-    status: 'unverified' | 'verified' | 'rejected'; actorId: string; note: string;
+    status: 'unverified' | 'verified' | 'rejected'; actorId: string; actorRole: string | null; note: string;
   }): Promise<{ status: string }> {
     const zone = await this.repo.getZoneById(input.zoneId);
     if (!zone) throw new NotFoundException({ code: ErrorCode.NotFound, message: 'Delivery zone not found' });
@@ -244,6 +244,10 @@ export class PricingService {
       if (zone.is_active) {
         throw new BadRequestException({ code: ErrorCode.ValidationFailed,
           message: 'أوقف المنطقة أولاً قبل تعديل حدودها أو إعادة اعتمادها.' });
+      }
+      if (!(await this.repo.isZoneGeographyVerified(zone.id))) {
+        throw new BadRequestException({ code: ErrorCode.ValidationFailed,
+          message: 'لا يمكن اعتماد نطاق التوصيل قبل توثيق المحافظة والمدينة والحي المرتبط به.' });
       }
       if (zone.district_id && zone.district_source_status !== 'verified' && zone.district_source_status !== 'community_verified') {
         throw new BadRequestException({
@@ -348,7 +352,7 @@ export class PricingService {
 
   async createDistanceTier(input: {
     zoneId: string; minDistanceKm: number; maxDistanceKm: number | null; deliveryFee: number;
-  }): Promise<DistanceTierRow> {
+  }, actorId: string, actorRole: string | null): Promise<DistanceTierRow> {
     if (!Number.isFinite(input.minDistanceKm) || input.minDistanceKm < 0
         || (input.maxDistanceKm !== null
           && (!Number.isFinite(input.maxDistanceKm) || input.maxDistanceKm <= input.minDistanceKm))
@@ -361,7 +365,7 @@ export class PricingService {
       throw new NotFoundException({ code: ErrorCode.NotFound, message: 'Delivery zone not found' });
     }
     try {
-      return await this.repo.createDistanceTier(input);
+      return await this.repo.createDistanceTier(input, actorId, actorRole);
     } catch (error) {
       const e = error as { code?: string; constraint?: string };
       if (e.code === '23514' || e.code === '23505') {
@@ -376,7 +380,7 @@ export class PricingService {
 
   async updateDistanceTier(id: string, fields: {
     minDistanceKm?: number; maxDistanceKm?: number | null; deliveryFee?: number; isActive?: boolean;
-  }): Promise<DistanceTierRow> {
+  }, actorId: string, actorRole: string | null): Promise<DistanceTierRow> {
     const current = await this.repo.getDistanceTierById(id);
     if (!current) throw new NotFoundException({ code: ErrorCode.NotFound, message: 'Distance tier not found' });
     const nextMin = fields.minDistanceKm ?? Number(current.min_distance_km);
@@ -389,7 +393,7 @@ export class PricingService {
         message: 'حدود المسافة غير صالحة. يجب أن تكون البداية صفراً أو أكثر، والنهاية أكبر من البداية، أو اترك النهاية مفتوحة.' });
     }
     try {
-      const row = await this.repo.updateDistanceTier(id, fields);
+      const row = await this.repo.updateDistanceTier(id, fields, actorId, actorRole);
       if (!row) {
         throw new NotFoundException({ code: ErrorCode.NotFound, message: 'Distance tier not found' });
       }
@@ -406,8 +410,8 @@ export class PricingService {
     }
   }
 
-  async deactivateDistanceTier(id: string): Promise<{ status: string }> {
-    const row = await this.repo.updateDistanceTier(id, { isActive: false });
+  async deactivateDistanceTier(id: string, actorId: string, actorRole: string | null): Promise<{ status: string }> {
+    const row = await this.repo.updateDistanceTier(id, { isActive: false }, actorId, actorRole);
     if (!row) {
       throw new NotFoundException({ code: ErrorCode.NotFound, message: 'Distance tier not found' });
     }
@@ -443,6 +447,7 @@ export class PricingService {
       fuelSurcharge?: number;
       isActive?: boolean;
     },
+    actorId: string, actorRole: string | null,
   ): Promise<ZoneResponseDto> {
     if (dto.isActive === true) {
       if (!(await this.repo.isZoneVerifiedForDelivery(id))) {
@@ -460,7 +465,7 @@ export class PricingService {
           message: 'لا يمكن تفعيل التوصيل قبل إعداد عنوان HTTPS صالح وآمن لمزود مسافة الطريق.' });
       }
     }
-    const z = await this.repo.updateZone(id, dto);
+    const z = await this.repo.updateZone(id, dto, actorId, actorRole);
     if (!z) {
       throw new NotFoundException({
         code: ErrorCode.NotFound,
