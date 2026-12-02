@@ -180,6 +180,7 @@ export class AddressesRepository {
             AND NULLIF(BTRIM(zd.source_name),'') IS NOT NULL AND NULLIF(BTRIM(zd.source_url),'') IS NOT NULL AND zd.source_updated_at IS NOT NULL))
           AND ($1::uuid IS NULL OR z.city_id = $1::uuid)
           AND (z.district_id IS NULL OR z.district_id = $2::uuid)
+          AND ($2::uuid IS NULL OR EXISTS (SELECT 1 FROM districts address_d WHERE address_d.id = $2 AND address_d.city_id = c.id AND address_d.is_active = true))
       )
       AND ($1::uuid IS NULL OR EXISTS (
         SELECT 1 FROM cities c JOIN governorates g ON g.id = c.governorate_id
