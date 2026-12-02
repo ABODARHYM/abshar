@@ -59,6 +59,34 @@
       "type": "community_mapped_roads_and_places",
       "url": "https://download.geofabrik.de/asia/yemen/index.html",
       "limitation": "Candidate source for matching mapped road geometry; names and completeness require local review and ODbL attribution."
+    },
+    {
+      "id": "EXU-MARIB-SEMIANNUAL-2022",
+      "name": "Executive Unit for IDPs Camp, Marib Governorate — Semi-Annual Report January–June 2022",
+      "type": "institutional_sector_and_area_classification",
+      "url": "https://www.exu-marib.com/wp-content/uploads/2022/09/SEMI-ANNUAL-REPORT-EXU-MARIB-2022.pdf#page=9",
+      "limitation": "Institutional humanitarian sector/camp reporting, not a municipal gazetteer or cadastral boundary dataset. It lists six Marib City areas and separately places Al Faw among southern city-outskirts sectors; categories and counts are from 2022."
+    },
+    {
+      "id": "MARIB-AWQAF-CIRCULAR-REPORTED-2026-05-25",
+      "name": "Reported Marib City Awqaf and Guidance Office Eid prayer circular (25 May 2026)",
+      "type": "reported_official_service_sector_circular",
+      "url": "https://tihamanow.net/article/marb-awqaf-almdynh-thdd-mslyat-wmwad-slah-ayd-aladha-almbark",
+      "limitation": "A news report describing an official circular and its prayer locations; supports service-sector usage and named places, not legal neighborhood boundaries or current delivery polygons."
+    },
+    {
+      "id": "PAINTMAPS-OSM-MARIB-CITY-PLACE-INDEX",
+      "name": "Paintmaps Marib City map-cropping samples and OSM Overpass query references",
+      "type": "osm_derived_place_name_and_coordinate_leads",
+      "url": "https://tools.paintmaps.com/map-cropping/YE/4-1091925221/samples",
+      "limitation": "Third-party map page lists place-name/coordinate candidates and an Overpass query over a bounding box. Treat as discovery leads only; verify original OSM objects, tags, timestamps, licensing and city relevance before importing."
+    },
+    {
+      "id": "OSM-MAPCARTA-JUFAYNAH-NODE",
+      "name": "OpenStreetMap node for Al Jufaynah, surfaced through Mapcarta",
+      "type": "osm_place_node_candidate",
+      "url": "https://mapcarta.com/27027926",
+      "limitation": "Identifies one OSM place=hamlet node (6936989126), not a neighborhood polygon or proof of administrative status."
     }
   ],
   "records": [
@@ -220,9 +248,11 @@
       "nameEn": "Al-Majma'",
       "description": "مركز المدينة؛ يربطه شارع صنعاء.",
       "sourceIds": [
-        "USER-PROVIDED-2026-12-02"
+        "USER-PROVIDED-2026-12-02",
+        "EXU-MARIB-SEMIANNUAL-2022",
+        "MARIB-AWQAF-CIRCULAR-REPORTED-2026-05-25"
       ],
-      "sourceNote": "وصف المستخدم.",
+      "sourceNote": "تؤيده قائمة مناطق مدينة مأرب في تقرير وحدة تنفيذية (2022) بوصفه Almojmaa، ويظهر قطاع المجمع في خبر ينقل تعميماً رسمياً لمكتب الأوقاف (25 مايو 2026). هذا يثبت الاستعمال كقطاع خدمي/منطقة، لا الحدود.",
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
       "boundary": null,
@@ -236,9 +266,11 @@
       "nameEn": "Al-Rawdah",
       "description": "ورد ذكرها في قائمة أعمال النظافة.",
       "sourceIds": [
-        "USER-PROVIDED-2026-12-02"
+        "USER-PROVIDED-2026-12-02",
+        "EXU-MARIB-SEMIANNUAL-2022",
+        "MARIB-AWQAF-CIRCULAR-REPORTED-2026-05-25"
       ],
-      "sourceNote": "وصف المستخدم؛ لا تُدمج تلقائياً مع سجل المنطقة القديمة المعطل.",
+      "sourceNote": "يظهر Alrawda ضمن مناطق مدينة مأرب في تقرير وحدة تنفيذية (2022)، ويظهر قطاع الروضة في الخبر الناقل لتعميم الأوقاف (2026). لا يُدمج تلقائياً مع سجل المنطقة القديمة المعطل، ولا تثبت هذه المصادر حدوده.",
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
       "boundary": null,
@@ -252,9 +284,11 @@
       "nameEn": "Al-Matar (Behind the Airport)",
       "description": "ورد ذكرها في قائمة أعمال النظافة.",
       "sourceIds": [
-        "USER-PROVIDED-2026-12-02"
+        "USER-PROVIDED-2026-12-02",
+        "EXU-MARIB-SEMIANNUAL-2022",
+        "MARIB-AWQAF-CIRCULAR-REPORTED-2026-05-25"
       ],
-      "sourceNote": "وصف المستخدم.",
+      "sourceNote": "يظهر Almatar ضمن مناطق مدينة مأرب في تقرير 2022، ويظهر قطاع المطار والشركة في تعميم الأوقاف المنقول صحفياً (2026). هذه مطابقة اسم/قطاع وليست حدوداً جغرافية.",
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
       "boundary": null,
@@ -268,9 +302,11 @@
       "nameEn": "Al-Faw",
       "description": "ورد ذكرها في قائمة أعمال النظافة.",
       "sourceIds": [
-        "USER-PROVIDED-2026-12-02"
+        "USER-PROVIDED-2026-12-02",
+        "EXU-MARIB-SEMIANNUAL-2022",
+        "MARIB-AWQAF-CIRCULAR-REPORTED-2026-05-25"
       ],
-      "sourceNote": "وصف المستخدم.",
+      "sourceNote": "ورد Al Faw في تقرير 2022 كقطاع ضمن أطراف مدينة مأرب الجنوبية، وفي تعميم الأوقاف ضمن قطاع الريف؛ لا يُفترض أنه حي داخل النطاق الحضري المركزي قبل تحديد النطاق المقصود.",
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
       "boundary": null,
@@ -284,9 +320,11 @@
       "nameEn": "Oil Company District",
       "description": "ورد ذكره في قائمة أعمال النظافة.",
       "sourceIds": [
-        "USER-PROVIDED-2026-12-02"
+        "USER-PROVIDED-2026-12-02",
+        "EXU-MARIB-SEMIANNUAL-2022",
+        "MARIB-AWQAF-CIRCULAR-REPORTED-2026-05-25"
       ],
-      "sourceNote": "وصف المستخدم.",
+      "sourceNote": "توجد مطابقة مرشحة مع Alshareka في تقرير وحدة تنفيذية (2022)، ومع «الشركة» ضمن قطاع المطار والشركة و«حي الشركة» في تعميم الأوقاف المنقول (2026)؛ يلزم تأكيد أن الاسمين يشيران إلى النطاق نفسه.",
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
       "boundary": null,
@@ -316,9 +354,10 @@
       "nameEn": "Al-Mail",
       "description": "المدخل الشمالي للمدينة.",
       "sourceIds": [
-        "USER-PROVIDED-2026-12-02"
+        "USER-PROVIDED-2026-12-02",
+        "MARIB-AWQAF-CIRCULAR-REPORTED-2026-05-25"
       ],
-      "sourceNote": "وصف المستخدم.",
+      "sourceNote": "يذكر تعميم الأوقاف المنقول موضع «أبو ناب (الميل)» ضمن قطاع الروضة؛ لا يثبت ذلك أن الميل حي مستقل أو يحدد حدوده.",
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
       "boundary": null,
@@ -332,9 +371,11 @@
       "nameEn": "Al-Khasif",
       "description": "منطقة فرعية مدرجة في قاعدة البيانات البريدية.",
       "sourceIds": [
-        "USER-PROVIDED-2026-12-02"
+        "USER-PROVIDED-2026-12-02",
+        "MARIB-AWQAF-CIRCULAR-REPORTED-2026-05-25",
+        "PAINTMAPS-OSM-MARIB-CITY-PLACE-INDEX"
       ],
-      "sourceNote": "وصف المستخدم؛ يلزم تحديد مصدر قاعدة البيانات البريدية وإصدارها.",
+      "sourceNote": "تظهر تسمية Al Khusayf في قائمة أماكن/إحداثيات على خريطة مشتقة من بيانات OSM، كما يرد الخسيف ضمن مصليات قطاع الريف في خبر تعميم الأوقاف؛ لا يثبت ذلك أنه حي داخل مدينة مأرب المركزية.",
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
       "boundary": null,
@@ -348,9 +389,13 @@
       "nameEn": "Jufaynah",
       "description": "منطقة فرعية مدرجة في قاعدة البيانات البريدية.",
       "sourceIds": [
-        "USER-PROVIDED-2026-12-02"
+        "USER-PROVIDED-2026-12-02",
+        "EXU-MARIB-SEMIANNUAL-2022",
+        "MARIB-AWQAF-CIRCULAR-REPORTED-2026-05-25",
+        "PAINTMAPS-OSM-MARIB-CITY-PLACE-INDEX",
+        "OSM-MAPCARTA-JUFAYNAH-NODE"
       ],
-      "sourceNote": "وصف المستخدم؛ يلزم تحديد مصدر قاعدة البيانات البريدية وإصدارها.",
+      "sourceNote": "مطابقة قوية للاسم كمنطقة/قطاع في مدينة مأرب: Aljufainah في تقرير وحدة تنفيذية (2022)، وقطاع الجفينة في تعميم الأوقاف المنقول (2026)، وموضع OSM place=hamlet منفصل. إحداثية عقدة OSM لا تمثل حدود الحي.",
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
       "boundary": null,
@@ -471,5 +516,76 @@
     "Keep the six legacy unverified delivery zones disabled; do not map new names onto their IDs without a verified identity match.",
     "After independent validation, import only records with complete source provenance; keep streets and landmarks out of neighborhood tables unless the data model explicitly supports their types.",
     "Preserve aliases and historical references; never delete or silently rename existing geography."
+  ],
+  "sourceFindings": [
+    {
+      "id": "FINDING-MARIB-CITY-AREAS-2022",
+      "status": "corroborated_area_names_not_boundaries",
+      "recordIds": [
+        "MARIB-LOCALITY-01",
+        "MARIB-LOCALITY-02",
+        "MARIB-LOCALITY-03",
+        "MARIB-LOCALITY-05",
+        "MARIB-LOCALITY-09"
+      ],
+      "sourceIds": [
+        "EXU-MARIB-SEMIANNUAL-2022"
+      ],
+      "note": "تقرير وحدة تنفيذية لمخيمات النازحين (يناير–يونيو 2022، ص. 9) يسرد ست مناطق تحت تصنيف Marib City: Aljufainah, Almatar, Almojmaa, Alrawda, Alshareka, Jaw Al Naseem. ويورد أعداد أحياء/مخيمات لبعضها؛ لا يقدم مضلعات حدود ولا تصنيفاً بلدياً رسمياً."
+    },
+    {
+      "id": "FINDING-AWQAF-SERVICE-SECTORS-2026",
+      "status": "corroborated_service_sectors_not_neighborhood_boundaries",
+      "recordIds": [
+        "MARIB-LOCALITY-01",
+        "MARIB-LOCALITY-02",
+        "MARIB-LOCALITY-03",
+        "MARIB-LOCALITY-05",
+        "MARIB-LOCALITY-07",
+        "MARIB-LOCALITY-08",
+        "MARIB-LOCALITY-09"
+      ],
+      "sourceIds": [
+        "MARIB-AWQAF-CIRCULAR-REPORTED-2026-05-25"
+      ],
+      "note": "خبر 25 مايو 2026 ينقل تعميماً رسمياً لمكتب الأوقاف والإرشاد بمديرية مدينة مأرب، ويذكر قطاعات المجمع والروضة والمطار والشركة والجفينة والريف. «الميل» موضع داخل قطاع الروضة، والخسيف والفاو ضمن قطاع الريف؛ هذه قطاعات خدمية وليست حدود أحياء مثبتة."
+    },
+    {
+      "id": "FINDING-ALFAW-SCOPE",
+      "status": "scope_conflict_requires_classification",
+      "recordIds": [
+        "MARIB-LOCALITY-04"
+      ],
+      "sourceIds": [
+        "EXU-MARIB-SEMIANNUAL-2022",
+        "MARIB-AWQAF-CIRCULAR-REPORTED-2026-05-25"
+      ],
+      "note": "الفاو يظهر كقطاع في أطراف مدينة مأرب الجنوبية في تقرير 2022، وكموضع ضمن قطاع الريف في تعميم 2026؛ لا تصنفه حيّاً مركزياً قبل حسم النطاق."
+    },
+    {
+      "id": "FINDING-JUFAYNAH-OSM",
+      "status": "point_candidate_only",
+      "recordIds": [
+        "MARIB-LOCALITY-09"
+      ],
+      "sourceIds": [
+        "PAINTMAPS-OSM-MARIB-CITY-PLACE-INDEX",
+        "OSM-MAPCARTA-JUFAYNAH-NODE"
+      ],
+      "note": "تظهر الجفينة في مصادر مستقلة، وتعرض Mapcarta عقدة OSM رقم 6936989126 مصنفة place=hamlet عند 15.4137,45.27884. الإحداثية نقطة موضعية وليست مضلع حي؛ لم تُنسخ إلى coordinates."
+    },
+    {
+      "id": "FINDING-UNRESOLVED-LOCALITY-NAMES",
+      "status": "pending_primary_source_or_field_confirmation",
+      "recordIds": [
+        "MARIB-LOCALITY-06",
+        "MARIB-LOCALITY-10",
+        "MARIB-LOCALITY-11"
+      ],
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "note": "صحن الجن، حاجبة، وحصون الأشراف لم تحصل بعد على مطابقة موثوقة بالاسم المطابق في المصادر المفتوحة المفحوصة؛ لا تُدمج مع أسماء مشابهة."
+    }
   ]
 }
