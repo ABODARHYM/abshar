@@ -144,8 +144,8 @@ describe('PricingRepository zone activation eligibility', () => {
 describe('PricingRepository administrator distance-tier listing', () => {
   it('returns active and inactive tiers in deterministic distance order', async () => {
     const rows = [
-      { id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0, max_distance_km: 2, delivery_fee: 300, is_active: false },
-      { id: 'tier-2-4', zone_id: 'zone-1', min_distance_km: 2, max_distance_km: 4, delivery_fee: 700, is_active: true },
+      { id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0, max_distance_km: 2, delivery_fee: 0, fee_per_km: 250, is_active: false },
+      { id: 'tier-2-4', zone_id: 'zone-1', min_distance_km: 2, max_distance_km: 4, delivery_fee: 0, fee_per_km: 250, is_active: true },
     ];
     const query = jest.fn().mockResolvedValue({ rows });
     const repository = new PricingRepository({ query } as any);
@@ -165,7 +165,7 @@ describe('PricingRepository distance-tier activation serialization', () => {
     const repository = new PricingRepository({ transaction } as any);
 
     await expect(repository.createDistanceTier({
-      zoneId: 'zone-1', minDistanceKm: 4, maxDistanceKm: null, deliveryFee: 900,
+      zoneId: 'zone-1', minDistanceKm: 4, maxDistanceKm: null, feePerKm: 250,
     }, 'admin-1', 'admin')).rejects.toMatchObject({
       code: '23514', constraint: 'delivery_zones_distance_tiers_zone_inactive',
     });
@@ -193,7 +193,7 @@ describe('PricingRepository distance-tier activation serialization', () => {
     const clientQuery = jest.fn()
       .mockResolvedValueOnce({ rows: [{ id: 'zone-1', is_active: false }] })
       .mockResolvedValueOnce({ rows: [
-        { id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0, max_distance_km: 2, delivery_fee: 300, is_active: true },
+        { id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0, max_distance_km: 2, delivery_fee: 0, fee_per_km: 250, is_active: true },
         { id: 'tier-3-plus', zone_id: 'zone-1', min_distance_km: 3, max_distance_km: null, delivery_fee: 500, is_active: true },
       ] });
     const transaction = jest.fn((work) => work({ query: clientQuery }));
