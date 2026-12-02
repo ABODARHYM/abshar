@@ -287,6 +287,24 @@ export class PricingRepository {
       if (value !== undefined) { values.push(value); sets.push(`${column} = $${values.length}`); }
     }
     return this.db.transaction(async (client) => {
+      const owner = await client.query<{ zone_id: string }>(
+        'SELECT zone_id FROM delivery_zone_distance_tiers WHERE id = $1', [id],
+      );
+      if (!owner.rows[0]) return null;
+      // Keep the lock order consistent with zone activation and tier creation.
+      const zone = await client.query<{ is_active: boolean }>(
+        'SELECT is_active FROM delivery_zones WHERE id = $1 FOR UPDATE', [owner.rows[0].zone_id],
+      );
+      if (!zone.rows[0]) return null;
+      if (zone.rows[0].is_active
+          && (fields.minDistanceKm !== undefined || fields.maxDistanceKm !== undefined || fields.isActive !== undefined)) {
+        const error = new Error('Distance tier boundaries and activation cannot change while the zone is active') as Error & {
+          code: string; constraint: string;
+        };
+        error.code = '23514';
+        error.constraint = 'delivery_zones_active_distance_tier_boundaries';
+        throw error;
+      }
       const before = await client.query<DistanceTierRow>(
         `SELECT id, zone_id, min_distance_km, max_distance_km, delivery_fee, is_active
          FROM delivery_zone_distance_tiers WHERE id = $1 FOR UPDATE`, [id]);
