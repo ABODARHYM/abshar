@@ -7,9 +7,11 @@ import AdminHeader from '@/components/AdminHeader';
 import { authFetch } from '@/lib/auth';
 
 type City = { id: string; nameAr: string; nameEn: string; latitude?: number; longitude?: number; geographyStatus?: 'verified' | 'legacy_unverified' };
+type Locality = { id: string; cityId: string; nameAr: string; nameEn: string; sourceStatus?: string; isActive?: boolean };
 type Zone = {
   id: string; city: string; city_id: string | null; name_ar: string; name_en: string;
-  district_id: string | null; district_source_status?: string | null;
+  district_id: string | null; district_name_ar?: string | null; district_source_status?: string | null;
+  city_source_status?: string | null;
   coverage_status?: 'unverified' | 'verified' | 'rejected'; is_active: boolean;
 };
 
@@ -21,7 +23,9 @@ export default function DeliveryCoveragePage() {
   const layerRef = useRef<LayerGroup | null>(null);
   const [cities, setCities] = useState<City[]>([]);
   const [zones, setZones] = useState<Zone[]>([]);
+  const [localities, setLocalities] = useState<Locality[]>([]);
   const [cityId, setCityId] = useState('');
+  const [districtId, setDistrictId] = useState('');
   const [zoneId, setZoneId] = useState('');
   const [nameAr, setNameAr] = useState('');
   const [nameEn, setNameEn] = useState('');
@@ -34,9 +38,9 @@ export default function DeliveryCoveragePage() {
 
   const selectedCity = useMemo(() => cities.find((city) => city.id === cityId), [cities, cityId]);
   const selectedZone = useMemo(() => zones.find((zone) => zone.id === zoneId), [zones, zoneId]);
-  const selectedZoneIsLegacy = Boolean(selectedZone?.district_id
-    && selectedZone.district_source_status !== 'verified'
-    && selectedZone.district_source_status !== 'community_verified');
+  const selectedZoneIsLegacy = Boolean(selectedZone && (selectedZone.city_source_status !== 'verified'
+    || (selectedZone.district_id && selectedZone.district_source_status !== 'verified'
+      && selectedZone.district_source_status !== 'community_verified')));
 
   const loadData = async () => {
     const [cityResponse, zoneResponse] = await Promise.all([
@@ -49,7 +53,8 @@ export default function DeliveryCoveragePage() {
     const zoneRows = Array.isArray(zoneData) ? zoneData : [];
     setCities(cityRows);
     setZones(zoneRows);
-    if (!cityId && cityRows[0]?.id) setCityId(cityRows[0].id);
+    const firstVerifiedCity = cityRows.find((city: City) => city.geographyStatus === 'verified');
+    if ((!cityId || !cityRows.some((city: City) => city.id === cityId && city.geographyStatus === 'verified')) && firstVerifiedCity?.id) setCityId(firstVerifiedCity.id);
     if (!zoneId && zoneRows.find((zone: Zone) => !zone.district_id)?.id) {
       setZoneId(zoneRows.find((zone: Zone) => !zone.district_id).id);
     }
@@ -61,6 +66,18 @@ export default function DeliveryCoveragePage() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    setDistrictId('');
+    if (!cityId) { setLocalities([]); return; }
+    let active = true;
+    authFetch(`/api/v1/geography/cities/${cityId}/districts`).then(async (response) => {
+      if (!response.ok) throw new Error('تعذر تحميل الأحياء الموثقة للمدينة');
+      const data = await response.json();
+      if (active) setLocalities(Array.isArray(data) ? data : []);
+    }).catch((e) => { if (active) { setLocalities([]); setError(e instanceof Error ? e.message : 'تعذر تحميل الأحياء'); } });
+    return () => { active = false; };
+  }, [cityId]);
 
   useEffect(() => {
     let disposed = false;
@@ -117,7 +134,7 @@ export default function DeliveryCoveragePage() {
     setSaving(true); setError(''); setMessage('');
     try {
       const response = await authFetch('/api/v1/pricing/zones', {
-        method: 'POST', body: JSON.stringify({ cityId, nameAr, nameEn }),
+        method: 'POST', body: JSON.stringify({ cityId, districtId: districtId || null, nameAr, nameEn }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.message || 'تعذر إنشاء المنطقة');
@@ -184,16 +201,22 @@ export default function DeliveryCoveragePage() {
           <label className="text-sm">المدينة
             <select className="input w-full mt-1" value={cityId} onChange={(e) => setCityId(e.target.value)} required>
               <option value="">اختر المدينة</option>
-              {cities.map((city) => <option key={city.id} value={city.id}>{city.nameAr}{city.geographyStatus === 'legacy_unverified' ? ' — سجل قديم غير موثق (للإدارة فقط)' : ''}</option>)}
+              {cities.filter((city) => city.geographyStatus === 'verified').map((city) => <option key={city.id} value={city.id}>{city.nameAr}</option>)}
             </select>
           </label>
-          <label className="text-sm">اسم المنطقة بالعربية
+          <label className="text-sm">الحي / المنطقة المحلية (اختياري)
+            <select className="input w-full mt-1" value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
+              <option value="">نطاق على مستوى المدينة</option>
+              {localities.map((locality) => <option key={locality.id} value={locality.id}>{locality.nameAr}</option>)}
+            </select>
+          </label>
+          <label className="text-sm">اسم منطقة التوصيل بالعربية
             <input className="input w-full mt-1" value={nameAr} onChange={(e) => setNameAr(e.target.value)} minLength={2} maxLength={120} required />
           </label>
-          <label className="text-sm">اسم المنطقة بالإنجليزية
+          <label className="text-sm">اسم منطقة التوصيل بالإنجليزية
             <input className="input w-full mt-1" value={nameEn} onChange={(e) => setNameEn(e.target.value)} minLength={2} maxLength={120} required />
           </label>
-          <button className="btn btn-primary" type="submit" disabled={saving || !cityId}>{saving ? 'جارٍ الحفظ...' : 'إنشاء مسودة منطقة'}</button>
+          <button className="btn btn-primary" type="submit" disabled={saving || !cityId || selectedCity?.geographyStatus !== 'verified'}>{saving ? 'جارٍ الحفظ...' : 'إنشاء مسودة منطقة'}</button>
         </form>
         <p className="text-xs text-[var(--text-muted)] mt-3">إنشاء المنطقة لا يفعّلها ولا يحدد رسوماً. يجب رسم حدود صحيحة، ثم إعداد شرائح المسافة ومزود الطرق قبل التفعيل.</p>
       </section>
@@ -205,7 +228,7 @@ export default function DeliveryCoveragePage() {
               <option value="">اختر المنطقة</option>
               {zones.map((zone) => (
                 <option key={zone.id} value={zone.id} disabled={Boolean(zone.district_id && zone.district_source_status !== 'verified' && zone.district_source_status !== 'community_verified')}>
-                  {zone.city} — {zone.name_ar} {zone.coverage_status === 'verified' ? '— معتمدة' : '— غير معتمدة'}
+                  {zone.city}{zone.district_name_ar ? ` — ${zone.district_name_ar}` : ''} — {zone.name_ar} {zone.coverage_status === 'verified' ? '— معتمدة' : '— غير معتمدة'}
                   {zone.district_id && zone.district_source_status !== 'verified' && zone.district_source_status !== 'community_verified' ? ' — سجل قديم محجوب' : ''}
                 </option>
               ))}
