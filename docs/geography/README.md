@@ -4,7 +4,7 @@ This folder contains a **non-production draft registry** of place names supplied
 
 ## Contents
 
-- `marib-place-registry.draft.json`: 10 streets, 11 neighborhood/locality candidates, and 5 landmarks.
+- `marib-place-registry.draft.json`: 10 streets, 12 neighborhood/locality candidates, and 5 landmarks (the twelfth candidate, Jaw Al Naseem, was discovered in the 2022 institutional report).
 - Names, descriptions, and source notes are preserved from the user-provided inventory dated 2026-12-02.
 - The registry now records independent corroboration for several area/sector names, while preserving unresolved classification and boundary questions.
 
@@ -17,11 +17,12 @@ This folder contains a **non-production draft registry** of place names supplied
 | المطار (Almatar) | Executive Unit report (2022); reported Awqaf circular (2026) | City area and service sector | Exact geometry or street alignment |
 | حي الشركة (Alshareka) | Executive Unit report (2022); reported Awqaf circular (2026) | Candidate match between Alshareka / الشركة | That all spellings denote exactly the same boundary |
 | جفينة (Aljufainah) | Executive Unit report (2022); reported Awqaf circular (2026); OSM place node surfaced by Mapcarta | Strong name-level corroboration and one mapped hamlet point | A neighborhood polygon; the OSM point is not a boundary |
+| جو النسيم (Jaw Al Naseem) | Executive Unit report (Jan–Jun 2022) | Listed as one of six Marib City areas | Current status, precise extent, and present-day neighborhood count |
 | الميل | Reported Awqaf circular (2026) | A named sub-place (أبو ناب/الميل) within قطاع الروضة | A standalone neighborhood |
 | الخسيف | Reported Awqaf circular (2026); OSM-derived map index | Name appears in rural-sector context and as a mapped place candidate | Inclusion in the central urban service area |
 | الفاو | Executive Unit report (2022); reported Awqaf circular (2026) | Name appears as a southern-outskirts sector and in rural-sector context | That it is a central Marib City neighborhood |
 
-The Executive Unit report lists six Marib City areas: Aljufainah, Almatar, Almojmaa, Alrawda, Alshareka, and Jaw Al Naseem. It also places Al Faw among the southern city-outskirts sectors. These are humanitarian/operational classifications from 2022, not a current municipal cadastral register.
+The Executive Unit report lists six Marib City areas: Aljufainah, Almatar, Almojmaa, Alrawda, Alshareka, and Jaw Al Naseem. Jaw Al Naseem was therefore added as a separately sourced candidate (not user-provided); the report's 12 neighborhoods and 8 camps are historical 2022 counts only. It also places Al Faw among the southern city-outskirts sectors. These are humanitarian/operational classifications from 2022, not a current municipal cadastral register.
 
 The 25 May 2026 Awqaf item is a news report relaying an official circular from the Marib City Awqaf and Guidance Office. It groups prayer locations into service sectors (المجمع، الروضة، المطار والشركة، الجفينة، الريف). This is useful evidence of current local service-sector usage, but service sectors must not be mistaken for legal neighborhood boundaries.
 
