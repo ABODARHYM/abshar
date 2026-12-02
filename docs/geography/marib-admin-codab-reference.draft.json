@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 1,
+  "datasetId": "YE-MA-CODAB-ADMIN-REFERENCE-DRAFT",
+  "title": "Marib Governorate and City District — COD-AB Reference Draft",
+  "countryCode": "YE",
+  "purpose": "Administrative identity cross-reference only. This file is not a delivery coverage dataset and is not an import authorization.",
+  "status": "candidate_code_cross_reference_not_yet_matched_to_primary_resource",
+  "primaryDataset": {
+    "sourceId": "OCHA-COD-AB-YEM",
+    "publisher": "UN OCHA Field Information Services (source: Yemen Central Statistical Organization)",
+    "title": "Yemen — Subnational Administrative Boundaries (COD-AB)",
+    "url": "https://data.humdata.org/dataset/cod-ab-yem",
+    "knownStructure": {
+      "admin1Governorates": 22,
+      "admin2Districts": 335
+    },
+    "knownSourceDates": {
+      "created": "2023-10-09",
+      "reviewed": "2024-12-23"
+    },
+    "license": "CC BY 3.0 IGO",
+    "attribution": "UN OCHA (source: Central Statistical Organization (CSO)), Yemen Subnational Administrative Boundaries (COD-AB)."
+  },
+  "crossCheckSources": [
+    {
+      "sourceId": "OPEN-ADMIN-DIVISIONS-YEMEN",
+      "url": "https://github.com/open-admin-data/yemen-administrative-divisions",
+      "role": "Secondary structured index used to cross-check Yemen P-codes and Arabic/English labels; not the primary boundary source."
+    },
+    {
+      "sourceId": "OCHA-PCODES-GUIDANCE",
+      "url": "https://knowledge.base.unocha.org/wiki/spaces/imtoolbox/pages/222265609/P-codes",
+      "role": "OCHA guidance describing P-codes as unique identifiers for administrative units."
+    },
+    {
+      "sourceId": "OCHA-MARIB-CITY-P-CODE-CROSSCHECK",
+      "url": "https://unhcr-sheltercluster-static.s3.eu-west-1.amazonaws.com/public/docs/Guidance%20Note%20on%20the%20Yemen%20Shelter%20Cluster%202025%20HNRP%20Reprioritization%20Exercise.pdf#page=9",
+      "role": "Humanitarian reporting table cross-references Marib City with YE2612."
+    }
+  ],
+  "administrativeUnits": [
+    {
+      "level": 1,
+      "pcode": "YE26",
+      "nameAr": "مأرب",
+      "nameEn": "Ma'rib",
+      "parentPcode": null,
+      "recordStatus": "candidate_code_cross_reference_not_yet_matched_to_primary_resource"
+    },
+    {
+      "level": 2,
+      "pcode": "YE2601",
+      "nameAr": "مجزر",
+      "nameEn": "Majzar",
+      "parentPcode": "YE26",
+      "recordStatus": "candidate_code_cross_reference_not_yet_matched_to_primary_resource"
+    },
+    {
+      "level": 2,
+      "pcode": "YE2602",
+      "nameAr": "رغوان",
+      "nameEn": "Raghwan",
+      "parentPcode": "YE26",
+      "recordStatus": "candidate_code_cross_reference_not_yet_matched_to_primary_resource"
+    },
+    {
+      "level": 2,
+      "pcode": "YE2603",
+      "nameAr": "مدغل الجدعان",
+      "nameEn": "Madghal Al Jid'an",
+      "parentPcode": "YE26",
+      "recordStatus": "candidate_code_cross_reference_not_yet_matched_to_primary_resource"
+    },
+    {
+      "level": 2,
+      "pcode": "YE2604",
+      "nameAr": "حريب القرامش",
+      "nameEn": "Harib Al Qaramish",
+      "parentPcode": "YE26",
+      "recordStatus": "candidate_code_cross_reference_not_yet_matched_to_primary_resource"
+    },
+    {
+      "level": 2,
+      "pcode": "YE2605",
+      "nameAr": "بدبدة",
+      "nameEn": "Bidbadah",
+      "parentPcode": "YE26",
+      "recordStatus": "candidate_code_cross_reference_not_yet_matched_to_primary_resource"
+    },
+    {
+      "level": 2,
+      "pcode": "YE2606",
+      "nameAr": "صرواح",
+      "nameEn": "Sirwah",
+      "parentPcode": "YE26",
+      "recordStatus": "candidate_code_cross_reference_not_yet_matched_to_primary_resource"
+    },
+    {
+      "level": 2,
+      "pcode": "YE2607",
+      "nameAr": "الجوبة",
+      "nameEn": "Al Jubah",
+      "parentPcode": "YE26",
+      "recordStatus": "candidate_code_cross_reference_not_yet_matched_to_primary_resource"
+    },
+    {
+      "level": 2,
+      "pcode": "YE2608",
+      "nameAr": "رحبة",
+      "nameEn": "Rahabah",
+      "parentPcode": "YE26",
+      "recordStatus": "candidate_code_cross_reference_not_yet_matched_to_primary_resource"
+    },
+    {
+      "level": 2,
+      "pcode": "YE2609",
+      "nameAr": "حريب",
+      "nameEn": "Harib",
+      "parentPcode": "YE26",
+      "recordStatus": "candidate_code_cross_reference_not_yet_matched_to_primary_resource"
+    },
+    {
+      "level": 2,
+      "pcode": "YE2610",
+      "nameAr": "ماهلية",
+      "nameEn": "Mahliyah",
+      "parentPcode": "YE26",
+      "recordStatus": "candidate_code_cross_reference_not_yet_matched_to_primary_resource"
+    },
+    {
+      "level": 2,
+      "pcode": "YE2611",
+      "nameAr": "العبدية",
+      "nameEn": "Al Abdiyah",
+      "parentPcode": "YE26",
+      "recordStatus": "candidate_code_cross_reference_not_yet_matched_to_primary_resource"
+    },
+    {
+      "level": 2,
+      "pcode": "YE2612",
+      "nameAr": "مدينة مأرب",
+      "nameEn": "Ma'rib City",
+      "parentPcode": "YE26",
+      "recordStatus": "candidate_code_cross_reference_not_yet_matched_to_primary_resource"
+    },
+    {
+      "level": 2,
+      "pcode": "YE2613",
+      "nameAr": "مأرب",
+      "nameEn": "Ma'rib",
+      "parentPcode": "YE26",
+      "recordStatus": "candidate_code_cross_reference_not_yet_matched_to_primary_resource"
+    },
+    {
+      "level": 2,
+      "pcode": "YE2614",
+      "nameAr": "جبل مراد",
+      "nameEn": "Jabal Murad",
+      "parentPcode": "YE26",
+      "recordStatus": "candidate_code_cross_reference_not_yet_matched_to_primary_resource"
+    }
+  ],
+  "geometryPolicy": {
+    "governorateBoundary": null,
+    "districtBoundary": null,
+    "centroids": null,
+    "doNotInferUrbanBoundaryFromDistrict": true,
+    "doNotUseAdministrativeDistrictAsDeliveryZone": true,
+    "deliveryActivation": "prohibited_until_city_locality_and_coverage_are_separately_verified"
+  },
+  "importReadiness": {
+    "ready": false,
+    "blockers": [
+      "Download the current original OCHA COD-AB GeoJSON or Shapefile resource and record its exact resource URL, retrieval timestamp, and SHA-256.",
+      "Verify YE26 and YE2612 attributes directly in the downloaded OCHA layer and confirm polygon validity and CRS.",
+      "Keep the YE2612 polygon as administrative context only; it is not the built-up Marib City boundary or delivery coverage.",
+      "Do not activate localities or delivery zones from this administrative reference."
+    ]
+  }
+}
