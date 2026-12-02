@@ -137,6 +137,24 @@ export class PricingRepository {
     return r.rows[0]?.coverage_geojson ?? null;
   }
 
+  async isZoneGeographyVerified(zoneId: string): Promise<boolean> {
+    const r = await this.db.query<{ eligible: boolean }>(
+      `SELECT EXISTS (
+         SELECT 1 FROM delivery_zones z
+         JOIN cities c ON c.id = z.city_id AND c.is_active = true
+         JOIN governorates g ON g.id = c.governorate_id AND g.is_active = true
+         LEFT JOIN districts d ON d.id = z.district_id AND d.city_id = c.id
+         WHERE z.id = $1
+           AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
+           AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
+           AND (z.district_id IS NULL OR (d.id IS NOT NULL AND d.is_active = true
+             AND COALESCE(to_jsonb(d)->>'source_status','legacy_unverified') IN ('verified','community_verified')
+             AND NULLIF(BTRIM(d.source_name),'') IS NOT NULL AND NULLIF(BTRIM(d.source_url),'') IS NOT NULL AND d.source_updated_at IS NOT NULL))
+       ) AS eligible`, [zoneId],
+    );
+    return r.rows[0]?.eligible === true;
+  }
+
   async isZoneVerifiedForDelivery(zoneId: string): Promise<boolean> {
     const r = await this.db.query<{ eligible: boolean }>(
       `SELECT EXISTS (
