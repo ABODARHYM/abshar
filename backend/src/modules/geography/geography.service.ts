@@ -149,4 +149,78 @@ export class GeographyService {
     }));
   }
 
+
+  async listCitiesForAdminAll() {
+    return (await this.repo.listCitiesForAdminAll()).map((r:any)=>({
+      id:r.id,countryCode:r.country_code,governorateId:r.governorate_id,nameAr:r.name_ar,nameEn:r.name_en,
+      slug:r.slug,latitude:Number(r.latitude),longitude:Number(r.longitude),timezone:r.timezone,
+      sourceName:r.source_name,sourceUrl:r.source_url,sourceUpdatedAt:r.source_updated_at,isActive:r.is_active,
+      geographyStatus:r.geography_status,
+    }));
+  }
+
+  async listDeliveryLocalitiesForAdmin(cityId:string) {
+    return (await this.repo.listDeliveryLocalitiesForAdmin(cityId)).map((r:any)=>({
+      id:r.id,cityId:r.city_id,nameAr:r.name_ar,nameEn:r.name_en,slug:r.slug,localityType:r.locality_type,
+      latitude:r.latitude===null?null:Number(r.latitude),longitude:r.longitude===null?null:Number(r.longitude),
+      sourceName:r.source_name,sourceUrl:r.source_url,sourceUpdatedAt:r.source_updated_at,isActive:r.is_active,
+      sourceStatus:r.source_status,
+    }));
+  }
+
+  async listAreasForAdmin(districtId:string) {
+    return (await this.repo.listAreasForAdmin(districtId)).map((r:any)=>({
+      id:r.id,districtId:r.district_id,nameAr:r.name_ar,nameEn:r.name_en,slug:r.slug,localityType:r.locality_type,
+      latitude:r.latitude===null?null:Number(r.latitude),longitude:r.longitude===null?null:Number(r.longitude),
+      sourceName:r.source_name,sourceUrl:r.source_url,sourceUpdatedAt:r.source_updated_at,isActive:r.is_active,
+      sourceStatus:r.source_status,
+    }));
+  }
+
+  async createCity(input:any,actorId:string,actorRole:string|null) {
+    const row=await this.repo.createCity(input,actorId,actorRole);
+    if(!row) throw new NotFoundException({code:ErrorCode.NotFound,message:'Active sourced governorate not found'});
+    return {id:row.id,governorateId:row.governorate_id,nameAr:row.name_ar,nameEn:row.name_en,slug:row.slug,
+      latitude:Number(row.latitude),longitude:Number(row.longitude),timezone:row.timezone,sourceName:row.source_name,
+      sourceUrl:row.source_url,sourceUpdatedAt:row.source_updated_at,isActive:row.is_active};
+  }
+
+  async updateCity(id:string,input:any,actorId:string,actorRole:string|null) {
+    const row=await this.repo.updateCity(id,input,actorId,actorRole);
+    if(!row) throw new NotFoundException({code:ErrorCode.NotFound,message:'City or active sourced governorate not found'});
+    return {id:row.id,governorateId:row.governorate_id,nameAr:row.name_ar,nameEn:row.name_en,slug:row.slug,
+      latitude:Number(row.latitude),longitude:Number(row.longitude),timezone:row.timezone,sourceName:row.source_name,
+      sourceUrl:row.source_url,sourceUpdatedAt:row.source_updated_at,isActive:row.is_active};
+  }
+
+  async createDeliveryLocality(cityId:string,input:any,actorId:string,actorRole:string|null) {
+    const row=await this.repo.createDeliveryLocality(cityId,input,actorId,actorRole);
+    if(!row) throw new NotFoundException({code:ErrorCode.NotFound,message:'Active sourced city not found'});
+    return {id:row.id,cityId:row.city_id,nameAr:row.name_ar,nameEn:row.name_en,slug:row.slug,
+      localityType:row.locality_type,sourceName:row.source_name,sourceUrl:row.source_url,
+      sourceUpdatedAt:row.source_updated_at,isActive:row.is_active};
+  }
+
+  async updateDeliveryLocality(id:string,input:any,actorId:string,actorRole:string|null) {
+    const row=await this.repo.updateDeliveryLocality(id,input,actorId,actorRole);
+    if(!row) throw new NotFoundException({code:ErrorCode.NotFound,message:'Delivery locality not found'});
+    return {id:row.id,cityId:row.city_id,nameAr:row.name_ar,nameEn:row.name_en,slug:row.slug,
+      localityType:row.locality_type,sourceName:row.source_name,sourceUrl:row.source_url,
+      sourceUpdatedAt:row.source_updated_at,isActive:row.is_active};
+  }
+
+  async createArea(districtId:string,input:any,actorId:string,actorRole:string|null) {
+    const row=await this.repo.createArea(districtId,input,actorId,actorRole);
+    if(!row) throw new NotFoundException({code:ErrorCode.NotFound,message:'Active sourced delivery locality not found'});
+    return {id:row.id,districtId:row.district_id,nameAr:row.name_ar,nameEn:row.name_en,slug:row.slug,
+      sourceName:row.source_name,sourceUrl:row.source_url,sourceUpdatedAt:row.source_updated_at,isActive:row.is_active};
+  }
+
+  async updateArea(id:string,input:any,actorId:string,actorRole:string|null) {
+    const row=await this.repo.updateArea(id,input,actorId,actorRole);
+    if(!row) throw new NotFoundException({code:ErrorCode.NotFound,message:'Area not found'});
+    return {id:row.id,districtId:row.district_id,nameAr:row.name_ar,nameEn:row.name_en,slug:row.slug,
+      sourceName:row.source_name,sourceUrl:row.source_url,sourceUpdatedAt:row.source_updated_at,isActive:row.is_active};
+  }
+
 }
