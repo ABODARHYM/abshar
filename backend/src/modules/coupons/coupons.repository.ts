@@ -53,9 +53,11 @@ export class CouponsRepository {
    const result=await client.query<CouponRow>(this.select+' WHERE c.id=$1 GROUP BY c.id',[id]);return result.rows[0];
   });
  }
- async update(id:string,f:Record<string,unknown>):Promise<CouponRow|null>{
+ async update(id:string,f:Record<string,unknown>,actorId:string,actorRole:string):Promise<CouponRow|null>{
   return this.db.transaction(async client=>{
-   const cr=await client.query<{scope:string;store_id:string|null}>('SELECT scope,store_id FROM coupons WHERE id=$1 FOR UPDATE',[id]);if(!cr.rows[0])return null;
+   const cr=await client.query<{scope:string;store_id:string|null;snapshot:Record<string,unknown>}>('SELECT scope,store_id,to_jsonb(c) AS snapshot FROM coupons c WHERE id=$1 FOR UPDATE',[id]);if(!cr.rows[0])return null;
+   const beforeProducts=await client.query<{product_id:string}>('SELECT product_id FROM coupon_products WHERE coupon_id=$1 ORDER BY product_id',[id]);
+   const oldSnapshot={...cr.rows[0].snapshot,product_ids:beforeProducts.rows.map(x=>x.product_id)};
    const ids=f.productIds as string[]|undefined,scope=(f.scope as string|undefined)??cr.rows[0].scope,store=(f.storeId as string|undefined)??cr.rows[0].store_id??undefined;
    const oldIds=ids??(await client.query<{product_id:string}>('SELECT product_id FROM coupon_products WHERE coupon_id=$1',[id])).rows.map(x=>x.product_id);
    if(scope==='products'&&(!oldIds.length||!await this.validateProductIdsWithClient(client,oldIds,store)))throw new Error('الكوبون المحدد يتطلب منتجات صحيحة');
@@ -66,7 +68,13 @@ export class CouponsRepository {
    if(f.scope!==undefined){sets.push('scope=$'+i++);params.push(scope);}
    if(sets.length){params.push(id);await client.query('UPDATE coupons SET '+sets.join(',')+',updated_at=now() WHERE id=$'+i,params);}
    if(ids!==undefined||f.scope!==undefined){await client.query('DELETE FROM coupon_products WHERE coupon_id=$1',[id]);if(scope==='products')for(const pid of oldIds)await client.query('INSERT INTO coupon_products(coupon_id,product_id) VALUES($1,$2)',[id,pid]);}
-   const result=await client.query<CouponRow>(this.select+' WHERE c.id=$1 GROUP BY c.id',[id]);return result.rows[0]??null;
+   const result=await client.query<CouponRow>(this.select+' WHERE c.id=$1 GROUP BY c.id',[id]);
+   const updated=result.rows[0];
+   if(updated){
+    const newSnapshot={id:updated.id,code:updated.code,type:updated.type,value:updated.value,scope:updated.scope,product_ids:updated.product_ids,min_order_amount:updated.min_order_amount,max_discount_amount:updated.max_discount_amount,starts_at:updated.starts_at,expires_at:updated.expires_at,usage_limit:updated.usage_limit,per_user_limit:updated.per_user_limit,store_id:updated.store_id,category_id:updated.category_id,is_active:updated.is_active};
+    await client.query('INSERT INTO audit_logs(actor_user_id,actor_role,action,entity_type,entity_id,old_value,new_value) VALUES($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb)',[actorId,actorRole,'coupon.updated','coupon',id,JSON.stringify(oldSnapshot),JSON.stringify(newSnapshot)]);
+   }
+   return updated??null;
   });
  }
  async softDelete(id:string){const r=await this.db.query('UPDATE coupons SET is_active=false,updated_at=now() WHERE id=$1',[id]);return (r.rowCount??0)>0;}
