@@ -6,7 +6,7 @@ This folder contains a **non-production draft registry** of place names supplied
 
 - `marib-place-registry.draft.json`: 10 streets, 12 neighborhood/locality candidates, and 5 landmarks (the twelfth candidate, Jaw Al Naseem, was discovered in the 2022 institutional report).
 - Names, descriptions, and source notes are preserved from the user-provided inventory dated 2026-12-02.
-- The registry now records independent corroboration for several area/sector names, while preserving unresolved classification and boundary questions.
+- The registry now records independent corroboration for several area/sector names and parts of the main road network, while preserving unresolved classification and geometry questions.
 
 ## Source-based findings
 
@@ -27,6 +27,14 @@ The Executive Unit report lists six Marib City areas: Aljufainah, Almatar, Almoj
 The 25 May 2026 Awqaf item is a news report relaying an official circular from the Marib City Awqaf and Guidance Office. It groups prayer locations into service sectors (المجمع، الروضة، المطار والشركة، الجفينة، الريف). This is useful evidence of current local service-sector usage, but service sectors must not be mistaken for legal neighborhood boundaries.
 
 The following user-provided names remain unresolved against a reliable exact-name source: صحن الجن، حاجبة، حصون الأشراف. Similar-sounding names must not be silently merged.
+
+## Road-name corroboration
+
+- The Marib Governorate website reported expansion and paving of a Sana'a Street segment from the southern city entrance to the Sirwah Street intersection in February 2021.
+- Saba News reported works on 40th Street / the southern-western ring-road corridor in July 2019.
+- A 2017 local roads report lists Sirwah Street, 40th Street and numbered airport streets among Marib road projects.
+- A business contact page gives a Marib address on 26th September Street; this is supporting evidence of the name's use, not an official road registry.
+- The exact centerlines and full continuity of these roads are still unverified. The names Aden Street, Governorate Street, Al-Arsh Street and Sahn Al-Watan Road still need stronger independent confirmation.
 
 ## Important constraints
 
