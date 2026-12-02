@@ -50,6 +50,10 @@ export interface ZoneRow {
   coverage_status?: 'unverified' | 'verified' | 'rejected';
   coverage_verified_at?: Date | null;
   district_source_status?: string | null;
+  district_name_ar?: string | null;
+  city_source_status?: string | null;
+  governorate_source_status?: string | null;
+  governorate_name_ar?: string | null;
 }
 
 @Injectable()
@@ -137,10 +141,17 @@ export class PricingRepository {
     const r = await this.db.query<{ eligible: boolean }>(
       `SELECT EXISTS (
          SELECT 1 FROM delivery_zones z
-         WHERE z.id = $1
-           AND z.coverage_status = 'verified' AND z.coverage_geojson IS NOT NULL
+         JOIN cities c ON c.id = z.city_id AND c.is_active = true
+         JOIN governorates g ON g.id = c.governorate_id AND g.is_active = true
+         LEFT JOIN districts d ON d.id = z.district_id AND d.city_id = c.id
+         WHERE z.id = $1 AND z.coverage_status = 'verified' AND z.coverage_geojson IS NOT NULL
            AND z.coverage_verified_at IS NOT NULL AND z.coverage_verified_by IS NOT NULL
            AND length(trim(coalesce(z.coverage_verification_note, ''))) >= 8
+           AND NULLIF(BTRIM(c.source_name), '') IS NOT NULL AND NULLIF(BTRIM(c.source_url), '') IS NOT NULL AND c.source_updated_at IS NOT NULL
+           AND NULLIF(BTRIM(g.source_name), '') IS NOT NULL AND NULLIF(BTRIM(g.source_url), '') IS NOT NULL AND g.source_updated_at IS NOT NULL
+           AND (z.district_id IS NULL OR (d.id IS NOT NULL AND d.is_active = true
+             AND COALESCE(to_jsonb(d)->>'source_status', 'legacy_unverified') IN ('verified', 'community_verified')
+             AND NULLIF(BTRIM(d.source_name), '') IS NOT NULL AND NULLIF(BTRIM(d.source_url), '') IS NOT NULL AND d.source_updated_at IS NOT NULL))
        ) AS eligible`, [zoneId],
     );
     return r.rows[0]?.eligible === true;
