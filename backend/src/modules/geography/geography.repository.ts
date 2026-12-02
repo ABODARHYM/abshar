@@ -183,6 +183,12 @@ export class GeographyRepository {
        JOIN governorates g ON g.id = c.governorate_id AND g.is_active = true
        WHERE d.id = $1 AND d.is_active = true
          AND COALESCE(to_jsonb(d)->>'source_status', 'legacy_unverified') IN ('verified', 'community_verified')
+         AND NULLIF(BTRIM(d.source_name), '') IS NOT NULL
+         AND NULLIF(BTRIM(d.source_url), '') IS NOT NULL
+         AND d.source_updated_at IS NOT NULL
+         AND NULLIF(BTRIM(c.source_name), '') IS NOT NULL
+         AND NULLIF(BTRIM(c.source_url), '') IS NOT NULL
+         AND c.source_updated_at IS NOT NULL
          AND NULLIF(BTRIM(g.source_name), '') IS NOT NULL
          AND NULLIF(BTRIM(g.source_url), '') IS NOT NULL
          AND g.source_updated_at IS NOT NULL
@@ -205,6 +211,9 @@ export class GeographyRepository {
          AND NULLIF(BTRIM(ar.source_url), '') IS NOT NULL
          AND ar.source_updated_at IS NOT NULL
          AND COALESCE(to_jsonb(d)->>'source_status', 'legacy_unverified') IN ('verified', 'community_verified')
+         AND NULLIF(BTRIM(d.source_name), '') IS NOT NULL
+         AND NULLIF(BTRIM(d.source_url), '') IS NOT NULL
+         AND d.source_updated_at IS NOT NULL
          AND NULLIF(BTRIM(c.source_name), '') IS NOT NULL
          AND NULLIF(BTRIM(c.source_url), '') IS NOT NULL
          AND c.source_updated_at IS NOT NULL
@@ -227,6 +236,15 @@ export class GeographyRepository {
        WHERE ar.id = $1 AND ar.is_active = true
          AND COALESCE(to_jsonb(ar)->>'source_status', 'legacy_unverified') IN ('verified', 'community_verified')
          AND COALESCE(to_jsonb(d)->>'source_status', 'legacy_unverified') IN ('verified', 'community_verified')
+         AND NULLIF(BTRIM(ar.source_name), '') IS NOT NULL
+         AND NULLIF(BTRIM(ar.source_url), '') IS NOT NULL
+         AND ar.source_updated_at IS NOT NULL
+         AND NULLIF(BTRIM(d.source_name), '') IS NOT NULL
+         AND NULLIF(BTRIM(d.source_url), '') IS NOT NULL
+         AND d.source_updated_at IS NOT NULL
+         AND NULLIF(BTRIM(c.source_name), '') IS NOT NULL
+         AND NULLIF(BTRIM(c.source_url), '') IS NOT NULL
+         AND c.source_updated_at IS NOT NULL
          AND NULLIF(BTRIM(g.source_name), '') IS NOT NULL
          AND NULLIF(BTRIM(g.source_url), '') IS NOT NULL
          AND g.source_updated_at IS NOT NULL
