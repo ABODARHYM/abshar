@@ -381,7 +381,15 @@ export class PricingRepository {
               z.free_delivery_threshold, z.surge_multiplier, z.fuel_surcharge,
               z.is_active, z.coverage_status, z.coverage_verified_at
        FROM delivery_zones z
+       JOIN cities c ON c.id = z.city_id AND c.is_active = true
+       JOIN governorates g ON g.id = c.governorate_id AND g.is_active = true
+       LEFT JOIN districts d ON d.id = z.district_id AND d.city_id = c.id
        WHERE z.id = $1 AND z.is_active = true AND z.coverage_status = 'verified'
+         AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
+         AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
+         AND (z.district_id IS NULL OR (d.id IS NOT NULL AND d.is_active = true
+           AND COALESCE(to_jsonb(d)->>'source_status','legacy_unverified') IN ('verified','community_verified')
+           AND NULLIF(BTRIM(d.source_name),'') IS NOT NULL AND NULLIF(BTRIM(d.source_url),'') IS NOT NULL AND d.source_updated_at IS NOT NULL))
          AND z.coverage_geojson IS NOT NULL
          AND z.coverage_verified_at IS NOT NULL AND z.coverage_verified_by IS NOT NULL
          AND length(trim(coalesce(z.coverage_verification_note, ''))) >= 8
@@ -399,7 +407,15 @@ export class PricingRepository {
              free_delivery_threshold, surge_multiplier, fuel_surcharge,
              is_active
       FROM delivery_zones z
+      JOIN cities c ON c.id = z.city_id AND c.is_active = true
+      JOIN governorates g ON g.id = c.governorate_id AND g.is_active = true
+      LEFT JOIN districts d ON d.id = z.district_id AND d.city_id = c.id
       WHERE z.is_active = true AND z.coverage_status = 'verified'
+        AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
+        AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
+        AND (z.district_id IS NULL OR (d.id IS NOT NULL AND d.is_active = true
+          AND COALESCE(to_jsonb(d)->>'source_status','legacy_unverified') IN ('verified','community_verified')
+          AND NULLIF(BTRIM(d.source_name),'') IS NOT NULL AND NULLIF(BTRIM(d.source_url),'') IS NOT NULL AND d.source_updated_at IS NOT NULL))
         AND z.coverage_geojson IS NOT NULL
         AND z.coverage_verified_at IS NOT NULL AND z.coverage_verified_by IS NOT NULL
         AND length(trim(coalesce(z.coverage_verification_note, ''))) >= 8
