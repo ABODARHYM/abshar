@@ -3,6 +3,7 @@ name: Backend CI
 on:
   push:
     branches:
+      - main
       - "fix/migration-transaction-wrapper-guard-20261129"
   pull_request:
     paths:
