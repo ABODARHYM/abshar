@@ -187,7 +187,7 @@ export default function PricingPage() {
           {zones.map((z) => {
             const legacy = z.city_source_status !== 'verified' || z.governorate_source_status !== 'verified'
               || Boolean(z.district_id && z.district_source_status !== 'verified' && z.district_source_status !== 'community_verified');
-            return <option key={z.id} value={z.id} disabled={legacy}>{z.city}{z.district_name_ar ? ` — ${z.district_name_ar}` : ''} — {z.name_ar}{legacy ? ' — جغرافيا غير موثقة' : z.coverage_status === 'verified' ? ' — حدود معتمدة' : ' — الحدود غير معتمدة'}</option>;
+            return <option key={z.id} value={z.id} disabled={legacy && !z.is_active}>{z.city}{z.district_name_ar ? ` — ${z.district_name_ar}` : ''} — {z.name_ar}{legacy ? ' — جغرافيا غير موثقة' : z.coverage_status === 'verified' ? ' — حدود معتمدة' : ' — الحدود غير معتمدة'}</option>;
           })}
         </select>
         {!loading && zones.length === 0 && <p className="text-sm text-amber-500 mt-2">لا توجد مناطق تشغيلية. أنشئ منطقة وارسم حدودها من صفحة مناطق التغطية.</p>}
