@@ -93,7 +93,7 @@ export class CouponsController {
     @CurrentUser() user: AuthUser,
     @Body() dto: UpdateCouponDto,
   ): Promise<CouponResponseDto> {
-    return this.service.update(user.id, user.role, id, dto);
+    return this.service.update(user.id, user.roles.join(','), id, dto);
   }
 
   @Delete(':id')
