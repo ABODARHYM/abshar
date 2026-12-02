@@ -29,6 +29,7 @@ export interface DistanceTierRow {
   min_distance_km: string | number;
   max_distance_km: string | number | null;
   delivery_fee: string | number;
+  fee_per_km: string | number;
   is_active: boolean;
 }
 
@@ -210,7 +211,7 @@ export class PricingRepository {
 
   async listDistanceTiers(zoneId: string): Promise<DistanceTierRow[]> {
     const r = await this.db.query<DistanceTierRow>(
-      `SELECT id, zone_id, min_distance_km, max_distance_km, delivery_fee, is_active
+      `SELECT id, zone_id, min_distance_km, max_distance_km, delivery_fee, fee_per_km, is_active
        FROM delivery_zone_distance_tiers
        WHERE zone_id = $1
        ORDER BY min_distance_km ASC, created_at ASC`,
@@ -221,7 +222,7 @@ export class PricingRepository {
 
   async listActiveDistanceTiers(zoneId: string): Promise<DistanceTierRow[]> {
     const r = await this.db.query<DistanceTierRow>(
-      `SELECT id, zone_id, min_distance_km, max_distance_km, delivery_fee, is_active
+      `SELECT id, zone_id, min_distance_km, max_distance_km, delivery_fee, fee_per_km, is_active
        FROM delivery_zone_distance_tiers
        WHERE zone_id = $1 AND is_active = true
        ORDER BY min_distance_km ASC`,
@@ -232,14 +233,14 @@ export class PricingRepository {
 
   async getDistanceTierById(id: string): Promise<DistanceTierRow | null> {
     const r = await this.db.query<DistanceTierRow>(
-      `SELECT id, zone_id, min_distance_km, max_distance_km, delivery_fee, is_active
+      `SELECT id, zone_id, min_distance_km, max_distance_km, delivery_fee, fee_per_km, is_active
        FROM delivery_zone_distance_tiers WHERE id = $1 LIMIT 1`, [id],
     );
     return r.rows[0] ?? null;
   }
 
   async createDistanceTier(input: {
-    zoneId: string; minDistanceKm: number; maxDistanceKm: number | null; deliveryFee: number;
+    zoneId: string; minDistanceKm: number; maxDistanceKm: number | null; feePerKm: number;
   }, actorId: string, actorRole: string | null): Promise<DistanceTierRow> {
     return this.db.transaction(async (client) => {
       // Serialize tier creation with zone activation. updateZone locks this same row
@@ -257,10 +258,10 @@ export class PricingRepository {
         throw error;
       }
       const inserted = await client.query<DistanceTierRow>(
-        `INSERT INTO delivery_zone_distance_tiers (zone_id, min_distance_km, max_distance_km, delivery_fee)
-         VALUES ($1, $2, $3, $4)
-         RETURNING id, zone_id, min_distance_km, max_distance_km, delivery_fee, is_active`,
-        [input.zoneId, input.minDistanceKm, input.maxDistanceKm, input.deliveryFee],
+        `INSERT INTO delivery_zone_distance_tiers (zone_id, min_distance_km, max_distance_km, delivery_fee, fee_per_km)
+         VALUES ($1, $2, $3, 0, $4)
+         RETURNING id, zone_id, min_distance_km, max_distance_km, delivery_fee, fee_per_km, is_active`,
+        [input.zoneId, input.minDistanceKm, input.maxDistanceKm, input.feePerKm],
       );
       const row = inserted.rows[0];
       await client.query(
@@ -273,12 +274,12 @@ export class PricingRepository {
   }
 
   async updateDistanceTier(id: string, fields: {
-    minDistanceKm?: number; maxDistanceKm?: number | null; deliveryFee?: number; isActive?: boolean;
+    minDistanceKm?: number; maxDistanceKm?: number | null; feePerKm?: number; isActive?: boolean;
   }, actorId: string, actorRole: string | null): Promise<DistanceTierRow | null> {
     const columns: Array<[string, unknown]> = [
       ['min_distance_km', fields.minDistanceKm],
       ['max_distance_km', fields.maxDistanceKm],
-      ['delivery_fee', fields.deliveryFee],
+      ['fee_per_km', fields.feePerKm],
       ['is_active', fields.isActive],
     ];
     const sets: string[] = [];
@@ -306,7 +307,7 @@ export class PricingRepository {
         throw error;
       }
       const before = await client.query<DistanceTierRow>(
-        `SELECT id, zone_id, min_distance_km, max_distance_km, delivery_fee, is_active
+        `SELECT id, zone_id, min_distance_km, max_distance_km, delivery_fee, fee_per_km, is_active
          FROM delivery_zone_distance_tiers WHERE id = $1 FOR UPDATE`, [id]);
       if (!before.rows[0]) return null;
       let updated = before.rows[0];
@@ -315,7 +316,7 @@ export class PricingRepository {
         const result = await client.query<DistanceTierRow>(
           `UPDATE delivery_zone_distance_tiers SET ${sets.join(', ')}, updated_at = now()
            WHERE id = $${values.length}
-           RETURNING id, zone_id, min_distance_km, max_distance_km, delivery_fee, is_active`, values,
+           RETURNING id, zone_id, min_distance_km, max_distance_km, delivery_fee, fee_per_km, is_active`, values,
         );
         updated = result.rows[0];
       }
@@ -592,7 +593,7 @@ export class PricingRepository {
       if (!before.rows[0]) return null;
       if (fields.isActive === true) {
         const tierResult = await client.query<DistanceTierRow>(
-          `SELECT id, zone_id, min_distance_km, max_distance_km, delivery_fee, is_active
+          `SELECT id, zone_id, min_distance_km, max_distance_km, delivery_fee, fee_per_km, is_active
            FROM delivery_zone_distance_tiers
            WHERE zone_id = $1 AND is_active = true
            ORDER BY min_distance_km ASC FOR UPDATE`, [id],
@@ -603,7 +604,7 @@ export class PricingRepository {
           const tier = active[index];
           const min = Number(tier.min_distance_km);
           const max = tier.max_distance_km === null ? null : Number(tier.max_distance_km);
-          const fee = Number(tier.delivery_fee);
+          const fee = Number(tier.fee_per_km);
           if (!Number.isFinite(min) || min < 0 || !Number.isFinite(fee) || fee <= 0
               || (max !== null && (!Number.isFinite(max) || max <= min))) {
             complete = false;
@@ -614,7 +615,7 @@ export class PricingRepository {
           }
         }
         if (!complete) {
-          const error = new Error('Active delivery zones require contiguous positive-fee distance tiers from zero to an open-ended final tier') as Error & {
+          const error = new Error('Active delivery zones require contiguous positive per-kilometer-rate distance tiers from zero to an open-ended final tier') as Error & {
             code: string; constraint: string;
           };
           error.code = '23514';
