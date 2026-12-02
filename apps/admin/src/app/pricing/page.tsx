@@ -213,7 +213,7 @@ export default function PricingPage() {
             {!selected?.is_active && !routingConfigured && <div className="text-xs text-amber-600 mt-1">يجب ضبط عنوان ORS الرسمي ومفتاح ROUTING_API_KEY في إعدادات Backend Staging.</div>}
             {selected?.is_active && <div className="text-xs text-amber-600 mt-1">المنطقة نشطة: يمكن تعديل الرسوم للطلبات الجديدة، لكن يجب إيقاف المنطقة قبل تغيير حدود الشرائح أو إيقاف شريحة.</div>}
           </div>
-          <button type="button" className="btn btn-primary" disabled={saving || legacy || (selected?.is_active ? false : !canActivate)} onClick={async () => {
+          <button type="button" className="btn btn-primary" disabled={saving || (selected?.is_active ? false : legacy || !canActivate)} onClick={async () => {
             setSaving(true); setError('');
             try {
               const response = await authFetch(`/api/v1/pricing/zones/${zoneId}`, { method: 'PATCH', body: JSON.stringify({ isActive: !selected?.is_active }) });
