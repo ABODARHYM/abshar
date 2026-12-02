@@ -19,7 +19,7 @@ describe('PricingService distance-tier pricing', () => {
 
   function makeService(tiers: any[] = [{
     id: 'tier-2-4', zone_id: 'zone-1', min_distance_km: 2,
-    max_distance_km: 4, delivery_fee: 700, is_active: true,
+    max_distance_km: 4, delivery_fee: 0, fee_per_km: 250, is_active: true,
   }], zoneOverride: any = zone) {
     const repo = {
       getZoneById: jest.fn().mockResolvedValue(zoneOverride),
@@ -34,9 +34,9 @@ describe('PricingService distance-tier pricing', () => {
       findAddressForUser: jest.fn().mockResolvedValue({ zone_id: 'zone-1', latitude: 15.41, longitude: 45.31 }),
       updateZoneCoverage: jest.fn().mockResolvedValue(true),
       updateZone: jest.fn().mockResolvedValue({ ...zone, is_active: true }),
-      getDistanceTierById: jest.fn().mockResolvedValue({ id: 'tier-2-4', zone_id: 'zone-1', min_distance_km: 2, max_distance_km: 4, delivery_fee: 700, is_active: true }),
-      createDistanceTier: jest.fn().mockResolvedValue({ id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0, max_distance_km: 2, delivery_fee: 300, is_active: true }),
-      updateDistanceTier: jest.fn().mockResolvedValue({ id: 'tier-2-4', zone_id: 'zone-1', min_distance_km: 2, max_distance_km: 4, delivery_fee: 700, is_active: true }),
+      getDistanceTierById: jest.fn().mockResolvedValue({ id: 'tier-2-4', zone_id: 'zone-1', min_distance_km: 2, max_distance_km: 4, delivery_fee: 0, fee_per_km: 250, is_active: true }),
+      createDistanceTier: jest.fn().mockResolvedValue({ id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0, max_distance_km: 2, delivery_fee: 0, fee_per_km: 250, is_active: true }),
+      updateDistanceTier: jest.fn().mockResolvedValue({ id: 'tier-2-4', zone_id: 'zone-1', min_distance_km: 2, max_distance_km: 4, delivery_fee: 0, fee_per_km: 250, is_active: true }),
     };
     return { service: new PricingService(repo as any), repo };
   }
@@ -71,8 +71,8 @@ describe('PricingService distance-tier pricing', () => {
   it('lists inactive and active distance tiers for administrator recovery', async () => {
     const { service, repo } = makeService();
     const tiers = [
-      { id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0, max_distance_km: 2, delivery_fee: 300, is_active: false },
-      { id: 'tier-2-4', zone_id: 'zone-1', min_distance_km: 2, max_distance_km: 4, delivery_fee: 700, is_active: true },
+      { id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0, max_distance_km: 2, delivery_fee: 0, fee_per_km: 250, is_active: false },
+      { id: 'tier-2-4', zone_id: 'zone-1', min_distance_km: 2, max_distance_km: 4, delivery_fee: 0, fee_per_km: 250, is_active: true },
     ];
     repo.listDistanceTiers.mockResolvedValue(tiers);
     await expect(service.listDistanceTiers('zone-1')).resolves.toEqual(tiers);
@@ -82,8 +82,8 @@ describe('PricingService distance-tier pricing', () => {
   it('uses the configured fee for the matching distance band', async () => {
     const { service } = makeService();
     const result = await service.calculate(context);
-    expect(result.deliveryFee).toBe(700);
-    expect(result.originalDeliveryFee).toBe(700);
+    expect(result.deliveryFee).toBe(800);
+    expect(result.originalDeliveryFee).toBe(800);
     expect(result.distanceKm).toBe(3.2);
     expect(result.distanceTierId).toBe('tier-2-4');
     expect(result.zoneId).toBe('zone-1');
@@ -94,7 +94,7 @@ describe('PricingService distance-tier pricing', () => {
     const { service } = makeService(undefined, { ...zone, free_delivery_threshold: 500 });
     const result = await service.calculate(context);
     expect(result.deliveryFee).toBe(0);
-    expect(result.originalDeliveryFee).toBe(700);
+    expect(result.originalDeliveryFee).toBe(800);
     expect(result.isFreeDelivery).toBe(true);
   });
 
@@ -117,8 +117,8 @@ describe('PricingService distance-tier pricing', () => {
     process.env.ROUTING_API_KEY = 'test-api-key';
     try {
       const { service, repo } = makeService([
-        { id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0, max_distance_km: 2, delivery_fee: 300, is_active: true },
-        { id: 'tier-2-plus', zone_id: 'zone-1', min_distance_km: 2, max_distance_km: null, delivery_fee: 500, is_active: true },
+        { id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0, max_distance_km: 2, delivery_fee: 0, fee_per_km: 250, is_active: true },
+        { id: 'tier-2-plus', zone_id: 'zone-1', min_distance_km: 2, max_distance_km: null, delivery_fee: 0, fee_per_km: 250, is_active: true },
       ]);
       await expect(service.updateZone('zone-1', { isActive: true }, 'admin-1', 'admin')).resolves.toBeDefined();
       expect(repo.updateZone).toHaveBeenCalledWith('zone-1', { isActive: true }, 'admin-1', 'admin');
@@ -132,8 +132,8 @@ describe('PricingService distance-tier pricing', () => {
 
   it('blocks activation when distance bands have a gap or no open-ended final band', async () => {
     const { service, repo } = makeService([
-      { id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0, max_distance_km: 2, delivery_fee: 300, is_active: true },
-      { id: 'tier-3-plus', zone_id: 'zone-1', min_distance_km: 3, max_distance_km: null, delivery_fee: 500, is_active: true },
+      { id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0, max_distance_km: 2, delivery_fee: 0, fee_per_km: 250, is_active: true },
+      { id: 'tier-3-plus', zone_id: 'zone-1', min_distance_km: 3, max_distance_km: null, delivery_fee: 0, fee_per_km: 250, is_active: true },
     ]);
     const previous = process.env.ROUTING_API_URL;
     const previousKey = process.env.ROUTING_API_KEY;
@@ -195,8 +195,8 @@ describe('PricingService distance-tier pricing', () => {
     delete process.env.ROUTING_API_URL;
     try {
       const { service, repo } = makeService([
-        { id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0, max_distance_km: 2, delivery_fee: 300, is_active: true },
-        { id: 'tier-2-plus', zone_id: 'zone-1', min_distance_km: 2, max_distance_km: null, delivery_fee: 500, is_active: true },
+        { id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0, max_distance_km: 2, delivery_fee: 0, fee_per_km: 250, is_active: true },
+        { id: 'tier-2-plus', zone_id: 'zone-1', min_distance_km: 2, max_distance_km: null, delivery_fee: 0, fee_per_km: 250, is_active: true },
       ]);
       await expect(service.updateZone('zone-1', { isActive: true }, 'admin-1', 'admin')).rejects.toBeInstanceOf(BadRequestException);
       expect(repo.updateZone).not.toHaveBeenCalled();
@@ -262,42 +262,42 @@ describe('PricingService distance-tier pricing', () => {
   it('rejects distances not covered by a configured tier', async () => {
     const { service } = makeService([{
       id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0,
-      max_distance_km: 2, delivery_fee: 300, is_active: true,
+      max_distance_km: 2, delivery_fee: 0, fee_per_km: 250, is_active: true,
     }]);
     await expect(service.calculate(context)).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('keeps an exact upper boundary in the lower approved band', async () => {
     const { service, repo } = makeService([
-      { id: 'tier-2-4', zone_id: 'zone-1', min_distance_km: 2, max_distance_km: 4, delivery_fee: 500, is_active: true },
-      { id: 'tier-4-6', zone_id: 'zone-1', min_distance_km: 4, max_distance_km: 6, delivery_fee: 900, is_active: true },
+      { id: 'tier-2-4', zone_id: 'zone-1', min_distance_km: 2, max_distance_km: 4, delivery_fee: 0, fee_per_km: 250, is_active: true },
+      { id: 'tier-4-6', zone_id: 'zone-1', min_distance_km: 4, max_distance_km: 6, delivery_fee: 0, fee_per_km: 250, is_active: true },
     ]);
     repo.calculateRouteDistanceKm.mockResolvedValue(4);
     const result = await service.calculate(context);
-    expect(result.deliveryFee).toBe(500);
+    expect(result.deliveryFee).toBe(1000);
     expect(result.distanceTierId).toBe('tier-2-4');
     expect(repo.listActiveDistanceTiers).toHaveBeenCalledWith('zone-1');
   });
 
   it('moves to the next approved band immediately above an upper boundary', async () => {
     const { service, repo } = makeService([
-      { id: 'tier-2-4', zone_id: 'zone-1', min_distance_km: 2, max_distance_km: 4, delivery_fee: 500, is_active: true },
-      { id: 'tier-4-6', zone_id: 'zone-1', min_distance_km: 4, max_distance_km: 6, delivery_fee: 900, is_active: true },
+      { id: 'tier-2-4', zone_id: 'zone-1', min_distance_km: 2, max_distance_km: 4, delivery_fee: 0, fee_per_km: 250, is_active: true },
+      { id: 'tier-4-6', zone_id: 'zone-1', min_distance_km: 4, max_distance_km: 6, delivery_fee: 0, fee_per_km: 250, is_active: true },
     ]);
     repo.calculateRouteDistanceKm.mockResolvedValue(4.01);
     const result = await service.calculate(context);
-    expect(result.deliveryFee).toBe(900);
+    expect(result.deliveryFee).toBe(1003);
     expect(result.distanceTierId).toBe('tier-4-6');
   });
 
   it('selects the next band using exact route distance before rounding the displayed value', async () => {
     const { service, repo } = makeService([
-      { id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0, max_distance_km: 2, delivery_fee: 300, is_active: true },
-      { id: 'tier-2-4', zone_id: 'zone-1', min_distance_km: 2, max_distance_km: 4, delivery_fee: 700, is_active: true },
+      { id: 'tier-0-2', zone_id: 'zone-1', min_distance_km: 0, max_distance_km: 2, delivery_fee: 0, fee_per_km: 250, is_active: true },
+      { id: 'tier-2-4', zone_id: 'zone-1', min_distance_km: 2, max_distance_km: 4, delivery_fee: 0, fee_per_km: 250, is_active: true },
     ]);
     repo.calculateRouteDistanceKm.mockResolvedValue(2.001);
     const result = await service.calculate(context);
-    expect(result.deliveryFee).toBe(700);
+    expect(result.deliveryFee).toBe(800);
     expect(result.distanceTierId).toBe('tier-2-4');
     expect(result.distanceKm).toBe(2.001);
   });
@@ -317,7 +317,7 @@ describe('PricingService distance-tier pricing', () => {
     const { service, repo } = makeService();
     repo.isZoneGeographyVerified.mockResolvedValue(false);
     await expect(service.createDistanceTier({
-      zoneId: 'zone-1', minDistanceKm: 0, maxDistanceKm: 2, deliveryFee: 250,
+      zoneId: 'zone-1', minDistanceKm: 0, maxDistanceKm: 2, feePerKm: 250,
     }, 'admin-1', 'admin')).rejects.toBeInstanceOf(BadRequestException);
     expect(repo.createDistanceTier).not.toHaveBeenCalled();
   });
@@ -325,33 +325,33 @@ describe('PricingService distance-tier pricing', () => {
   it('accepts administrator-defined distance bands that differ from the previous presets', async () => {
     const { service, repo } = makeService(undefined, { ...zone, is_active: false });
     await service.createDistanceTier({
-      zoneId: 'zone-1', minDistanceKm: 1.25, maxDistanceKm: 3.75, deliveryFee: 425,
+      zoneId: 'zone-1', minDistanceKm: 1.25, maxDistanceKm: 3.75, feePerKm: 250,
     }, 'admin-1', 'admin');
     expect(repo.createDistanceTier).toHaveBeenCalledWith({
-      zoneId: 'zone-1', minDistanceKm: 1.25, maxDistanceKm: 3.75, deliveryFee: 425,
+      zoneId: 'zone-1', minDistanceKm: 1.25, maxDistanceKm: 3.75, feePerKm: 250,
     }, 'admin-1', 'admin');
   });
 
   it('allows an administrator-defined open-ended distance tier', async () => {
     const { service, repo } = makeService(undefined, { ...zone, is_active: false });
     await service.createDistanceTier({
-      zoneId: 'zone-1', minDistanceKm: 17.5, maxDistanceKm: null, deliveryFee: 900,
+      zoneId: 'zone-1', minDistanceKm: 17.5, maxDistanceKm: null, feePerKm: 250,
     }, 'admin-1', 'admin');
     expect(repo.createDistanceTier).toHaveBeenCalledWith({
-      zoneId: 'zone-1', minDistanceKm: 17.5, maxDistanceKm: null, deliveryFee: 900,
+      zoneId: 'zone-1', minDistanceKm: 17.5, maxDistanceKm: null, feePerKm: 250,
     }, 'admin-1', 'admin');
   });
 
   it('rejects zero-fee tiers and fails closed if a zero-fee tier already exists', async () => {
     const { service, repo } = makeService([
-      { id: 'tier-2-4', zone_id: 'zone-1', min_distance_km: 2, max_distance_km: 4, delivery_fee: 0, is_active: true },
+      { id: 'tier-2-4', zone_id: 'zone-1', min_distance_km: 2, max_distance_km: 4, delivery_fee: 0, fee_per_km: 0, is_active: true },
     ]);
     await expect(service.calculate(context)).rejects.toBeInstanceOf(BadRequestException);
     await expect(service.createDistanceTier({
-      zoneId: 'zone-1', minDistanceKm: 2, maxDistanceKm: 4, deliveryFee: 0,
+      zoneId: 'zone-1', minDistanceKm: 2, maxDistanceKm: 4, feePerKm: 0,
     }, 'admin-1', 'admin')).rejects.toBeInstanceOf(BadRequestException);
     await expect(service.updateDistanceTier('tier-2-4', {
-      deliveryFee: 0,
+      feePerKm: 0,
     }, 'admin-1', 'admin')).rejects.toBeInstanceOf(BadRequestException);
     expect(repo.createDistanceTier).not.toHaveBeenCalled();
     expect(repo.updateDistanceTier).not.toHaveBeenCalled();
@@ -360,7 +360,7 @@ describe('PricingService distance-tier pricing', () => {
   it('prevents adding distance tiers while their delivery zone is active', async () => {
     const { service, repo } = makeService();
     await expect(service.createDistanceTier({
-      zoneId: 'zone-1', minDistanceKm: 4, maxDistanceKm: null, deliveryFee: 900,
+      zoneId: 'zone-1', minDistanceKm: 4, maxDistanceKm: null, feePerKm: 250,
     }, 'admin-1', 'admin')).rejects.toBeInstanceOf(BadRequestException);
     expect(repo.createDistanceTier).not.toHaveBeenCalled();
   });
@@ -379,7 +379,7 @@ describe('PricingService distance-tier pricing', () => {
   it('rejects invalid distance ranges before persistence', async () => {
     const { service, repo } = makeService();
     await expect(service.createDistanceTier({
-      zoneId: 'zone-1', minDistanceKm: 4, maxDistanceKm: 4, deliveryFee: 500,
+      zoneId: 'zone-1', minDistanceKm: 4, maxDistanceKm: 4, feePerKm: 250,
     }, 'admin-1', 'admin')).rejects.toBeInstanceOf(BadRequestException);
     await expect(service.updateDistanceTier('tier-2-4', {
       minDistanceKm: 5, maxDistanceKm: 4,
