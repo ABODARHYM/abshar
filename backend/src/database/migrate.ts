@@ -11,10 +11,22 @@
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { Client } from 'pg';
-import { AppliedMigration, MigrationFile, checksumOf, orderMigrationNames, planMigrations, stripOuterTransactionStatements } from './migration-utils';
+import { AppliedMigration, MigrationFile, checksumOf, orderMigrationNames, planMigrations, stripOuterTransactionStatements, chooseMigrationDirectory } from './migration-utils';
 
 const LOCK_ID = 727_274; // ثابت لهذا المشروع
-const MIGRATIONS_DIR = join(__dirname, 'migrations');
+const MIGRATIONS_DIR = chooseMigrationDirectory(
+  [
+    join(__dirname, 'migrations'),
+    join(process.cwd(), 'src', 'database', 'migrations'),
+  ],
+  (directory) => {
+    try {
+      return readdirSync(directory).some((name) => /^\d{3}_.+\.sql$/i.test(name));
+    } catch {
+      return false;
+    }
+  },
+);
 
 function loadFiles(): MigrationFile[] {
   const names = orderMigrationNames(readdirSync(MIGRATIONS_DIR));

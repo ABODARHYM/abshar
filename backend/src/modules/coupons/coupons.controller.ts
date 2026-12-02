@@ -90,9 +90,10 @@ export class CouponsController {
   @ApiOperation({ summary: 'Update coupon (admin)' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
     @Body() dto: UpdateCouponDto,
   ): Promise<CouponResponseDto> {
-    return this.service.update(id, dto);
+    return this.service.update(user.id, user.roles.join(','), id, dto);
   }
 
   @Delete(':id')
