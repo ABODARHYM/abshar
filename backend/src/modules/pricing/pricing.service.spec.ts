@@ -121,7 +121,7 @@ describe('PricingService distance-tier pricing', () => {
         max_distance_km: 2, delivery_fee: 300, is_active: true,
       }]);
       await expect(service.updateZone('zone-1', { isActive: true })).resolves.toBeDefined();
-      expect(repo.updateZone).toHaveBeenCalledWith('zone-1', { isActive: true });
+      expect(repo.updateZone).toHaveBeenCalledWith('zone-1', { isActive: true }, 'admin-1', 'admin');
     } finally {
       if (previous === undefined) delete process.env.ROUTING_API_URL;
       else process.env.ROUTING_API_URL = previous;
@@ -297,7 +297,7 @@ describe('PricingService distance-tier pricing', () => {
     }, 'admin-1', 'admin');
     expect(repo.createDistanceTier).toHaveBeenCalledWith({
       zoneId: 'zone-1', minDistanceKm: 17.5, maxDistanceKm: null, deliveryFee: 900,
-    });
+    }, 'admin-1', 'admin');
   });
 
   it('rejects zero-fee tiers and fails closed if a zero-fee tier already exists', async () => {
