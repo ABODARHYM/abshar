@@ -4,11 +4,12 @@ dist/
 build/
 *.log
 *.bak
-*.broken
+*.bak-*
 *.backup
+*.backup-*
+*.broken
 .backups/
 .env
-.env.local
 .env.*
 !.env.example
 !**/.env.example
