@@ -387,16 +387,19 @@ export class PricingService {
   }, actorId: string, actorRole: string | null): Promise<DistanceTierRow> {
     const current = await this.repo.getDistanceTierById(id);
     if (!current) throw new NotFoundException({ code: ErrorCode.NotFound, message: 'Distance tier not found' });
-    if (!(await this.repo.isZoneGeographyVerified(current.zone_id))) {
+    const onlyDeactivation = fields.isActive === false && Object.keys(fields).every((key) => key === 'isActive');
+    if (!onlyDeactivation && !(await this.repo.isZoneGeographyVerified(current.zone_id))) {
       throw new BadRequestException({ code: ErrorCode.ValidationFailed,
-        message: 'لا يمكن تعديل شريحة منطقة جغرافيتها غير موثقة.' });
+        message: 'لا يمكن تعديل أو تفعيل شريحة منطقة جغرافيتها غير موثقة؛ يمكن إيقاف الشريحة فقط.' });
     }
     const nextMin = fields.minDistanceKm ?? Number(current.min_distance_km);
     const nextMax = fields.maxDistanceKm !== undefined
       ? fields.maxDistanceKm : (current.max_distance_km === null ? null : Number(current.max_distance_km));
     if (!Number.isFinite(nextMin) || nextMin < 0
         || (nextMax !== null && (!Number.isFinite(nextMax) || nextMax <= nextMin))
-        || (fields.deliveryFee !== undefined && (!Number.isFinite(fields.deliveryFee) || fields.deliveryFee <= 0))) {
+        || (fields.deliveryFee !== undefined && (!Number.isFinite(fields.deliveryFee) || fields.deliveryFee <= 0))
+        || (!onlyDeactivation && (!Number.isFinite(fields.deliveryFee ?? Number(current.delivery_fee))
+          || (fields.deliveryFee ?? Number(current.delivery_fee)) <= 0))) {
       throw new BadRequestException({ code: ErrorCode.ValidationFailed,
         message: 'حدود المسافة غير صالحة. يجب أن تكون البداية صفراً أو أكثر، والنهاية أكبر من البداية، أو اترك النهاية مفتوحة.' });
     }
