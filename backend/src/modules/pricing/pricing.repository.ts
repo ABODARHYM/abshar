@@ -242,6 +242,20 @@ export class PricingRepository {
     zoneId: string; minDistanceKm: number; maxDistanceKm: number | null; deliveryFee: number;
   }, actorId: string, actorRole: string | null): Promise<DistanceTierRow> {
     return this.db.transaction(async (client) => {
+      // Serialize tier creation with zone activation. updateZone locks this same row
+      // and validates the complete tier chain before changing is_active to true.
+      const zone = await client.query<{ is_active: boolean }>(
+        'SELECT is_active FROM delivery_zones WHERE id = $1 FOR UPDATE', [input.zoneId],
+      );
+      if (!zone.rows[0]) throw new Error('Delivery zone not found');
+      if (zone.rows[0].is_active) {
+        const error = new Error('Distance tiers cannot be added while the delivery zone is active') as Error & {
+          code: string; constraint: string;
+        };
+        error.code = '23514';
+        error.constraint = 'delivery_zones_distance_tiers_zone_inactive';
+        throw error;
+      }
       const inserted = await client.query<DistanceTierRow>(
         `INSERT INTO delivery_zone_distance_tiers (zone_id, min_distance_km, max_distance_km, delivery_fee)
          VALUES ($1, $2, $3, $4)
@@ -558,6 +572,38 @@ export class PricingRepository {
     return this.db.transaction(async (client) => {
       const before = await client.query('SELECT * FROM delivery_zones WHERE id = $1 FOR UPDATE', [id]);
       if (!before.rows[0]) return null;
+      if (fields.isActive === true) {
+        const tierResult = await client.query<DistanceTierRow>(
+          `SELECT id, zone_id, min_distance_km, max_distance_km, delivery_fee, is_active
+           FROM delivery_zone_distance_tiers
+           WHERE zone_id = $1 AND is_active = true
+           ORDER BY min_distance_km ASC FOR UPDATE`, [id],
+        );
+        const active = tierResult.rows;
+        let complete = active.length > 0 && Number(active[0].min_distance_km) === 0;
+        for (let index = 0; complete && index < active.length; index++) {
+          const tier = active[index];
+          const min = Number(tier.min_distance_km);
+          const max = tier.max_distance_km === null ? null : Number(tier.max_distance_km);
+          const fee = Number(tier.delivery_fee);
+          if (!Number.isFinite(min) || min < 0 || !Number.isFinite(fee) || fee <= 0
+              || (max !== null && (!Number.isFinite(max) || max <= min))) {
+            complete = false;
+          } else if (max === null) {
+            complete = index === active.length - 1;
+          } else if (index === active.length - 1 || Number(active[index + 1].min_distance_km) !== max) {
+            complete = false;
+          }
+        }
+        if (!complete) {
+          const error = new Error('Active delivery zones require contiguous positive-fee distance tiers from zero to an open-ended final tier') as Error & {
+            code: string; constraint: string;
+          };
+          error.code = '23514';
+          error.constraint = 'delivery_zones_distance_tiers_complete';
+          throw error;
+        }
+      }
       params.push(id);
       const result = await client.query<ZoneRow>(
         `UPDATE delivery_zones SET ${sets.join(', ')}, updated_at = now()
