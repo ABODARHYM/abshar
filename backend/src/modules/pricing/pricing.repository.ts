@@ -402,10 +402,10 @@ export class PricingRepository {
   async listActiveZones(): Promise<ZoneRow[]> {
     const r = await this.db.query<ZoneRow>(
       `
-      SELECT id, city, name_ar, name_en, city_id, district_id,
-             base_delivery_fee, fee_per_km, min_order_amount,
-             free_delivery_threshold, surge_multiplier, fuel_surcharge,
-             is_active
+      SELECT z.id, z.city, z.name_ar, z.name_en, z.city_id, z.district_id,
+             z.base_delivery_fee, z.fee_per_km, z.min_order_amount,
+             z.free_delivery_threshold, z.surge_multiplier, z.fuel_surcharge,
+             z.is_active
       FROM delivery_zones z
       JOIN cities c ON c.id = z.city_id AND c.is_active = true
       JOIN governorates g ON g.id = c.governorate_id AND g.is_active = true
@@ -419,7 +419,7 @@ export class PricingRepository {
         AND z.coverage_geojson IS NOT NULL
         AND z.coverage_verified_at IS NOT NULL AND z.coverage_verified_by IS NOT NULL
         AND length(trim(coalesce(z.coverage_verification_note, ''))) >= 8
-      ORDER BY city ASC, name_ar ASC
+      ORDER BY z.city ASC, z.name_ar ASC
       `,
     );
     return r.rows;
