@@ -144,8 +144,8 @@ describe('real migration files', () => {
     expect(sql).toContain('delivery_zones_legacy_city_name_en_unique');
     expect(sql).toContain('COALESCE(district_id');
     expect(sql).toContain('HAVING COUNT(*) > 1');
-    expect(sql).not.toMatch(/DELETE\\s+FROM\\s+delivery_zones/i);
-    expect(sql).not.toMatch(/UPDATE\\s+delivery_zones\\s+SET/i);
+    expect(sql).not.toMatch(/DELETE\s+FROM\s+delivery_zones/i);
+    expect(sql).not.toMatch(/UPDATE\s+delivery_zones\s+SET/i);
   });
 
   it('contains every table required by the spec', () => {
