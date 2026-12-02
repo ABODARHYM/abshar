@@ -323,7 +323,7 @@ describe('PricingService distance-tier pricing', () => {
   });
 
   it('accepts administrator-defined distance bands that differ from the previous presets', async () => {
-    const { service, repo } = makeService();
+    const { service, repo } = makeService(undefined, { ...zone, is_active: false });
     await service.createDistanceTier({
       zoneId: 'zone-1', minDistanceKm: 1.25, maxDistanceKm: 3.75, deliveryFee: 425,
     }, 'admin-1', 'admin');
@@ -333,7 +333,7 @@ describe('PricingService distance-tier pricing', () => {
   });
 
   it('allows an administrator-defined open-ended distance tier', async () => {
-    const { service, repo } = makeService();
+    const { service, repo } = makeService(undefined, { ...zone, is_active: false });
     await service.createDistanceTier({
       zoneId: 'zone-1', minDistanceKm: 17.5, maxDistanceKm: null, deliveryFee: 900,
     }, 'admin-1', 'admin');
