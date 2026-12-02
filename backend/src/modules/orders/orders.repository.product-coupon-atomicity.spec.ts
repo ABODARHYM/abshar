@@ -8,8 +8,8 @@ const payload = {
   originalDeliveryFee: 100,
   deliveryPricingSnapshot: {
     distanceKm: 2, zoneId: 'zone-1', zoneName: 'Zone 1', distanceTierId: 'tier-1',
-    distanceTierMinKm: 0, distanceTierMaxKm: 3, distanceTierFee: 100,
-    distanceSource: 'routing_api', pricingVersion: 1, currency: 'YER',
+    distanceTierMinKm: 0, distanceTierMaxKm: 3, distanceTierFee: 200, feePerKm: 250,
+    distanceSource: 'routing_api', roundingMode: 'nearest_whole_yer', pricingVersion: 2, currency: 'YER',
     originalDeliveryFee: 100, customerDeliveryFee: 100,
   },
   discountTotal: 50,
