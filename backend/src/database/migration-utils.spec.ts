@@ -134,8 +134,8 @@ describe('real migration files', () => {
     expect(sql).toContain('delivery_zones_verified_geography_required');
     expect(sql).toContain('delivery_zones_verified_locality_required');
     expect(sql).toContain('BEFORE INSERT OR UPDATE OF city_id, district_id, is_active');
-    expect(sql).not.toMatch(/UPDATE\\s+delivery_zones\\s+SET/i);
-    expect(sql).not.toMatch(/DELETE\\s+FROM\\s+delivery_zones/i);
+    expect(sql).not.toMatch(/UPDATE\s+delivery_zones\s+SET/i);
+    expect(sql).not.toMatch(/DELETE\s+FROM\s+delivery_zones/i);
   });
 
   it('contains every table required by the spec', () => {
