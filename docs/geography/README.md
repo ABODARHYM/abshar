@@ -4,7 +4,7 @@ This folder contains a **non-production draft registry** of place names supplied
 
 ## Contents
 
-- `marib-place-registry.draft.json`: 10 streets, 12 neighborhood/locality candidates, and 5 landmarks (the twelfth candidate, Jaw Al Naseem, was discovered in the 2022 institutional report).
+- `marib-place-registry.draft.json`: 10 streets, 13 neighborhood/locality candidates, and 5 landmarks. The candidate set includes Jaw Al Naseem (2022 report) and Al-Shabwani wa al-Maghawir (2025 field-observation study); the latter is a combined label pending disambiguation.
 - Names, descriptions, and source notes are preserved from the user-provided inventory dated 2026-12-02.
 - The registry now records independent corroboration for several area/sector names and parts of the main road network, while preserving unresolved classification and geometry questions.
 
@@ -36,6 +36,14 @@ The following user-provided names remain unresolved against a reliable exact-nam
 - A business contact page gives a Marib address on 26th September Street; this is supporting evidence of the name's use, not an official road registry.
 - The exact centerlines and full continuity of these roads are still unverified. The names Aden Street, Governorate Street, Al-Arsh Street and Sahn Al-Watan Road still need stronger independent confirmation.
 
+## New field-observation and OSM findings
+
+A peer-reviewed Marib urban study (DOI: 10.1016/j.jum.2026.100566; accepted 24 July 2026) reports structured field observations conducted in seven neighborhoods between October and November 2025. It names Al-Rawda, Al-Sharika, Al-Shabwani wa al-Maghawir, Al-Jufaynah, Al-Matar, Al-Majma, and Al-Mil. This materially strengthens name-level corroboration for several user-provided candidates, but it does not publish neighborhood polygons. The combined label Al-Shabwani wa al-Maghawir must be disambiguated before it is split or used operationally.
+
+The Paintmaps Marib City sample page exposes a discovery bounding box (15.351578, 45.226292, 15.479063, 45.381451), a list of OSM-derived place-name/point leads, and a suggested Overpass boundary query. The box is only a search envelope and must not be treated as the official city boundary. Selected point leads for Al-Khusayf, Al-Jufaynah, and Al-Faww are stored in the JSON under `osmCandidatePoint`, separate from verified `coordinates`; they must not be used for routing, distance calculation, or delivery activation.
+
+A reproducible Overpass query is included as `marib-city-candidate-extract.overpassql`. It requests named highway ways, place features, and administrative-boundary relations in the discovery envelope. **It has not yet been executed or independently validated.** A WFP/GeoNode Yemen-wide streets-and-pathways dataset also exists and is OSM-derived, but its WFS download endpoints returned a gateway error during this check; it is a fallback source, not yet acquired.
+
 ## Important constraints
 
 - No coordinates, street lines, neighborhood polygons, or delivery coverage geometries are asserted.
@@ -51,6 +59,7 @@ The following user-provided names remain unresolved against a reliable exact-nam
 1. Match the governorate and administrative district using OCHA COD-AB.
 2. Obtain/verify current locality names and boundaries with GALSUP or a current municipal source and local field confirmation.
 3. Match street names to OSM geometry and verify spelling/alignment locally.
-4. Verify landmark coordinates and current names from authoritative or institutional sources.
-5. Build a reviewed import file, validate uniqueness and hierarchy, then test on Staging only.
-6. Enable delivery zones and pricing only after separate operational approval and complete coverage/pricing validation.
+4. Execute the Overpass query, preserve raw OSM IDs/tags/licence metadata, clip only for analysis (not to infer official limits), and manually match candidate street names and centerlines.
+5. Verify landmark coordinates and current names from authoritative or institutional sources.
+6. Build a reviewed import file, validate uniqueness and hierarchy, then test on Staging only.
+7. Enable delivery zones and pricing only after separate operational approval and complete coverage/pricing validation.
