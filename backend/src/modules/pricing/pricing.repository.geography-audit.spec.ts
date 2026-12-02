@@ -41,7 +41,7 @@ describe('PricingRepository delivery geography and pricing audit boundaries', ()
   it('records a distance-tier creation audit in the same transaction', async () => {
     const row = {
       id: 'tier-1', zone_id: 'zone-1', min_distance_km: 0,
-      max_distance_km: 2, delivery_fee: 250, is_active: true,
+      max_distance_km: 2, delivery_fee: 0, fee_per_km: 250, is_active: true,
     };
     const clientQuery = jest.fn()
       .mockResolvedValueOnce({ rows: [{ is_active: false }] })
@@ -51,7 +51,7 @@ describe('PricingRepository delivery geography and pricing audit boundaries', ()
     const repository = new PricingRepository({ transaction } as any);
 
     await expect(repository.createDistanceTier({
-      zoneId: 'zone-1', minDistanceKm: 0, maxDistanceKm: 2, deliveryFee: 250,
+      zoneId: 'zone-1', minDistanceKm: 0, maxDistanceKm: 2, feePerKm: 250,
     }, 'admin-1', 'finance')).resolves.toEqual(row);
 
     expect(clientQuery.mock.calls[0][0]).toContain('FROM delivery_zones WHERE id = $1 FOR UPDATE');
@@ -64,9 +64,9 @@ describe('PricingRepository delivery geography and pricing audit boundaries', ()
   it('records old and new tier snapshots when an administrator edits a band', async () => {
     const before = {
       id: 'tier-1', zone_id: 'zone-1', min_distance_km: 0,
-      max_distance_km: 2, delivery_fee: 250, is_active: true,
+      max_distance_km: 2, delivery_fee: 0, fee_per_km: 250, is_active: true,
     };
-    const after = { ...before, delivery_fee: 300 };
+    const after = { ...before, fee_per_km: 300 };
     const clientQuery = jest.fn()
       .mockResolvedValueOnce({ rows: [{ zone_id: 'zone-1' }] })
       .mockResolvedValueOnce({ rows: [{ is_active: false }] })
@@ -76,7 +76,7 @@ describe('PricingRepository delivery geography and pricing audit boundaries', ()
     const transaction = jest.fn((work: (client: { query: jest.Mock }) => unknown) => work({ query: clientQuery }));
     const repository = new PricingRepository({ transaction } as any);
 
-    await expect(repository.updateDistanceTier('tier-1', { deliveryFee: 300 }, 'admin-1', 'admin'))
+    await expect(repository.updateDistanceTier('tier-1', { feePerKm: 300 }, 'admin-1', 'admin'))
       .resolves.toEqual(after);
 
     expect(clientQuery.mock.calls[0][0]).toContain('SELECT zone_id FROM delivery_zone_distance_tiers');
