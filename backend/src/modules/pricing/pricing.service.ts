@@ -444,6 +444,23 @@ export class PricingService {
     return this.toZoneResponse(z);
   }
 
+  private hasCompleteDistanceTierCoverage(tiers: DistanceTierRow[]): boolean {
+    const active = tiers.filter((tier) => tier.is_active)
+      .slice().sort((a, b) => Number(a.min_distance_km) - Number(b.min_distance_km));
+    if (!active.length || Number(active[0].min_distance_km) !== 0) return false;
+    for (let index = 0; index < active.length; index++) {
+      const tier = active[index];
+      const min = Number(tier.min_distance_km);
+      const max = tier.max_distance_km === null ? null : Number(tier.max_distance_km);
+      const fee = Number(tier.delivery_fee);
+      if (!Number.isFinite(min) || min < 0 || !Number.isFinite(fee) || fee <= 0
+          || (max !== null && (!Number.isFinite(max) || max <= min))) return false;
+      if (max === null) return index === active.length - 1;
+      if (index === active.length - 1 || Number(active[index + 1].min_distance_km) !== max) return false;
+    }
+    return false;
+  }
+
   async updateZone(
     id: string,
     dto: {
@@ -463,9 +480,9 @@ export class PricingService {
           message: 'لا يمكن تفعيل المنطقة قبل توثيق تسلسلها الجغرافي واعتماد حدود التغطية.' });
       }
       const activeTiers = await this.repo.listActiveDistanceTiers(id);
-      if (activeTiers.length === 0) {
+      if (!this.hasCompleteDistanceTierCoverage(activeTiers)) {
         throw new BadRequestException({ code: ErrorCode.ValidationFailed,
-          message: 'لا يمكن تفعيل المنطقة قبل إعداد شريحة رسوم نشطة واحدة على الأقل.' });
+          message: 'لا يمكن تفعيل المنطقة قبل تغطية المسافات من صفر كم إلى نهاية مفتوحة بشرائح متصلة، برسوم موجبة لكل شريحة.' });
       }
       const routingStatus = this.getRoutingProviderStatus();
       if (!routingStatus.configured) {
