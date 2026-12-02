@@ -112,20 +112,22 @@ export class AddressesRepository {
     return result.rows[0] ?? null;
   }
 
-  async findActiveZoneGeography(zoneId: string): Promise<{
-    city_id: string | null;
-    district_id: string | null;
-  } | null> {
+  async findActiveZoneGeography(zoneId: string): Promise<{ city_id: string | null; district_id: string | null } | null> {
     const result = await this.db.query<{ city_id: string | null; district_id: string | null }>(
-      `SELECT z.city_id,
-              CASE WHEN COALESCE(to_jsonb(d)->>'source_status', 'legacy_unverified') IN ('verified', 'community_verified')
-                   THEN z.district_id ELSE NULL END AS district_id
+      `SELECT z.city_id, z.district_id
        FROM delivery_zones z
-       LEFT JOIN districts d ON d.id = z.district_id
+       JOIN cities c ON c.id = z.city_id AND c.is_active = true
+       JOIN governorates g ON g.id = c.governorate_id AND g.is_active = true
+       LEFT JOIN districts d ON d.id = z.district_id AND d.city_id = c.id
        WHERE z.id = $1 AND z.is_active = true AND z.coverage_status = 'verified'
          AND z.coverage_geojson IS NOT NULL AND z.coverage_verified_at IS NOT NULL
          AND z.coverage_verified_by IS NOT NULL
          AND length(trim(coalesce(z.coverage_verification_note, ''))) >= 8
+         AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
+         AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
+         AND (z.district_id IS NULL OR (d.id IS NOT NULL AND d.is_active = true
+           AND COALESCE(to_jsonb(d)->>'source_status','legacy_unverified') IN ('verified','community_verified')
+           AND NULLIF(BTRIM(d.source_name),'') IS NOT NULL AND NULLIF(BTRIM(d.source_url),'') IS NOT NULL AND d.source_updated_at IS NOT NULL))
        LIMIT 1`, [zoneId],
     );
     return result.rows[0] ?? null;
@@ -137,17 +139,21 @@ export class AddressesRepository {
     const result = await this.db.query<{
       id: string; city_id: string | null; district_id: string | null; coverage_geojson: unknown;
     }>(
-      `SELECT z.id, z.city_id,
-              CASE WHEN COALESCE(to_jsonb(d)->>'source_status', 'legacy_unverified') IN ('verified', 'community_verified')
-                   THEN z.district_id ELSE NULL END AS district_id,
-              z.coverage_geojson
+      `SELECT z.id, z.city_id, z.district_id, z.coverage_geojson
        FROM delivery_zones z
-       LEFT JOIN districts d ON d.id = z.district_id
+       JOIN cities c ON c.id = z.city_id AND c.is_active = true
+       JOIN governorates g ON g.id = c.governorate_id AND g.is_active = true
+       LEFT JOIN districts d ON d.id = z.district_id AND d.city_id = c.id
        WHERE z.is_active = true AND z.coverage_status = 'verified'
          AND z.coverage_geojson IS NOT NULL AND z.coverage_verified_at IS NOT NULL
          AND z.coverage_verified_by IS NOT NULL
          AND length(trim(coalesce(z.coverage_verification_note, ''))) >= 8
-         AND ($1::uuid IS NULL OR z.city_id IS NULL OR z.city_id = $1::uuid)
+         AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
+         AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
+         AND (z.district_id IS NULL OR (d.id IS NOT NULL AND d.is_active = true
+           AND COALESCE(to_jsonb(d)->>'source_status','legacy_unverified') IN ('verified','community_verified')
+           AND NULLIF(BTRIM(d.source_name),'') IS NOT NULL AND NULLIF(BTRIM(d.source_url),'') IS NOT NULL AND d.source_updated_at IS NOT NULL))
+         AND ($1::uuid IS NULL OR z.city_id = $1::uuid)
        ORDER BY z.city ASC, z.name_ar ASC`,
       [cityId ?? null],
     );
@@ -156,78 +162,92 @@ export class AddressesRepository {
     return matches[0] ?? null;
   }
 
-  async validateAddressGeography(input: {
-    cityId?: string | null;
-    districtId?: string | null;
-    areaId?: string | null;
-    zoneId: string;
-  }): Promise<boolean> {
+  async validateAddressGeography(input: { cityId?: string | null; districtId?: string | null; areaId?: string | null; zoneId: string }): Promise<boolean> {
     const result = await this.db.query<{ valid: boolean }>(
-      `SELECT
-        (
-          EXISTS (
-            SELECT 1 FROM delivery_zones z
-            WHERE z.id = $4 AND z.is_active = true AND z.coverage_status = 'verified'
-              AND z.coverage_geojson IS NOT NULL AND z.coverage_verified_at IS NOT NULL
-              AND z.coverage_verified_by IS NOT NULL
-              AND length(trim(coalesce(z.coverage_verification_note, ''))) >= 8
-              AND (z.city_id IS NULL OR $1::uuid IS NULL OR z.city_id = $1::uuid)
-              AND (z.district_id IS NULL OR $2::uuid IS NULL OR z.district_id = $2::uuid)
-          )
-          AND ($1::uuid IS NULL OR EXISTS (
-            SELECT 1 FROM cities c WHERE c.id = $1 AND c.is_active = true
-          ))
-          AND ($2::uuid IS NULL OR EXISTS (
-            SELECT 1 FROM districts d
-            WHERE d.id = $2 AND d.is_active = true
-              AND ($1::uuid IS NULL OR d.city_id = $1::uuid)
-              AND COALESCE(to_jsonb(d)->>'source_status', 'legacy_unverified') IN ('verified', 'community_verified')
-          ))
-          AND ($3::uuid IS NULL OR (
-            $2::uuid IS NOT NULL AND EXISTS (
-              SELECT 1 FROM areas ar
-              JOIN districts d ON d.id = ar.district_id
-              WHERE ar.id = $3 AND ar.is_active = true
-                AND ar.district_id = $2::uuid
-                AND COALESCE(to_jsonb(ar)->>'source_status', 'legacy_unverified') IN ('verified', 'community_verified')
-                AND COALESCE(to_jsonb(d)->>'source_status', 'legacy_unverified') IN ('verified', 'community_verified')
-            )
-          ))
-        ) AS valid`,
+      `SELECT EXISTS (
+        SELECT 1 FROM delivery_zones z
+        JOIN cities c ON c.id = z.city_id AND c.is_active = true
+        JOIN governorates g ON g.id = c.governorate_id AND g.is_active = true
+        LEFT JOIN districts zd ON zd.id = z.district_id AND zd.city_id = c.id
+        WHERE z.id = $4 AND z.is_active = true AND z.coverage_status = 'verified'
+          AND z.coverage_geojson IS NOT NULL AND z.coverage_verified_at IS NOT NULL
+          AND z.coverage_verified_by IS NOT NULL
+          AND length(trim(coalesce(z.coverage_verification_note, ''))) >= 8
+          AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
+          AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
+          AND (z.district_id IS NULL OR (zd.id IS NOT NULL AND zd.is_active = true
+            AND COALESCE(to_jsonb(zd)->>'source_status','legacy_unverified') IN ('verified','community_verified')
+            AND NULLIF(BTRIM(zd.source_name),'') IS NOT NULL AND NULLIF(BTRIM(zd.source_url),'') IS NOT NULL AND zd.source_updated_at IS NOT NULL))
+          AND ($1::uuid IS NULL OR z.city_id = $1::uuid)
+          AND (z.district_id IS NULL OR z.district_id = $2::uuid)
+      )
+      AND ($1::uuid IS NULL OR EXISTS (
+        SELECT 1 FROM cities c JOIN governorates g ON g.id = c.governorate_id
+        WHERE c.id = $1 AND c.is_active = true AND g.is_active = true
+          AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
+          AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
+      ))
+      AND ($2::uuid IS NULL OR EXISTS (
+        SELECT 1 FROM districts d JOIN cities c ON c.id = d.city_id JOIN governorates g ON g.id = c.governorate_id
+        WHERE d.id = $2 AND d.is_active = true AND c.is_active = true AND g.is_active = true
+          AND ($1::uuid IS NULL OR d.city_id = $1::uuid)
+          AND COALESCE(to_jsonb(d)->>'source_status','legacy_unverified') IN ('verified','community_verified')
+          AND NULLIF(BTRIM(d.source_name),'') IS NOT NULL AND NULLIF(BTRIM(d.source_url),'') IS NOT NULL AND d.source_updated_at IS NOT NULL
+          AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
+          AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
+      ))
+      AND ($3::uuid IS NULL OR EXISTS (
+        SELECT 1 FROM areas ar JOIN districts d ON d.id = ar.district_id
+        JOIN cities c ON c.id = d.city_id JOIN governorates g ON g.id = c.governorate_id
+        WHERE ar.id = $3 AND ar.is_active = true AND d.is_active = true AND c.is_active = true AND g.is_active = true
+          AND $2::uuid IS NOT NULL AND ar.district_id = $2::uuid
+          AND COALESCE(to_jsonb(ar)->>'source_status','legacy_unverified') IN ('verified','community_verified')
+          AND COALESCE(to_jsonb(d)->>'source_status','legacy_unverified') IN ('verified','community_verified')
+          AND NULLIF(BTRIM(ar.source_name),'') IS NOT NULL AND NULLIF(BTRIM(ar.source_url),'') IS NOT NULL AND ar.source_updated_at IS NOT NULL
+          AND NULLIF(BTRIM(d.source_name),'') IS NOT NULL AND NULLIF(BTRIM(d.source_url),'') IS NOT NULL AND d.source_updated_at IS NOT NULL
+          AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
+          AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
+      )) AS valid`,
       [input.cityId ?? null, input.districtId ?? null, input.areaId ?? null, input.zoneId],
     );
     return result.rows[0]?.valid === true;
   }
 
-  async validateAddressGeographyWithoutZone(input: {
-    cityId?: string | null;
-    districtId?: string | null;
-    areaId?: string | null;
-  }): Promise<boolean> {
+  async validateAddressGeographyWithoutZone(input: { cityId?: string | null; districtId?: string | null; areaId?: string | null }): Promise<boolean> {
     const result = await this.db.query<{ valid: boolean }>(
       `SELECT
-        ($1::uuid IS NULL OR EXISTS (SELECT 1 FROM cities c WHERE c.id = $1 AND c.is_active = true))
+        ($1::uuid IS NULL OR EXISTS (
+          SELECT 1 FROM cities c JOIN governorates g ON g.id = c.governorate_id
+          WHERE c.id = $1 AND c.is_active = true AND g.is_active = true
+            AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
+            AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
+        ))
         AND ($2::uuid IS NULL OR EXISTS (
-          SELECT 1 FROM districts d WHERE d.id = $2 AND d.is_active = true
+          SELECT 1 FROM districts d JOIN cities c ON c.id = d.city_id JOIN governorates g ON g.id = c.governorate_id
+          WHERE d.id = $2 AND d.is_active = true AND c.is_active = true AND g.is_active = true
             AND ($1::uuid IS NULL OR d.city_id = $1::uuid)
-            AND COALESCE(to_jsonb(d)->>'source_status', 'legacy_unverified') IN ('verified', 'community_verified')
+            AND COALESCE(to_jsonb(d)->>'source_status','legacy_unverified') IN ('verified','community_verified')
+            AND NULLIF(BTRIM(d.source_name),'') IS NOT NULL AND NULLIF(BTRIM(d.source_url),'') IS NOT NULL AND d.source_updated_at IS NOT NULL
+            AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
+            AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
         ))
         AND ($3::uuid IS NULL OR EXISTS (
           SELECT 1 FROM areas ar JOIN districts d ON d.id = ar.district_id
-          WHERE ar.id = $3 AND ar.is_active = true AND $2::uuid IS NOT NULL
-            AND ar.district_id = $2::uuid
-            AND COALESCE(to_jsonb(ar)->>'source_status', 'legacy_unverified') IN ('verified', 'community_verified')
-            AND COALESCE(to_jsonb(d)->>'source_status', 'legacy_unverified') IN ('verified', 'community_verified')
+          JOIN cities c ON c.id = d.city_id JOIN governorates g ON g.id = c.governorate_id
+          WHERE ar.id = $3 AND ar.is_active = true AND d.is_active = true AND c.is_active = true AND g.is_active = true
+            AND $2::uuid IS NOT NULL AND ar.district_id = $2::uuid
+            AND COALESCE(to_jsonb(ar)->>'source_status','legacy_unverified') IN ('verified','community_verified')
+            AND COALESCE(to_jsonb(d)->>'source_status','legacy_unverified') IN ('verified','community_verified')
+            AND NULLIF(BTRIM(ar.source_name),'') IS NOT NULL AND NULLIF(BTRIM(ar.source_url),'') IS NOT NULL AND ar.source_updated_at IS NOT NULL
+            AND NULLIF(BTRIM(d.source_name),'') IS NOT NULL AND NULLIF(BTRIM(d.source_url),'') IS NOT NULL AND d.source_updated_at IS NOT NULL
+            AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
+            AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
         )) AS valid`,
       [input.cityId ?? null, input.districtId ?? null, input.areaId ?? null],
     );
     return result.rows[0]?.valid === true;
   }
 
-  /**
-   * إنشاء عنوان. إذا isDefault=true => نلغي is_default عن بقية عناوين المستخدم
-   * داخل transaction واحدة.
-   */
   async create(userId: string, input: AddressInput): Promise<AddressRow> {
     return this.db.transaction(async (client: PoolClient) => {
       if (input.isDefault) {
