@@ -25,6 +25,7 @@ export interface AreaRow {
 export interface AdminCityRow extends CityRow {
   governorate_id: string | null;
   geography_status: 'verified' | 'legacy_unverified';
+  source_name: string | null; source_url: string | null; source_updated_at: string | null;
 }
 
 @Injectable()
@@ -84,7 +85,6 @@ export class GeographyRepository {
                 THEN 'verified' ELSE 'legacy_unverified' END AS geography_status
        FROM cities c
        LEFT JOIN governorates g ON g.id = c.governorate_id
-       WHERE c.is_active = true
        ORDER BY c.sort_order ASC, c.name_ar ASC`,
     );
     return r.rows;
@@ -102,6 +102,9 @@ export class GeographyRepository {
        FROM cities c
        JOIN governorates g ON g.id = c.governorate_id
        WHERE c.is_active = true AND g.is_active = true
+         AND NULLIF(BTRIM(c.source_name), '') IS NOT NULL
+         AND NULLIF(BTRIM(c.source_url), '') IS NOT NULL
+         AND c.source_updated_at IS NOT NULL
          AND NULLIF(BTRIM(g.source_name), '') IS NOT NULL
          AND NULLIF(BTRIM(g.source_url), '') IS NOT NULL
          AND g.source_updated_at IS NOT NULL
@@ -117,6 +120,9 @@ export class GeographyRepository {
        FROM cities c
        JOIN governorates g ON g.id = c.governorate_id
        WHERE c.governorate_id = $1 AND c.is_active = true AND g.is_active = true
+         AND NULLIF(BTRIM(c.source_name), '') IS NOT NULL
+         AND NULLIF(BTRIM(c.source_url), '') IS NOT NULL
+         AND c.source_updated_at IS NOT NULL
          AND NULLIF(BTRIM(g.source_name), '') IS NOT NULL
          AND NULLIF(BTRIM(g.source_url), '') IS NOT NULL
          AND g.source_updated_at IS NOT NULL
@@ -133,6 +139,9 @@ export class GeographyRepository {
        FROM cities c
        JOIN governorates g ON g.id = c.governorate_id
        WHERE c.id = $1 AND c.is_active = true AND g.is_active = true
+         AND NULLIF(BTRIM(c.source_name), '') IS NOT NULL
+         AND NULLIF(BTRIM(c.source_url), '') IS NOT NULL
+         AND c.source_updated_at IS NOT NULL
          AND NULLIF(BTRIM(g.source_name), '') IS NOT NULL
          AND NULLIF(BTRIM(g.source_url), '') IS NOT NULL
          AND g.source_updated_at IS NOT NULL
@@ -150,6 +159,9 @@ export class GeographyRepository {
        JOIN governorates g ON g.id = c.governorate_id AND g.is_active = true
        WHERE d.city_id = $1 AND d.is_active = true
          AND COALESCE(to_jsonb(d)->>'source_status', 'legacy_unverified') IN ('verified', 'community_verified')
+         AND NULLIF(BTRIM(d.source_name), '') IS NOT NULL
+         AND NULLIF(BTRIM(d.source_url), '') IS NOT NULL
+         AND d.source_updated_at IS NOT NULL
          AND NULLIF(BTRIM(g.source_name), '') IS NOT NULL
          AND NULLIF(BTRIM(g.source_url), '') IS NOT NULL
          AND g.source_updated_at IS NOT NULL
@@ -185,6 +197,9 @@ export class GeographyRepository {
        JOIN governorates g ON g.id = c.governorate_id AND g.is_active = true
        WHERE ar.district_id = $1 AND ar.is_active = true
          AND COALESCE(to_jsonb(ar)->>'source_status', 'legacy_unverified') IN ('verified', 'community_verified')
+         AND NULLIF(BTRIM(ar.source_name), '') IS NOT NULL
+         AND NULLIF(BTRIM(ar.source_url), '') IS NOT NULL
+         AND ar.source_updated_at IS NOT NULL
          AND COALESCE(to_jsonb(d)->>'source_status', 'legacy_unverified') IN ('verified', 'community_verified')
          AND NULLIF(BTRIM(g.source_name), '') IS NOT NULL
          AND NULLIF(BTRIM(g.source_url), '') IS NOT NULL
@@ -351,6 +366,135 @@ export class GeographyRepository {
       [governorateId],
     );
     return r.rows;
+  }
+
+
+  async listCitiesForAdminAll() {
+    const r = await this.db.query(
+      `SELECT c.*, CASE WHEN g.id IS NOT NULL AND g.is_active = true
+        AND NULLIF(BTRIM(g.source_name), '') IS NOT NULL
+        AND NULLIF(BTRIM(g.source_url), '') IS NOT NULL AND g.source_updated_at IS NOT NULL
+        AND NULLIF(BTRIM(c.source_name), '') IS NOT NULL
+        AND NULLIF(BTRIM(c.source_url), '') IS NOT NULL AND c.source_updated_at IS NOT NULL
+        THEN 'verified' ELSE 'legacy_unverified' END AS geography_status
+       FROM cities c LEFT JOIN governorates g ON g.id=c.governorate_id
+       ORDER BY c.sort_order,c.name_ar`,
+    );
+    return r.rows;
+  }
+
+  async listDeliveryLocalitiesForAdmin(cityId:string) {
+    const r=await this.db.query(
+      `SELECT * FROM districts WHERE city_id=$1 ORDER BY sort_order,name_ar`,[cityId]);
+    return r.rows;
+  }
+
+  async listAreasForAdmin(districtId:string) {
+    const r=await this.db.query(
+      `SELECT * FROM areas WHERE district_id=$1 ORDER BY sort_order,name_ar`,[districtId]);
+    return r.rows;
+  }
+
+  async createCity(input:{governorateId:string;nameAr:string;nameEn:string;slug:string;latitude:number;longitude:number;timezone:string;sourceName:string;sourceUrl:string;sourceUpdatedAt:string},actorId:string,actorRole:string|null) {
+    return this.db.transaction(async client=>{
+      const parent=await client.query(`SELECT id FROM governorates WHERE id=$1 AND is_active=true
+        AND NULLIF(BTRIM(source_name),'') IS NOT NULL AND NULLIF(BTRIM(source_url),'') IS NOT NULL
+        AND source_updated_at IS NOT NULL FOR UPDATE`,[input.governorateId]);
+      if(!parent.rows[0]) return null;
+      const inserted=await client.query(`INSERT INTO cities(country_code,governorate_id,name_ar,name_en,slug,latitude,longitude,timezone,source_name,source_url,source_updated_at)
+        VALUES('YE',$1,$2,$3,$4,$5,$6,$7,$8,$9,$10::date) RETURNING *`,
+        [input.governorateId,input.nameAr,input.nameEn,input.slug,input.latitude,input.longitude,input.timezone||'Asia/Aden',input.sourceName,input.sourceUrl,input.sourceUpdatedAt]);
+      const row=inserted.rows[0];
+      await client.query(`INSERT INTO audit_logs(actor_user_id,actor_role,action,entity_type,entity_id,old_value,new_value)
+        VALUES($1,$2,'geography.city.created','city',$3,NULL,$4::jsonb)`,
+        [actorId,actorRole,row.id,JSON.stringify(row)]);
+      return row;
+    });
+  }
+
+  async updateCity(id:string,input:{governorateId:string;nameAr:string;nameEn:string;slug:string;latitude:number;longitude:number;timezone:string;sourceName:string;sourceUrl:string;sourceUpdatedAt:string;isActive:boolean},actorId:string,actorRole:string|null) {
+    return this.db.transaction(async client=>{
+      const before=await client.query('SELECT * FROM cities WHERE id=$1 FOR UPDATE',[id]);
+      if(!before.rows[0]) return null;
+      const parent=await client.query(`SELECT id FROM governorates WHERE id=$1 AND is_active=true
+        AND NULLIF(BTRIM(source_name),'') IS NOT NULL AND NULLIF(BTRIM(source_url),'') IS NOT NULL
+        AND source_updated_at IS NOT NULL FOR UPDATE`,[input.governorateId]);
+      if(!parent.rows[0]) return null;
+      const updated=await client.query(`UPDATE cities SET governorate_id=$2,name_ar=$3,name_en=$4,slug=$5,
+        latitude=$6,longitude=$7,timezone=$8,source_name=$9,source_url=$10,source_updated_at=$11::date,
+        is_active=$12,updated_at=now() WHERE id=$1 RETURNING *`,
+        [id,input.governorateId,input.nameAr,input.nameEn,input.slug,input.latitude,input.longitude,input.timezone||'Asia/Aden',input.sourceName,input.sourceUrl,input.sourceUpdatedAt,input.isActive]);
+      await client.query(`INSERT INTO audit_logs(actor_user_id,actor_role,action,entity_type,entity_id,old_value,new_value)
+        VALUES($1,$2,'geography.city.updated','city',$3,$4::jsonb,$5::jsonb)`,
+        [actorId,actorRole,id,JSON.stringify(before.rows[0]),JSON.stringify(updated.rows[0])]);
+      return updated.rows[0];
+    });
+  }
+
+  async createDeliveryLocality(cityId:string,input:{nameAr:string;nameEn:string;slug:string;localityType:string;sourceName:string;sourceUrl:string;sourceUpdatedAt:string},actorId:string,actorRole:string|null) {
+    return this.db.transaction(async client=>{
+      const parent=await client.query(`SELECT id FROM cities WHERE id=$1 AND is_active=true
+        AND NULLIF(BTRIM(source_name),'') IS NOT NULL AND NULLIF(BTRIM(source_url),'') IS NOT NULL
+        AND source_updated_at IS NOT NULL FOR UPDATE`,[cityId]);
+      if(!parent.rows[0]) return null;
+      const inserted=await client.query(`INSERT INTO districts(city_id,name_ar,name_en,slug,locality_type,source_status,source_name,source_url,source_updated_at)
+        VALUES($1,$2,$3,$4,$5,'verified',$6,$7,$8::date) RETURNING *`,
+        [cityId,input.nameAr,input.nameEn,input.slug,input.localityType,input.sourceName,input.sourceUrl,input.sourceUpdatedAt]);
+      const row=inserted.rows[0];
+      await client.query(`INSERT INTO audit_logs(actor_user_id,actor_role,action,entity_type,entity_id,old_value,new_value)
+        VALUES($1,$2,'geography.delivery_locality.created','district',$3,NULL,$4::jsonb)`,
+        [actorId,actorRole,row.id,JSON.stringify(row)]);
+      return row;
+    });
+  }
+
+  async updateDeliveryLocality(id:string,input:{nameAr:string;nameEn:string;slug:string;localityType:string;sourceName:string;sourceUrl:string;sourceUpdatedAt:string;isActive:boolean},actorId:string,actorRole:string|null) {
+    return this.db.transaction(async client=>{
+      const before=await client.query('SELECT * FROM districts WHERE id=$1 FOR UPDATE',[id]);
+      if(!before.rows[0]) return null;
+      const updated=await client.query(`UPDATE districts SET name_ar=$2,name_en=$3,slug=$4,locality_type=$5,
+        source_status='verified',source_name=$6,source_url=$7,source_updated_at=$8::date,is_active=$9,updated_at=now()
+        WHERE id=$1 RETURNING *`,
+        [id,input.nameAr,input.nameEn,input.slug,input.localityType,input.sourceName,input.sourceUrl,input.sourceUpdatedAt,input.isActive]);
+      await client.query(`INSERT INTO audit_logs(actor_user_id,actor_role,action,entity_type,entity_id,old_value,new_value)
+        VALUES($1,$2,'geography.delivery_locality.updated','district',$3,$4::jsonb,$5::jsonb)`,
+        [actorId,actorRole,id,JSON.stringify(before.rows[0]),JSON.stringify(updated.rows[0])]);
+      return updated.rows[0];
+    });
+  }
+
+  async createArea(districtId:string,input:{nameAr:string;nameEn:string;slug:string;sourceName:string;sourceUrl:string;sourceUpdatedAt:string},actorId:string,actorRole:string|null) {
+    return this.db.transaction(async client=>{
+      const parent=await client.query(`SELECT d.id FROM districts d JOIN cities c ON c.id=d.city_id
+        WHERE d.id=$1 AND d.is_active=true AND c.is_active=true
+        AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
+        AND NULLIF(BTRIM(d.source_name),'') IS NOT NULL AND NULLIF(BTRIM(d.source_url),'') IS NOT NULL AND d.source_updated_at IS NOT NULL
+        FOR UPDATE OF d`,[districtId]);
+      if(!parent.rows[0]) return null;
+      const inserted=await client.query(`INSERT INTO areas(district_id,name_ar,name_en,slug,locality_type,source_status,source_name,source_url,source_updated_at)
+        VALUES($1,$2,$3,$4,'locality','verified',$5,$6,$7::date) RETURNING *`,
+        [districtId,input.nameAr,input.nameEn,input.slug,input.sourceName,input.sourceUrl,input.sourceUpdatedAt]);
+      const row=inserted.rows[0];
+      await client.query(`INSERT INTO audit_logs(actor_user_id,actor_role,action,entity_type,entity_id,old_value,new_value)
+        VALUES($1,$2,'geography.area.created','area',$3,NULL,$4::jsonb)`,
+        [actorId,actorRole,row.id,JSON.stringify(row)]);
+      return row;
+    });
+  }
+
+  async updateArea(id:string,input:{nameAr:string;nameEn:string;slug:string;sourceName:string;sourceUrl:string;sourceUpdatedAt:string;isActive:boolean},actorId:string,actorRole:string|null) {
+    return this.db.transaction(async client=>{
+      const before=await client.query('SELECT * FROM areas WHERE id=$1 FOR UPDATE',[id]);
+      if(!before.rows[0]) return null;
+      const updated=await client.query(`UPDATE areas SET name_ar=$2,name_en=$3,slug=$4,source_status='verified',
+        source_name=$5,source_url=$6,source_updated_at=$7::date,is_active=$8,updated_at=now()
+        WHERE id=$1 RETURNING *`,
+        [id,input.nameAr,input.nameEn,input.slug,input.sourceName,input.sourceUrl,input.sourceUpdatedAt,input.isActive]);
+      await client.query(`INSERT INTO audit_logs(actor_user_id,actor_role,action,entity_type,entity_id,old_value,new_value)
+        VALUES($1,$2,'geography.area.updated','area',$3,$4::jsonb,$5::jsonb)`,
+        [actorId,actorRole,id,JSON.stringify(before.rows[0]),JSON.stringify(updated.rows[0])]);
+      return updated.rows[0];
+    });
   }
 
 }
