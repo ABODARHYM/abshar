@@ -79,6 +79,7 @@ export default function GeographyAdminPage(){
 
   return <div style={{padding:24,maxWidth:1100,margin:'0 auto'}}>
     <AdminHeader title="🌍 الجغرافيا الإدارية" subtitle="إدارة المحافظات والمديريات بمصادر موثقة وسجل تدقيق"/>
+    <div className="mb-4"><a className="btn" href="/geography/locations">إدارة المدن والأحياء والمناطق</a></div>
     {error&&<div role="alert" className="card mb-4 text-red-500">{error}</div>}
     {message&&<div role="status" className="card mb-4 text-emerald-600">{message}</div>}
     <div className="card p-4 mb-4">
