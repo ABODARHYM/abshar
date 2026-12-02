@@ -6,7 +6,8 @@ import { authFetch } from '@/lib/auth';
 
 type Zone = {
   id: string; city: string; name_ar: string; name_en?: string;
-  district_id?: string | null; district_source_status?: string | null;
+  district_id?: string | null; district_name_ar?: string | null; district_source_status?: string | null;
+  city_source_status?: string | null; governorate_source_status?: string | null; governorate_name_ar?: string | null;
   coverage_status?: 'unverified' | 'verified' | 'rejected'; is_active?: boolean;
 };
 type Tier = {
@@ -39,8 +40,9 @@ export default function PricingPage() {
     setRoutingConfigured(routingData.configured === true);
     const rows = Array.isArray(data) ? data : [];
     setZones(rows);
-    const usable = rows.find((zone: Zone) => !zone.district_id
-      || zone.district_source_status === 'verified' || zone.district_source_status === 'community_verified');
+    const usable = rows.find((zone: Zone) => zone.city_source_status === 'verified'
+      && zone.governorate_source_status === 'verified'
+      && (!zone.district_id || zone.district_source_status === 'verified' || zone.district_source_status === 'community_verified'));
     if ((!zoneId || !rows.some((zone: Zone) => zone.id === zoneId)) && usable?.id) setZoneId(usable.id);
   }, [zoneId]);
 
@@ -164,8 +166,9 @@ export default function PricingPage() {
         }}>
           <option value="">اختر المنطقة</option>
           {zones.map((z) => {
-            const legacy = Boolean(z.district_id && z.district_source_status !== 'verified' && z.district_source_status !== 'community_verified');
-            return <option key={z.id} value={z.id} disabled={legacy}>{z.city} — {z.name_ar}{legacy ? ' — سجل قديم غير موثق' : z.coverage_status === 'verified' ? ' — حدود معتمدة' : ' — الحدود غير معتمدة'}</option>;
+            const legacy = z.city_source_status !== 'verified' || z.governorate_source_status !== 'verified'
+              || Boolean(z.district_id && z.district_source_status !== 'verified' && z.district_source_status !== 'community_verified');
+            return <option key={z.id} value={z.id} disabled={legacy}>{z.city}{z.district_name_ar ? ` — ${z.district_name_ar}` : ''} — {z.name_ar}{legacy ? ' — جغرافيا غير موثقة' : z.coverage_status === 'verified' ? ' — حدود معتمدة' : ' — الحدود غير معتمدة'}</option>;
           })}
         </select>
         {!loading && zones.length === 0 && <p className="text-sm text-amber-500 mt-2">لا توجد مناطق تشغيلية. أنشئ منطقة وارسم حدودها من صفحة مناطق التغطية.</p>}
@@ -173,7 +176,8 @@ export default function PricingPage() {
       </section>
       {zoneId && (() => {
         const selected = zones.find((z) => z.id === zoneId);
-        const legacy = Boolean(selected?.district_id && selected.district_source_status !== 'verified' && selected.district_source_status !== 'community_verified');
+        const legacy = Boolean(selected && (selected.city_source_status !== 'verified' || selected.governorate_source_status !== 'verified'
+          || (selected.district_id && selected.district_source_status !== 'verified' && selected.district_source_status !== 'community_verified')));
         const activeTierCount = tiers.filter((tier) => tier.is_active).length;
         const hasActiveTier = activeTierCount > 0;
         const canActivate = selected?.coverage_status === 'verified' && !legacy
@@ -181,7 +185,7 @@ export default function PricingPage() {
         return <section className="card p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="font-bold">حالة تشغيل المنطقة</div>
-            <div className="text-xs text-[var(--text-muted)] mt-1">التغطية: {selected?.coverage_status === 'verified' ? 'معتمدة' : 'غير معتمدة'} — التشغيل: {selected?.is_active ? 'نشط' : 'متوقف'}</div>
+            <div className="text-xs text-[var(--text-muted)] mt-1">المحافظة: {selected?.governorate_name_ar || 'غير موثقة'} — الحي: {selected?.district_name_ar || 'نطاق المدينة'} — التغطية: {selected?.coverage_status === 'verified' ? 'معتمدة' : 'غير معتمدة'} — التشغيل: {selected?.is_active ? 'نشط' : 'متوقف'}</div>
             <div className="text-xs mt-1">شرائح الرسوم النشطة: {activeTierCount} — مزود الطرق: {routingConfigured ? 'ORS مضبوط' : 'غير مهيأ'}</div>
             {!selected?.is_active && hasActiveTier && <div className="text-xs text-amber-600 mt-1">راجع استمرارية حدود الشرائح وتغطية كامل المسافات المطلوبة؛ أي مسافة لا تطابق شريحة نشطة لن تحصل على عرض سعر.</div>}
             {!selected?.is_active && !hasActiveTier && <div className="text-xs text-amber-600 mt-1">أضف شريحة مسافة نشطة واحدة على الأقل قبل تفعيل المنطقة.</div>}
