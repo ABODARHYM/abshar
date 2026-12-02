@@ -236,7 +236,7 @@ export default function PricingPage() {
             <input className="input w-full mt-1" type="number" min="0" step="0.01" placeholder="اتركه فارغاً للنهاية المفتوحة" value={form.maxDistanceKm} onChange={(e) => setForm({ ...form, maxDistanceKm: e.target.value })} />
           </label>
           <label className="text-sm">السعر لكل كيلومتر (ريال يمني)
-            <input className="input w-full mt-1" type="number" min="0.01" step="0.01" required value={form.feePerKm} onChange={(e) => setForm({ ...form, deliveryFee: e.target.value })} />
+            <input className="input w-full mt-1" type="number" min="0.01" step="0.01" required value={form.feePerKm} onChange={(e) => setForm({ ...form, feePerKm: e.target.value })} />
           </label>
           <button className="btn btn-primary" type="submit" disabled={saving || !zoneId || !form.feePerKm.trim() || Number(form.feePerKm) <= 0}>{saving ? 'جارٍ الحفظ...' : 'إضافة الشريحة'}</button>
         </form>
@@ -249,7 +249,7 @@ export default function PricingPage() {
         {tiers.length === 0 ? <p className="text-sm text-[var(--text-muted)]">{loading ? 'جارٍ التحميل...' : 'لا توجد شرائح لهذه المنطقة بعد.'}</p> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr className="text-right border-b"><th className="p-2">من (كم)</th><th className="p-2">إلى (كم)</th><th className="p-2">الرسوم</th><th className="p-2">الحالة</th><th className="p-2">إجراء</th></tr></thead>
+              <thead><tr className="text-right border-b"><th className="p-2">من (كم)</th><th className="p-2">إلى (كم)</th><th className="p-2">السعر لكل كم</th><th className="p-2">الحالة</th><th className="p-2">إجراء</th></tr></thead>
               <tbody>{tiers.map((t) => <tr key={t.id} className="border-b">
                 <td className="p-2">
                   {editingTierId === t.id
