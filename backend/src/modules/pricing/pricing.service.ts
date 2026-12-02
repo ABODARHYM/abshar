@@ -388,9 +388,15 @@ export class PricingService {
     const current = await this.repo.getDistanceTierById(id);
     if (!current) throw new NotFoundException({ code: ErrorCode.NotFound, message: 'Distance tier not found' });
     const onlyDeactivation = fields.isActive === false && Object.keys(fields).every((key) => key === 'isActive');
+    const zone = await this.repo.getZoneById(current.zone_id);
+    if (!zone) throw new NotFoundException({ code: ErrorCode.NotFound, message: 'Delivery zone not found' });
     if (!onlyDeactivation && !(await this.repo.isZoneGeographyVerified(current.zone_id))) {
       throw new BadRequestException({ code: ErrorCode.ValidationFailed,
         message: 'لا يمكن تعديل أو تفعيل شريحة منطقة جغرافيتها غير موثقة؛ يمكن إيقاف الشريحة فقط.' });
+    }
+    if (zone.is_active && (fields.minDistanceKm !== undefined || fields.maxDistanceKm !== undefined || fields.isActive !== undefined)) {
+      throw new BadRequestException({ code: ErrorCode.ValidationFailed,
+        message: 'أوقف منطقة التوصيل أولاً قبل تغيير حدود الشريحة أو حالتها؛ يمكن تعديل الرسوم فقط أثناء التشغيل.' });
     }
     const nextMin = fields.minDistanceKm ?? Number(current.min_distance_km);
     const nextMax = fields.maxDistanceKm !== undefined
@@ -422,6 +428,13 @@ export class PricingService {
   }
 
   async deactivateDistanceTier(id: string, actorId: string, actorRole: string | null): Promise<{ status: string }> {
+    const current = await this.repo.getDistanceTierById(id);
+    if (!current) throw new NotFoundException({ code: ErrorCode.NotFound, message: 'Distance tier not found' });
+    const zone = await this.repo.getZoneById(current.zone_id);
+    if (zone?.is_active) {
+      throw new BadRequestException({ code: ErrorCode.ValidationFailed,
+        message: 'أوقف منطقة التوصيل أولاً قبل إيقاف شريحة؛ يجب الحفاظ على تغطية المسافات أثناء التشغيل.' });
+    }
     const row = await this.repo.updateDistanceTier(id, { isActive: false }, actorId, actorRole);
     if (!row) {
       throw new NotFoundException({ code: ErrorCode.NotFound, message: 'Distance tier not found' });
