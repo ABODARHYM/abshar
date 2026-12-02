@@ -73,8 +73,8 @@ class CreateDistanceTierDto {
   @Type(() => Number) @IsNumber() @Min(0)
   maxDistanceKm?: number | null;
 
-  @ApiProperty() @Type(() => Number) @IsNumber() @Min(0.01)
-  deliveryFee!: number;
+  @ApiProperty({ default: 250, description: 'Delivery price in YER per road kilometer' }) @Type(() => Number) @IsNumber() @Min(0.01)
+  feePerKm!: number;
 }
 
 class UpdateDistanceTierDto {
@@ -85,8 +85,8 @@ class UpdateDistanceTierDto {
   @Type(() => Number) @IsNumber() @Min(0)
   maxDistanceKm?: number | null;
 
-  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(0.01)
-  deliveryFee?: number;
+  @ApiPropertyOptional({ description: 'Delivery price in YER per road kilometer' }) @IsOptional() @Type(() => Number) @IsNumber() @Min(0.01)
+  feePerKm?: number;
 
   @ApiPropertyOptional() @IsOptional() @IsBoolean()
   isActive?: boolean;
@@ -294,7 +294,7 @@ export class PricingController {
       zoneId: id,
       minDistanceKm: dto.minDistanceKm,
       maxDistanceKm: dto.maxDistanceKm ?? null,
-      deliveryFee: dto.deliveryFee,
+      feePerKm: dto.feePerKm,
     }, user.id, user.roles[0] ?? null);
   }
 

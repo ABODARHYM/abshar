@@ -25,12 +25,12 @@ describe('OrdersRepository original delivery fee', () => {
       currency: 'YER',
       subtotal: 1000,
       deliveryFee: 0,
-      originalDeliveryFee: 120,
+      originalDeliveryFee: 1050,
       deliveryPricingSnapshot: {
         distanceKm: 4.2, zoneId: 'zone-1', zoneName: 'Zone 1', distanceTierId: 'tier-1',
-        distanceTierMinKm: 4, distanceTierMaxKm: 6, distanceTierFee: 120,
-        distanceSource: 'routing_api', pricingVersion: 1, currency: 'YER',
-        originalDeliveryFee: 120, customerDeliveryFee: 0,
+        distanceTierMinKm: 4, distanceTierMaxKm: 6, distanceTierFee: 1050, feePerKm: 250,
+        distanceSource: 'routing_api', roundingMode: 'nearest_whole_yer', pricingVersion: 2, currency: 'YER',
+        originalDeliveryFee: 1050, customerDeliveryFee: 0,
       },
       discountTotal: 0,
       total: 1000,
@@ -58,7 +58,7 @@ describe('OrdersRepository original delivery fee', () => {
     expect(String(sql)).toContain('original_delivery_fee_verified');
     expect(String(sql)).toMatch(/TRUE/i);
     expect(params[4]).toBe(0);
-    expect(params[5]).toBe(120);
+    expect(params[5]).toBe(1050);
     expect(params[6]).toBe(0);
     expect(params[7]).toBe(1000);
     expect(params[17]).toBe(4.2);
@@ -67,8 +67,8 @@ describe('OrdersRepository original delivery fee', () => {
     expect(params[20]).toBe('routing_api');
     expect(JSON.parse(String(params[22]))).toMatchObject({
       distanceKm: 4.2, zoneId: 'zone-1', zoneName: 'Zone 1', distanceTierId: 'tier-1',
-      distanceTierMinKm: 4, distanceTierMaxKm: 6, distanceTierFee: 120,
-      distanceSource: 'routing_api', pricingVersion: 1,
+      distanceTierMinKm: 4, distanceTierMaxKm: 6, distanceTierFee: 1050, feePerKm: 250,
+      distanceSource: 'routing_api', roundingMode: 'nearest_whole_yer', pricingVersion: 2,
     });
   });
 });

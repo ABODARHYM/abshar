@@ -37,6 +37,7 @@ interface PricingResult {
   distanceTierMinKm: number;
   distanceTierMaxKm: number | null;
   distanceTierFee: number;
+  feePerKm: number;
   distanceSource: 'routing_api';
 }
 
@@ -145,14 +146,14 @@ export class PricingService {
       ? Number(zone.free_delivery_threshold)
       : (settings['free_delivery_threshold'] > 0 ? settings['free_delivery_threshold'] : null);
     const isFreeDelivery = freeThreshold !== null && ctx.subtotal >= freeThreshold;
-    const tierFee = Math.round(Number(tier.delivery_fee) * 100) / 100;
-    if (!Number.isFinite(tierFee) || tierFee <= 0) {
+    const feePerKm = Number(tier.fee_per_km);
+    if (!Number.isFinite(feePerKm) || feePerKm <= 0) {
       throw new BadRequestException({
         code: ErrorCode.ValidationFailed,
-        message: 'شريحة المسافة غير مسعّرة برسوم موجبة؛ لا يمكن إنشاء عرض سعر أو طلب قبل اعتماد رسومها.',
+        message: 'شريحة المسافة لا تحتوي على سعر موجب لكل كيلومتر؛ لا يمكن إنشاء عرض سعر أو طلب قبل اعتماد السعر.',
       });
     }
-    const originalDeliveryFee = tierFee;
+    const originalDeliveryFee = Math.round(routeDistanceKm * feePerKm);
     const finalFee = isFreeDelivery ? 0 : originalDeliveryFee;
     const total = Math.round((ctx.subtotal + finalFee) * 100) / 100;
 
@@ -160,8 +161,8 @@ export class PricingService {
       deliveryFee: finalFee,
       originalDeliveryFee,
       distanceKm,
-      baseFee: tierFee,
-      distanceFee: 0,
+      baseFee: 0,
+      distanceFee: originalDeliveryFee,
       fuelSurcharge: 0,
       surgeMultiplier: 1,
       total,
@@ -173,7 +174,8 @@ export class PricingService {
       distanceTierId: tier.id,
       distanceTierMinKm: Number(tier.min_distance_km),
       distanceTierMaxKm: tier.max_distance_km === null ? null : Number(tier.max_distance_km),
-      distanceTierFee: tierFee,
+      distanceTierFee: originalDeliveryFee,
+      feePerKm,
       distanceSource: 'routing_api',
     };
   }
@@ -219,6 +221,7 @@ export class PricingService {
       zoneId: r.zoneId,
       zoneName: r.zoneName,
       distanceTierId: r.distanceTierId,
+      feePerKm: r.feePerKm,
       currency: ctx.currency,
     };
   }
@@ -358,14 +361,14 @@ export class PricingService {
   }
 
   async createDistanceTier(input: {
-    zoneId: string; minDistanceKm: number; maxDistanceKm: number | null; deliveryFee: number;
+    zoneId: string; minDistanceKm: number; maxDistanceKm: number | null; feePerKm: number;
   }, actorId: string, actorRole: string | null): Promise<DistanceTierRow> {
     if (!Number.isFinite(input.minDistanceKm) || input.minDistanceKm < 0
         || (input.maxDistanceKm !== null
           && (!Number.isFinite(input.maxDistanceKm) || input.maxDistanceKm <= input.minDistanceKm))
-        || !Number.isFinite(input.deliveryFee) || input.deliveryFee <= 0) {
+        || !Number.isFinite(input.feePerKm) || input.feePerKm <= 0) {
       throw new BadRequestException({ code: ErrorCode.ValidationFailed,
-        message: 'حدود المسافة غير صالحة. يجب أن تكون البداية صفراً أو أكثر، والنهاية أكبر من البداية، أو اترك النهاية مفتوحة. رسوم التوصيل يجب أن تكون أكبر من صفر.' });
+        message: 'حدود المسافة غير صالحة. يجب أن تكون البداية صفراً أو أكثر، والنهاية أكبر من البداية، أو اترك النهاية مفتوحة. سعر الكيلومتر يجب أن يكون أكبر من صفر.' });
     }
     const zone = await this.repo.getZoneById(input.zoneId);
     if (!zone) {
@@ -398,7 +401,7 @@ export class PricingService {
   }
 
   async updateDistanceTier(id: string, fields: {
-    minDistanceKm?: number; maxDistanceKm?: number | null; deliveryFee?: number; isActive?: boolean;
+    minDistanceKm?: number; maxDistanceKm?: number | null; feePerKm?: number; isActive?: boolean;
   }, actorId: string, actorRole: string | null): Promise<DistanceTierRow> {
     const current = await this.repo.getDistanceTierById(id);
     if (!current) throw new NotFoundException({ code: ErrorCode.NotFound, message: 'Distance tier not found' });
@@ -411,16 +414,16 @@ export class PricingService {
     }
     if (zone.is_active && (fields.minDistanceKm !== undefined || fields.maxDistanceKm !== undefined || fields.isActive !== undefined)) {
       throw new BadRequestException({ code: ErrorCode.ValidationFailed,
-        message: 'أوقف منطقة التوصيل أولاً قبل تغيير حدود الشريحة أو حالتها؛ يمكن تعديل الرسوم فقط أثناء التشغيل.' });
+        message: 'أوقف منطقة التوصيل أولاً قبل تغيير حدود الشريحة أو حالتها؛ يمكن تعديل سعر الكيلومتر فقط أثناء التشغيل.' });
     }
     const nextMin = fields.minDistanceKm ?? Number(current.min_distance_km);
     const nextMax = fields.maxDistanceKm !== undefined
       ? fields.maxDistanceKm : (current.max_distance_km === null ? null : Number(current.max_distance_km));
     if (!Number.isFinite(nextMin) || nextMin < 0
         || (nextMax !== null && (!Number.isFinite(nextMax) || nextMax <= nextMin))
-        || (fields.deliveryFee !== undefined && (!Number.isFinite(fields.deliveryFee) || fields.deliveryFee <= 0))
-        || (!onlyDeactivation && (!Number.isFinite(fields.deliveryFee ?? Number(current.delivery_fee))
-          || (fields.deliveryFee ?? Number(current.delivery_fee)) <= 0))) {
+        || (fields.feePerKm !== undefined && (!Number.isFinite(fields.feePerKm) || fields.feePerKm <= 0))
+        || (!onlyDeactivation && (!Number.isFinite(fields.feePerKm ?? Number(current.fee_per_km))
+          || (fields.feePerKm ?? Number(current.fee_per_km)) <= 0))) {
       throw new BadRequestException({ code: ErrorCode.ValidationFailed,
         message: 'حدود المسافة غير صالحة. يجب أن تكون البداية صفراً أو أكثر، والنهاية أكبر من البداية، أو اترك النهاية مفتوحة.' });
     }
@@ -434,7 +437,7 @@ export class PricingService {
       const e = error as { code?: string; constraint?: string };
       if (e.constraint === 'delivery_zones_active_distance_tier_boundaries') {
         throw new BadRequestException({ code: ErrorCode.ValidationFailed,
-          message: 'أوقف منطقة التوصيل أولاً قبل تغيير حدود الشريحة أو حالتها؛ يمكن تعديل الرسوم فقط أثناء التشغيل.' });
+          message: 'أوقف منطقة التوصيل أولاً قبل تغيير حدود الشريحة أو حالتها؛ يمكن تعديل سعر الكيلومتر فقط أثناء التشغيل.' });
       }
       if (e.code === '23514' || e.code === '23505') {
         throw new BadRequestException({
@@ -487,7 +490,7 @@ export class PricingService {
       const tier = active[index];
       const min = Number(tier.min_distance_km);
       const max = tier.max_distance_km === null ? null : Number(tier.max_distance_km);
-      const fee = Number(tier.delivery_fee);
+      const fee = Number(tier.fee_per_km);
       if (!Number.isFinite(min) || min < 0 || !Number.isFinite(fee) || fee <= 0
           || (max !== null && (!Number.isFinite(max) || max <= min))) return false;
       if (max === null) return index === active.length - 1;
@@ -517,7 +520,7 @@ export class PricingService {
       const activeTiers = await this.repo.listActiveDistanceTiers(id);
       if (!this.hasCompleteDistanceTierCoverage(activeTiers)) {
         throw new BadRequestException({ code: ErrorCode.ValidationFailed,
-          message: 'لا يمكن تفعيل المنطقة قبل تغطية المسافات من صفر كم إلى نهاية مفتوحة بشرائح متصلة، برسوم موجبة لكل شريحة.' });
+          message: 'لا يمكن تفعيل المنطقة قبل تغطية المسافات من صفر كم إلى نهاية مفتوحة بشرائح متصلة، بسعر موجب لكل كيلومتر في كل شريحة.' });
       }
       const routingStatus = this.getRoutingProviderStatus();
       if (!routingStatus.configured) {

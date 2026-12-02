@@ -57,7 +57,7 @@ export class OrdersRepository {
       deliveryPricingSnapshot: {
         distanceKm: number; zoneId: string; zoneName: string | null; distanceTierId: string;
         distanceTierMinKm: number; distanceTierMaxKm: number | null; distanceTierFee: number;
-        distanceSource: string; pricingVersion: number; currency: string;
+        feePerKm: number; distanceSource: string; roundingMode: string; pricingVersion: number; currency: string;
         originalDeliveryFee: number; customerDeliveryFee: number;
       };
       subtotal: number;
