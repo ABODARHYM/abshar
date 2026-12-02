@@ -72,6 +72,9 @@ describe('GeographyRepository verified public geography', () => {
     expect(districtSql).toContain('d.is_active = true');
     expect(areaSql).toContain("COALESCE(to_jsonb(ar)->>'source_status', 'legacy_unverified') IN ('verified', 'community_verified')");
     expect(areaSql).toContain("COALESCE(to_jsonb(d)->>'source_status', 'legacy_unverified') IN ('verified', 'community_verified')");
+    expect(districtSql).toContain('d.source_updated_at IS NOT NULL');
+    expect(areaSql).toContain('ar.source_updated_at IS NOT NULL');
+    expect(areaSql).toContain('d.source_updated_at IS NOT NULL');
     expect(areaSql).toContain('ar.is_active = true');
   });
 
@@ -80,10 +83,24 @@ describe('GeographyRepository verified public geography', () => {
     expect(db.query).toHaveBeenCalledTimes(3);
     const sql = db.query.mock.calls.map(([query]) => query as string);
     expect(sql[0]).toContain('JOIN governorates g ON g.id = c.governorate_id');
+    expect(sql[0]).toContain('c.source_updated_at IS NOT NULL');
     expect(sql[1]).toContain("COALESCE(to_jsonb(d)->>'source_status', 'legacy_unverified')");
+    expect(sql[1]).toContain('d.source_updated_at IS NOT NULL');
     expect(sql[2]).toContain("COALESCE(to_jsonb(ar)->>'source_status', 'legacy_unverified')");
+    expect(sql[2]).toContain('ar.source_updated_at IS NOT NULL');
+    expect(sql[2]).toContain('d.source_updated_at IS NOT NULL');
     for (const query of sql) {
       expect(query).toContain('g.source_updated_at IS NOT NULL');
     }
   });
+  it('includes inactive and legacy city records only in the admin listing with explicit provenance status', async () => {
+    await repository.listCitiesForAdminAll();
+    const sql = db.query.mock.calls[0][0] as string;
+    expect(sql).toContain('FROM cities c LEFT JOIN governorates g');
+    expect(sql).toContain('c.source_name');
+    expect(sql).toContain('c.source_updated_at');
+    expect(sql).toContain("THEN 'verified' ELSE 'legacy_unverified' END");
+    expect(sql).not.toContain('WHERE c.is_active = true');
+  });
+
 });
