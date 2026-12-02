@@ -128,10 +128,10 @@ export default function PricingPage() {
     if (!Number.isFinite(minDistanceKm) || minDistanceKm < 0
         || (maxDistanceKm !== null && (!Number.isFinite(maxDistanceKm) || maxDistanceKm <= minDistanceKm))
         || !editingFee.trim() || !Number.isFinite(feePerKm) || feePerKm <= 0) {
-      setError('تحقق من حدود المسافة، وأدخل رسوماً موجبة أكبر من صفر قبل الحفظ.');
+      setError('تحقق من حدود المسافة، وأدخل سعراً موجباً لكل كيلومتر قبل الحفظ.');
       return;
     }
-    if (!confirm('سيُطبّق تعديل حدود الشريحة ورسومها على الطلبات القادمة فقط، ولن تتغير رسوم الطلبات السابقة. هل تريد المتابعة؟')) return;
+    if (!confirm('سيُطبّق تعديل حدود الشريحة وسعر الكيلومتر على الطلبات القادمة فقط، ولن تتغير رسوم الطلبات السابقة. هل تريد المتابعة؟')) return;
     setSaving(true); setError('');
     try {
       const updatePayload = selectedZoneForTiers?.is_active ? { feePerKm } : { minDistanceKm, maxDistanceKm, feePerKm };
