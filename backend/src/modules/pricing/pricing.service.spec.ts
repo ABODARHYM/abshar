@@ -79,7 +79,7 @@ describe('PricingService distance-tier pricing', () => {
     expect(repo.listDistanceTiers).toHaveBeenCalledWith('zone-1');
   });
 
-  it('uses the configured fee for the matching distance band', async () => {
+  it('calculates the fee from exact route kilometers and the selected band rate', async () => {
     const { service } = makeService();
     const result = await service.calculate(context);
     expect(result.deliveryFee).toBe(800);
@@ -90,7 +90,16 @@ describe('PricingService distance-tier pricing', () => {
     expect(result.source).toBe('zone');
   });
 
-  it('preserves the original tier fee when the free-delivery threshold waives the customer fee', async () => {
+  it('rounds a fractional Yemeni rial to the nearest whole rial', async () => {
+    const { service, repo } = makeService();
+    repo.calculateRouteDistanceKm.mockResolvedValue(3.202);
+    const result = await service.calculate(context);
+    expect(result.feePerKm).toBe(250);
+    expect(result.originalDeliveryFee).toBe(801);
+    expect(result.deliveryFee).toBe(801);
+  });
+
+  it('preserves the original per-kilometer fee when the free-delivery threshold waives the customer fee', async () => {
     const { service } = makeService(undefined, { ...zone, free_delivery_threshold: 500 });
     const result = await service.calculate(context);
     expect(result.deliveryFee).toBe(0);
@@ -297,7 +306,7 @@ describe('PricingService distance-tier pricing', () => {
     ]);
     repo.calculateRouteDistanceKm.mockResolvedValue(2.001);
     const result = await service.calculate(context);
-    expect(result.deliveryFee).toBe(800);
+    expect(result.deliveryFee).toBe(500);
     expect(result.distanceTierId).toBe('tier-2-4');
     expect(result.distanceKm).toBe(2.001);
   });
@@ -369,7 +378,7 @@ describe('PricingService distance-tier pricing', () => {
     const { service, repo } = makeService(undefined, { ...zone, is_active: false });
     repo.getDistanceTierById.mockResolvedValue({
       id: 'tier-2-4', zone_id: 'zone-1', min_distance_km: 2,
-      max_distance_km: 4, delivery_fee: 0, is_active: false,
+      max_distance_km: 4, delivery_fee: 0, fee_per_km: 0, is_active: false,
     });
     await expect(service.updateDistanceTier('tier-2-4', { isActive: true }, 'admin-1', 'admin'))
       .rejects.toBeInstanceOf(BadRequestException);
