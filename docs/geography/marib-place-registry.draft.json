@@ -129,6 +129,33 @@
       "type": "peer_reviewed_field_observation_study",
       "url": "https://doi.org/10.1016/j.jum.2026.100566",
       "limitation": "Reports structured field observations in seven named neighborhoods from October–November 2025 and was accepted 24 July 2026; it is evidence for local usage and field observation, not a cadastral register or neighborhood boundary dataset."
+    },
+    {
+      "id": "OSM-OVERPASS-MARIB-CITY-2026-12-02",
+      "name": "OpenStreetMap Overpass API extraction — Marib City discovery envelope (2026-12-02)",
+      "type": "osm_vector_extract",
+      "url": "https://overpass-api.de/api/interpreter",
+      "retrievedAt": "2026-12-02T05:15:42.480477Z",
+      "queryFile": "docs/geography/marib-city-candidate-extract.overpassql",
+      "workflowRun": "https://github.com/ABODARHYM/abshar/actions/runs/46815706578",
+      "license": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "coverage": {
+        "bboxWgs84": {
+          "south": 15.351578,
+          "west": 45.226292,
+          "north": 15.479063,
+          "east": 45.381451
+        },
+        "note": "Discovery search envelope only; not a legal city boundary."
+      },
+      "extractedCounts": {
+        "rawElements": 128,
+        "namedHighwayWays": 38,
+        "namedPlacePoints": 86,
+        "administrativeOrPlaceRelations": 4
+      },
+      "limitations": "OSM volunteer mapping may be incomplete. Place nodes are candidate points, not neighborhood polygons. Road names and route alignment require local validation. The Marib City District relation is an administrative district boundary, not the built-up urban edge or a delivery-zone boundary."
     }
   ],
   "records": [
@@ -142,12 +169,28 @@
       "sourceIds": [
         "USER-PROVIDED-2026-12-02",
         "MARIB-GOV-SANAA-STREET-2021",
-        "SUHAIL-MARIB-SANAA-ROUTE-REPORT"
+        "SUHAIL-MARIB-SANAA-ROUTE-REPORT",
+        "OSM-OVERPASS-MARIB-CITY-2026-12-02"
       ],
-      "sourceNote": "تؤكد محافظة مأرب تنفيذ توسعة ورصف مقطع من المدخل الجنوبي حتى تقاطع شارع صرواح في 2021؛ يلزم تتبع بقية المسار ميدانياً/GIS.",
+      "sourceNote": "تؤكد محافظة مأرب تنفيذ توسعة ورصف مقطع من المدخل الجنوبي حتى تقاطع شارع صرواح في 2021؛ يلزم تتبع بقية المسار ميدانياً/GIS. استخراج OSM يضم طرقاً أولية باسم «طريق صنعاء خولان مأرب» (9 way IDs)، لكنها محور/ممر مرشح ولا تثبت خط شارع صنعاء الحضري وحدوده.",
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
-      "geometry": null
+      "geometry": null,
+      "osmRouteCandidate": {
+        "nameAr": "طريق صنعاء خولان مأرب",
+        "osmWayIds": [
+          651345477,
+          651345479,
+          651345481,
+          749699336,
+          749699338,
+          911857516,
+          911857517,
+          958608734,
+          958608735
+        ],
+        "status": "corridor_candidate_only_not_exact_urban_street_match"
+      }
     },
     {
       "id": "MARIB-STREET-02",
@@ -160,12 +203,29 @@
         "USER-PROVIDED-2026-12-02",
         "SABA-40TH-STREET-2019",
         "26SEPT-NEWS-ROADWORKS-2017",
-        "SUHAIL-MARIB-SANAA-ROUTE-REPORT"
+        "SUHAIL-MARIB-SANAA-ROUTE-REPORT",
+        "OSM-OVERPASS-MARIB-CITY-2026-12-02"
       ],
-      "sourceNote": "تؤكد تقارير سبأ ومحلية أعمال شارع الأربعين والدائري الجنوبي/الغربي؛ لا توفر هذه المصادر خطاً رقمياً للمسار.",
+      "sourceNote": "تؤكد تقارير سبأ ومحلية أعمال شارع الأربعين والدائري الجنوبي/الغربي؛ لا توفر هذه المصادر خطاً رقمياً للمسار. يوجد في OSM اسم «الطريق الدائري لمأرب» في الجزء الشمالي من نطاق البحث؛ لم تتم مطابقته مع شارع الأربعين/الدائري الجنوبي.",
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
-      "geometry": null
+      "geometry": null,
+      "osmRouteCandidate": {
+        "nameAr": "الطريق الدائري لمأرب",
+        "osmWayIds": [
+          749699322,
+          749699324,
+          865088243,
+          903695684,
+          903695685,
+          1256844163,
+          1256844178,
+          1256844180,
+          1256844181,
+          1257130099
+        ],
+        "status": "not_matched_to_40th_southern_ring_road"
+      }
     },
     {
       "id": "MARIB-STREET-03",
@@ -176,9 +236,10 @@
       "description": "من الشوارع القديمة ويتقاطع مع شارع صنعاء.",
       "sourceIds": [
         "USER-PROVIDED-2026-12-02",
-        "SUHAIL-MARIB-SANAA-ROUTE-REPORT"
+        "SUHAIL-MARIB-SANAA-ROUTE-REPORT",
+        "OSM-OVERPASS-MARIB-CITY-2026-12-02"
       ],
-      "sourceNote": "ورد اسم شارع المحافظة ضمن وصف امتداد شارع صنعاء في تقرير صحفي محلي؛ لا يوجد بعد مصدر خرائطي مستقل لمساره.",
+      "sourceNote": "ورد اسم شارع المحافظة ضمن وصف امتداد شارع صنعاء في تقرير صحفي محلي؛ لا يوجد بعد مصدر خرائطي مستقل لمساره. لم يظهر تطابق اسم طريق عربي/إنجليزي مباشر في استخراج OSM ضمن نطاق البحث؛ هذا لا ينفي وجود الطريق أو اختلاف تسميته.",
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
       "geometry": null
@@ -193,9 +254,10 @@
       "sourceIds": [
         "USER-PROVIDED-2026-12-02",
         "ASN-MARIB-26SEPT-STREET-ADDRESS",
-        "SUHAIL-MARIB-SANAA-ROUTE-REPORT"
+        "SUHAIL-MARIB-SANAA-ROUTE-REPORT",
+        "OSM-OVERPASS-MARIB-CITY-2026-12-02"
       ],
-      "sourceNote": "يوجد عنوان تجاري في مأرب على شارع 26 سبتمبر؛ قرينة على استعمال الاسم والنشاط التجاري وليست سجلاً رسمياً للشارع.",
+      "sourceNote": "يوجد عنوان تجاري في مأرب على شارع 26 سبتمبر؛ قرينة على استعمال الاسم والنشاط التجاري وليست سجلاً رسمياً للشارع. لم يظهر تطابق اسم طريق عربي/إنجليزي مباشر في استخراج OSM ضمن نطاق البحث؛ هذا لا ينفي وجود الطريق أو اختلاف تسميته.",
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
       "geometry": null
@@ -211,9 +273,10 @@
         "USER-PROVIDED-2026-12-02",
         "MARIB-GOV-SANAA-STREET-2021",
         "26SEPT-NEWS-ROADWORKS-2017",
-        "SUHAIL-MARIB-SANAA-ROUTE-REPORT"
+        "SUHAIL-MARIB-SANAA-ROUTE-REPORT",
+        "OSM-OVERPASS-MARIB-CITY-2026-12-02"
       ],
-      "sourceNote": "تقارير مشاريع الطرق تذكر شارع صرواح وتقاطع شارع صنعاء معه؛ لم تُحدد بعد هندسة الطريق كاملة.",
+      "sourceNote": "تقارير مشاريع الطرق تذكر شارع صرواح وتقاطع شارع صنعاء معه؛ لم تُحدد بعد هندسة الطريق كاملة. لم يظهر تطابق اسم طريق عربي/إنجليزي مباشر في استخراج OSM ضمن نطاق البحث؛ هذا لا ينفي وجود الطريق أو اختلاف تسميته.",
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
       "geometry": null
@@ -226,9 +289,10 @@
       "nameEn": "Sahn Al-Watan Road",
       "description": "ورد أنه رُكبت له إنارة جديدة في 2024.",
       "sourceIds": [
-        "USER-PROVIDED-2026-12-02"
+        "USER-PROVIDED-2026-12-02",
+        "OSM-OVERPASS-MARIB-CITY-2026-12-02"
       ],
-      "sourceNote": "وصف المستخدم؛ يحتاج مطابقة المسار.",
+      "sourceNote": "وصف المستخدم؛ يحتاج مطابقة المسار. لم يظهر تطابق اسم طريق عربي/إنجليزي مباشر في استخراج OSM ضمن نطاق البحث؛ هذا لا ينفي وجود الطريق أو اختلاف تسميته.",
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
       "geometry": null
@@ -241,9 +305,10 @@
       "nameEn": "Oil Company District Road",
       "description": "ورد أنه رُكبت له إنارة جديدة في 2024.",
       "sourceIds": [
-        "USER-PROVIDED-2026-12-02"
+        "USER-PROVIDED-2026-12-02",
+        "OSM-OVERPASS-MARIB-CITY-2026-12-02"
       ],
-      "sourceNote": "وصف المستخدم؛ يحتاج مطابقة المسار.",
+      "sourceNote": "وصف المستخدم؛ يحتاج مطابقة المسار. لم يظهر تطابق اسم طريق عربي/إنجليزي مباشر في استخراج OSM ضمن نطاق البحث؛ هذا لا ينفي وجود الطريق أو اختلاف تسميته.",
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
       "geometry": null
@@ -256,9 +321,10 @@
       "nameEn": "Al-Arsh Street",
       "description": "ورد أنه رُكبت له إنارة جديدة في 2024.",
       "sourceIds": [
-        "USER-PROVIDED-2026-12-02"
+        "USER-PROVIDED-2026-12-02",
+        "OSM-OVERPASS-MARIB-CITY-2026-12-02"
       ],
-      "sourceNote": "وصف المستخدم؛ يحتاج مطابقة المسار.",
+      "sourceNote": "وصف المستخدم؛ يحتاج مطابقة المسار. لم يظهر تطابق اسم طريق عربي/إنجليزي مباشر في استخراج OSM ضمن نطاق البحث؛ هذا لا ينفي وجود الطريق أو اختلاف تسميته.",
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
       "geometry": null
@@ -272,9 +338,10 @@
       "description": "يقع بالقرب من حي المطار.",
       "sourceIds": [
         "USER-PROVIDED-2026-12-02",
-        "26SEPT-NEWS-ROADWORKS-2017"
+        "26SEPT-NEWS-ROADWORKS-2017",
+        "OSM-OVERPASS-MARIB-CITY-2026-12-02"
       ],
-      "sourceNote": "تقرير مشاريع طرق محلية يذكر شوارع المطار 1 و2 و3؛ يلزم تحديد ما إذا كانت تسمية «شارع المطار» للمحور نفسه أم لمجموعة شوارع.",
+      "sourceNote": "تقرير مشاريع طرق محلية يذكر شوارع المطار 1 و2 و3؛ يلزم تحديد ما إذا كانت تسمية «شارع المطار» للمحور نفسه أم لمجموعة شوارع. لم يظهر تطابق اسم طريق عربي/إنجليزي مباشر في استخراج OSM ضمن نطاق البحث؛ هذا لا ينفي وجود الطريق أو اختلاف تسميته.",
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
       "geometry": null
@@ -287,9 +354,10 @@
       "nameEn": "Aden Street (Main Street)",
       "description": "الاسم الجديد للشارع العام.",
       "sourceIds": [
-        "USER-PROVIDED-2026-12-02"
+        "USER-PROVIDED-2026-12-02",
+        "OSM-OVERPASS-MARIB-CITY-2026-12-02"
       ],
-      "sourceNote": "وصف المستخدم؛ يلزم توثيق الاسم السابق/الجديد محلياً.",
+      "sourceNote": "وصف المستخدم؛ يلزم توثيق الاسم السابق/الجديد محلياً. لم يظهر تطابق اسم طريق عربي/إنجليزي مباشر في استخراج OSM ضمن نطاق البحث؛ هذا لا ينفي وجود الطريق أو اختلاف تسميته.",
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
       "geometry": null
@@ -362,19 +430,23 @@
         "USER-PROVIDED-2026-12-02",
         "EXU-MARIB-SEMIANNUAL-2022",
         "MARIB-AWQAF-CIRCULAR-REPORTED-2026-05-25",
-        "PAINTMAPS-OSM-MARIB-CITY-PLACE-INDEX"
+        "PAINTMAPS-OSM-MARIB-CITY-PLACE-INDEX",
+        "OSM-OVERPASS-MARIB-CITY-2026-12-02"
       ],
-      "sourceNote": "ورد Al Faw في تقرير 2022 كقطاع ضمن أطراف مدينة مأرب الجنوبية، وفي تعميم الأوقاف ضمن قطاع الريف؛ لا يُفترض أنه حي داخل النطاق الحضري المركزي قبل تحديد النطاق المقصود.",
+      "sourceNote": "ورد Al Faw في تقرير 2022 كقطاع ضمن أطراف مدينة مأرب الجنوبية، وفي تعميم الأوقاف ضمن قطاع الريف؛ لا يُفترض أنه حي داخل النطاق الحضري المركزي قبل تحديد النطاق المقصود. مطابقة OSM باسم عربي الفاو؛ عقدة OSM 5340564748 ووسم place=village؛ نقطة مرشحة فقط وليست حدود حي.",
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
       "boundary": null,
       "deliveryEnabled": false,
       "osmCandidatePoint": {
-        "latitude": 15.44107,
-        "longitude": 45.33078,
-        "sourceId": "PAINTMAPS-OSM-MARIB-CITY-PLACE-INDEX",
-        "sourceLabel": "Al Faww",
-        "status": "unverified_candidate_point_not_for_routing"
+        "latitude": 15.441068,
+        "longitude": 45.330776,
+        "sourceId": "OSM-OVERPASS-MARIB-CITY-2026-12-02",
+        "sourceLabel": "الفاو",
+        "osmType": "node",
+        "osmId": 5340564748,
+        "placeTag": "village",
+        "status": "candidate_point_only_not_boundary"
       }
     },
     {
@@ -440,19 +512,23 @@
       "sourceIds": [
         "USER-PROVIDED-2026-12-02",
         "MARIB-AWQAF-CIRCULAR-REPORTED-2026-05-25",
-        "PAINTMAPS-OSM-MARIB-CITY-PLACE-INDEX"
+        "PAINTMAPS-OSM-MARIB-CITY-PLACE-INDEX",
+        "OSM-OVERPASS-MARIB-CITY-2026-12-02"
       ],
-      "sourceNote": "تظهر تسمية Al Khusayf في قائمة أماكن/إحداثيات على خريطة مشتقة من بيانات OSM، كما يرد الخسيف ضمن مصليات قطاع الريف في خبر تعميم الأوقاف؛ لا يثبت ذلك أنه حي داخل مدينة مأرب المركزية.",
+      "sourceNote": "تظهر تسمية Al Khusayf في قائمة أماكن/إحداثيات على خريطة مشتقة من بيانات OSM، كما يرد الخسيف ضمن مصليات قطاع الريف في خبر تعميم الأوقاف؛ لا يثبت ذلك أنه حي داخل مدينة مأرب المركزية. مطابقة OSM باسم عربي الخسيف؛ عقدة OSM 1226953534 ووسم place=village؛ نقطة مرشحة فقط وليست حدود حي.",
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
       "boundary": null,
       "deliveryEnabled": false,
       "osmCandidatePoint": {
-        "latitude": 15.4512,
-        "longitude": 45.3586,
-        "sourceId": "PAINTMAPS-OSM-MARIB-CITY-PLACE-INDEX",
-        "sourceLabel": "Al Khusayf",
-        "status": "unverified_candidate_point_not_for_routing"
+        "latitude": 15.4511895,
+        "longitude": 45.3586299,
+        "sourceId": "OSM-OVERPASS-MARIB-CITY-2026-12-02",
+        "sourceLabel": "الخسيف",
+        "osmType": "node",
+        "osmId": 1226953534,
+        "placeTag": "village",
+        "status": "candidate_point_only_not_boundary"
       }
     },
     {
@@ -468,19 +544,23 @@
         "MARIB-AWQAF-CIRCULAR-REPORTED-2026-05-25",
         "PAINTMAPS-OSM-MARIB-CITY-PLACE-INDEX",
         "OSM-MAPCARTA-JUFAYNAH-NODE",
-        "JOURNAL-MARIB-NEIGHBORHOODS-2026"
+        "JOURNAL-MARIB-NEIGHBORHOODS-2026",
+        "OSM-OVERPASS-MARIB-CITY-2026-12-02"
       ],
-      "sourceNote": "مطابقة قوية للاسم كمنطقة/قطاع في مدينة مأرب: Aljufainah في تقرير وحدة تنفيذية (2022)، وقطاع الجفينة في تعميم الأوقاف المنقول (2026)، وموضع OSM place=hamlet منفصل. إحداثية عقدة OSM لا تمثل حدود الحي. كما أدرجت الدراسة الميدانية لعام 2026 الجفينة ضمن الأحياء التي تمت ملاحظتها.",
+      "sourceNote": "مطابقة قوية للاسم كمنطقة/قطاع في مدينة مأرب: Aljufainah في تقرير وحدة تنفيذية (2022)، وقطاع الجفينة في تعميم الأوقاف المنقول (2026)، وموضع OSM place=hamlet منفصل. إحداثية عقدة OSM لا تمثل حدود الحي. كما أدرجت الدراسة الميدانية لعام 2026 الجفينة ضمن الأحياء التي تمت ملاحظتها. مطابقة OSM باسم عربي الجفينة؛ عقدة OSM 6936989126 ووسم place=hamlet؛ نقطة مرشحة فقط وليست حدود حي.",
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
       "boundary": null,
       "deliveryEnabled": false,
       "osmCandidatePoint": {
-        "latitude": 15.4137,
-        "longitude": 45.27884,
-        "sourceId": "PAINTMAPS-OSM-MARIB-CITY-PLACE-INDEX",
-        "sourceLabel": "Al Jufaynah",
-        "status": "unverified_candidate_point_not_for_routing"
+        "latitude": 15.413698,
+        "longitude": 45.278839,
+        "sourceId": "OSM-OVERPASS-MARIB-CITY-2026-12-02",
+        "sourceLabel": "الجفينة",
+        "osmType": "node",
+        "osmId": 6936989126,
+        "placeTag": "hamlet",
+        "status": "candidate_point_only_not_boundary"
       }
     },
     {
@@ -491,13 +571,24 @@
       "nameEn": "Hajibah",
       "description": "منطقة فرعية مدرجة في قاعدة البيانات البريدية.",
       "sourceIds": [
-        "USER-PROVIDED-2026-12-02"
+        "USER-PROVIDED-2026-12-02",
+        "OSM-OVERPASS-MARIB-CITY-2026-12-02"
       ],
-      "sourceNote": "وصف المستخدم؛ يلزم تحديد مصدر قاعدة البيانات البريدية وإصدارها.",
+      "sourceNote": "وصف المستخدم؛ يلزم تحديد مصدر قاعدة البيانات البريدية وإصدارها. مطابقة OSM باسم عربي حاجبة؛ عقدة OSM 1226953258 ووسم place=farm؛ نقطة مرشحة فقط وليست حدود حي.",
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
       "boundary": null,
-      "deliveryEnabled": false
+      "deliveryEnabled": false,
+      "osmCandidatePoint": {
+        "latitude": 15.415253,
+        "longitude": 45.31401,
+        "sourceId": "OSM-OVERPASS-MARIB-CITY-2026-12-02",
+        "sourceLabel": "حاجبة",
+        "osmType": "node",
+        "osmId": 1226953258,
+        "placeTag": "farm",
+        "status": "candidate_point_only_not_boundary"
+      }
     },
     {
       "id": "MARIB-LOCALITY-11",
@@ -507,13 +598,24 @@
       "nameEn": "Husun Al-Ashraf",
       "description": "منطقة فرعية مدرجة في قاعدة البيانات البريدية.",
       "sourceIds": [
-        "USER-PROVIDED-2026-12-02"
+        "USER-PROVIDED-2026-12-02",
+        "OSM-OVERPASS-MARIB-CITY-2026-12-02"
       ],
-      "sourceNote": "وصف المستخدم؛ يلزم تحديد مصدر قاعدة البيانات البريدية وإصدارها.",
+      "sourceNote": "وصف المستخدم؛ يلزم تحديد مصدر قاعدة البيانات البريدية وإصدارها. مطابقة OSM باسم عربي حصون الأشراف؛ عقدة OSM 1217718290 ووسم place=locality؛ نقطة مرشحة فقط وليست حدود حي.",
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
       "boundary": null,
-      "deliveryEnabled": false
+      "deliveryEnabled": false,
+      "osmCandidatePoint": {
+        "latitude": 15.433333,
+        "longitude": 45.35,
+        "sourceId": "OSM-OVERPASS-MARIB-CITY-2026-12-02",
+        "sourceLabel": "حصون الأشراف",
+        "osmType": "node",
+        "osmId": 1217718290,
+        "placeTag": "locality",
+        "status": "candidate_point_only_not_boundary"
+      }
     },
     {
       "id": "MARIB-LANDMARK-01",
@@ -751,6 +853,37 @@
         "PAINTMAPS-OSM-MARIB-CITY-PLACE-INDEX"
       ],
       "note": "فهرس خرائط مشتق من OSM يعرض نقاطاً مرشحة للفاو والخسيف والجفينة ضمن صندوق خريطة مأرب. تُحفظ في osmCandidatePoint منفصلة عن coordinates؛ لا تستخدم للمسارات أو حساب المسافة أو تفعيل التوصيل."
+    },
+    {
+      "id": "FINDING-OSM-OVERPASS-EXTRACTION-2026",
+      "status": "extracted_and_validated_candidate_gis_not_approved_for_delivery",
+      "sourceIds": [
+        "OSM-OVERPASS-MARIB-CITY-2026-12-02"
+      ],
+      "recordIds": [
+        "MARIB-STREET-01",
+        "MARIB-STREET-02",
+        "MARIB-LOCALITY-04",
+        "MARIB-LOCALITY-08",
+        "MARIB-LOCALITY-09",
+        "MARIB-LOCALITY-10",
+        "MARIB-LOCALITY-11"
+      ],
+      "note": "استخراج Overpass ناجح: 128 عنصر OSM خام، 38 مسار طريق مسمى، 86 نقطة place، و4 علاقات إدارية/مكان. تطابق أسماء 5 مواقع: الفاو، الخسيف، الجفينة، حاجبة، حصون الأشراف. طريق صنعاء خولان مأرب قرينة ممر فقط؛ الطريق الدائري لم يطابق شارع الأربعين الجنوبي. جميع النقاط والخطوط مرشحة وغير مفعلة للتوصيل."
     }
-  ]
+  ],
+  "osmAdministrativeContext": {
+    "osmRelationId": 9869990,
+    "nameAr": "مديرية مدينة مأرب",
+    "nameEn": "Marib City District",
+    "adminLevel": "6",
+    "sourceTag": "GNS",
+    "geometryFile": "marib-city-administrative-district-boundary.geojson",
+    "status": "administrative_district_context_only",
+    "notEquivalentTo": [
+      "حدود الكتلة العمرانية",
+      "حدود الأحياء",
+      "نطاقات التوصيل"
+    ]
+  }
 }
