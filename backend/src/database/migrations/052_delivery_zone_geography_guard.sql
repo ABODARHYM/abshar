@@ -4,8 +4,9 @@
 CREATE OR REPLACE FUNCTION enforce_delivery_zone_geography()
 RETURNS trigger AS $
 DECLARE
-  validate_locality boolean := NEW.is_active;
+  validate_locality boolean;
 BEGIN
+  validate_locality := NEW.is_active;
   IF TG_OP = 'INSERT' THEN
     validate_locality := true;
   ELSE
