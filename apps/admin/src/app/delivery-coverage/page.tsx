@@ -55,9 +55,9 @@ export default function DeliveryCoveragePage() {
     setZones(zoneRows);
     const firstVerifiedCity = cityRows.find((city: City) => city.geographyStatus === 'verified');
     if ((!cityId || !cityRows.some((city: City) => city.id === cityId && city.geographyStatus === 'verified')) && firstVerifiedCity?.id) setCityId(firstVerifiedCity.id);
-    if (!zoneId && zoneRows.find((zone: Zone) => !zone.district_id)?.id) {
-      setZoneId(zoneRows.find((zone: Zone) => !zone.district_id).id);
-    }
+    const firstVerifiedZone = zoneRows.find((zone: Zone) => zone.city_source_status === 'verified'
+      && (!zone.district_id || zone.district_source_status === 'verified' || zone.district_source_status === 'community_verified'));
+    if ((!zoneId || !zoneRows.some((zone: Zone) => zone.id === zoneId)) && firstVerifiedZone?.id) setZoneId(firstVerifiedZone.id);
   };
 
   useEffect(() => {
@@ -197,7 +197,7 @@ export default function DeliveryCoveragePage() {
       {cities.some((city) => city.geographyStatus === 'legacy_unverified') && <div role="note" className="card mb-4 border border-amber-500/40 text-amber-600">تظهر هنا مدن قديمة غير موثقة لأغراض إعداد التشغيل فقط. لن تظهر للعملاء ولن تصبح قابلة للاختيار العام حتى توثيق المحافظة وربط المدينة بها.</div>}
       <section className="card p-4 mb-4">
         <h2 className="font-black mb-3">إنشاء منطقة تشغيلية جديدة</h2>
-        <form onSubmit={createZone} className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+        <form onSubmit={createZone} className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
           <label className="text-sm">المدينة
             <select className="input w-full mt-1" value={cityId} onChange={(e) => setCityId(e.target.value)} required>
               <option value="">اختر المدينة</option>
@@ -227,9 +227,9 @@ export default function DeliveryCoveragePage() {
             <select className="input w-full mt-1" value={zoneId} onChange={(e) => { setZoneId(e.target.value); setPoints([]); }}>
               <option value="">اختر المنطقة</option>
               {zones.map((zone) => (
-                <option key={zone.id} value={zone.id} disabled={Boolean(zone.district_id && zone.district_source_status !== 'verified' && zone.district_source_status !== 'community_verified')}>
+                <option key={zone.id} value={zone.id} disabled={zone.city_source_status !== 'verified' || Boolean(zone.district_id && zone.district_source_status !== 'verified' && zone.district_source_status !== 'community_verified')}>
                   {zone.city}{zone.district_name_ar ? ` — ${zone.district_name_ar}` : ''} — {zone.name_ar} {zone.coverage_status === 'verified' ? '— معتمدة' : '— غير معتمدة'}
-                  {zone.district_id && zone.district_source_status !== 'verified' && zone.district_source_status !== 'community_verified' ? ' — سجل قديم محجوب' : ''}
+                  {zone.city_source_status !== 'verified' || (zone.district_id && zone.district_source_status !== 'verified' && zone.district_source_status !== 'community_verified') ? ' — جغرافيا غير موثقة' : ''}
                 </option>
               ))}
             </select>
@@ -238,7 +238,7 @@ export default function DeliveryCoveragePage() {
             <input className="input w-full mt-1" value={note} onChange={(e) => setNote(e.target.value)} minLength={8} placeholder="مثال: حدود النطاق راجعها واعتمدها مسؤول التشغيل" />
           </label>
         </div>
-        {selectedZoneIsLegacy && <p className="text-sm text-amber-600 mb-3">هذا سجل قديم مرتبط بحي غير موثق، ولن يسمح النظام باعتماده. أنشئ منطقة جديدة مستقلة عنه.</p>}
+        {selectedZoneIsLegacy && <p className="text-sm text-amber-600 mb-3">هذا النطاق مرتبط بتسلسل جغرافي غير موثق، ولن يسمح النظام باعتماده. وثّق المحافظة والمدينة والحي أولاً.</p>}
         {selectedZone?.is_active && <p className="text-sm text-amber-600 mb-3">أوقف المنطقة من صفحة تعرفة التوصيل أولاً قبل تعديل حدودها. إلغاء الاعتماد يوقفها تلقائياً.</p>}
         <div className="flex flex-wrap gap-2 mb-3">
           <button type="button" className="btn" onClick={() => setPoints((current) => current.slice(0, -1))} disabled={!points.length}>تراجع عن آخر نقطة</button>
