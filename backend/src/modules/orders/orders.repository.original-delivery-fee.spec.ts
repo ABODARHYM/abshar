@@ -67,7 +67,7 @@ describe('OrdersRepository original delivery fee', () => {
     expect(params[20]).toBe('routing_api');
     expect(JSON.parse(String(params[22]))).toMatchObject({
       distanceKm: 4.2, zoneId: 'zone-1', zoneName: 'Zone 1', distanceTierId: 'tier-1',
-      distanceTierMinKm: 4, distanceTierMaxKm: 6, distanceTierFee: 1050,
+      distanceTierMinKm: 4, distanceTierMaxKm: 6, distanceTierFee: 1050, feePerKm: 250,
       distanceSource: 'routing_api', roundingMode: 'nearest_whole_yer', pricingVersion: 2,
     });
   });
