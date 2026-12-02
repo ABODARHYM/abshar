@@ -44,6 +44,7 @@ describe('PricingRepository delivery geography and pricing audit boundaries', ()
       max_distance_km: 2, delivery_fee: 250, is_active: true,
     };
     const clientQuery = jest.fn()
+      .mockResolvedValueOnce({ rows: [{ is_active: false }] })
       .mockResolvedValueOnce({ rows: [row] })
       .mockResolvedValueOnce({ rows: [] });
     const transaction = jest.fn((work: (client: { query: jest.Mock }) => unknown) => work({ query: clientQuery }));
@@ -53,8 +54,10 @@ describe('PricingRepository delivery geography and pricing audit boundaries', ()
       zoneId: 'zone-1', minDistanceKm: 0, maxDistanceKm: 2, deliveryFee: 250,
     }, 'admin-1', 'finance')).resolves.toEqual(row);
 
-    expect(clientQuery.mock.calls[1][0]).toContain('pricing.distance_tier.created');
-    expect(clientQuery.mock.calls[1][1]).toEqual(['admin-1', 'finance', 'tier-1', JSON.stringify(row)]);
+    expect(clientQuery.mock.calls[0][0]).toContain('FROM delivery_zones WHERE id = $1 FOR UPDATE');
+    expect(clientQuery.mock.calls[1][0]).toContain('INSERT INTO delivery_zone_distance_tiers');
+    expect(clientQuery.mock.calls[2][0]).toContain('pricing.distance_tier.created');
+    expect(clientQuery.mock.calls[2][1]).toEqual(['admin-1', 'finance', 'tier-1', JSON.stringify(row)]);
     expect(transaction).toHaveBeenCalledTimes(1);
   });
 
@@ -65,6 +68,8 @@ describe('PricingRepository delivery geography and pricing audit boundaries', ()
     };
     const after = { ...before, delivery_fee: 300 };
     const clientQuery = jest.fn()
+      .mockResolvedValueOnce({ rows: [{ zone_id: 'zone-1' }] })
+      .mockResolvedValueOnce({ rows: [{ is_active: false }] })
       .mockResolvedValueOnce({ rows: [before] })
       .mockResolvedValueOnce({ rows: [after] })
       .mockResolvedValueOnce({ rows: [] });
@@ -74,9 +79,11 @@ describe('PricingRepository delivery geography and pricing audit boundaries', ()
     await expect(repository.updateDistanceTier('tier-1', { deliveryFee: 300 }, 'admin-1', 'admin'))
       .resolves.toEqual(after);
 
-    expect(clientQuery.mock.calls[0][0]).toContain('FOR UPDATE');
-    expect(clientQuery.mock.calls[2][0]).toContain('pricing.distance_tier.updated');
-    expect(clientQuery.mock.calls[2][1]).toEqual([
+    expect(clientQuery.mock.calls[0][0]).toContain('SELECT zone_id FROM delivery_zone_distance_tiers');
+    expect(clientQuery.mock.calls[1][0]).toContain('FROM delivery_zones WHERE id = $1 FOR UPDATE');
+    expect(clientQuery.mock.calls[2][0]).toContain('FROM delivery_zone_distance_tiers WHERE id = $1 FOR UPDATE');
+    expect(clientQuery.mock.calls[4][0]).toContain('pricing.distance_tier.updated');
+    expect(clientQuery.mock.calls[4][1]).toEqual([
       'admin-1', 'admin', 'tier-1', JSON.stringify(before), JSON.stringify(after),
     ]);
   });
