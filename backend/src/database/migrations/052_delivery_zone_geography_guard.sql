@@ -2,12 +2,19 @@
 -- Existing rows are not rewritten; legacy zones remain preserved but cannot be newly activated.
 
 CREATE OR REPLACE FUNCTION enforce_delivery_zone_geography()
-RETURNS trigger AS $$
+RETURNS trigger AS $
+DECLARE
+  validate_locality boolean := NEW.is_active;
 BEGIN
-  IF NEW.district_id IS NOT NULL
-     AND (TG_OP = 'INSERT' OR NEW.is_active
-       OR NEW.city_id IS DISTINCT FROM OLD.city_id
-       OR NEW.district_id IS DISTINCT FROM OLD.district_id) THEN
+  IF TG_OP = 'INSERT' THEN
+    validate_locality := true;
+  ELSE
+    validate_locality := validate_locality
+      OR NEW.city_id IS DISTINCT FROM OLD.city_id
+      OR NEW.district_id IS DISTINCT FROM OLD.district_id;
+  END IF;
+
+  IF NEW.district_id IS NOT NULL AND validate_locality THEN
     IF NOT EXISTS (
       SELECT 1 FROM districts d
       WHERE d.id = NEW.district_id AND d.city_id = NEW.city_id
