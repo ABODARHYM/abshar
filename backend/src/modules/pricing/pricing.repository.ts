@@ -497,52 +497,38 @@ export class PricingRepository {
   async updateZone(
     id: string,
     fields: {
-      baseDeliveryFee?: number;
-      feePerKm?: number;
-      minOrderAmount?: number;
-      freeDeliveryThreshold?: number | null;
-      surgeMultiplier?: number;
-      fuelSurcharge?: number;
-      isActive?: boolean;
+      baseDeliveryFee?: number; feePerKm?: number; minOrderAmount?: number;
+      freeDeliveryThreshold?: number | null; surgeMultiplier?: number; fuelSurcharge?: number; isActive?: boolean;
     },
+    actorId: string, actorRole: string | null,
   ): Promise<ZoneRow | null> {
     const sets: string[] = [];
     const params: unknown[] = [];
-    let i = 1;
-
     const map: Array<[string, unknown]> = [
-      ['base_delivery_fee', fields.baseDeliveryFee],
-      ['fee_per_km', fields.feePerKm],
-      ['min_order_amount', fields.minOrderAmount],
-      ['free_delivery_threshold', fields.freeDeliveryThreshold],
-      ['surge_multiplier', fields.surgeMultiplier],
-      ['fuel_surcharge', fields.fuelSurcharge],
-      ['is_active', fields.isActive],
+      ['base_delivery_fee', fields.baseDeliveryFee], ['fee_per_km', fields.feePerKm],
+      ['min_order_amount', fields.minOrderAmount], ['free_delivery_threshold', fields.freeDeliveryThreshold],
+      ['surge_multiplier', fields.surgeMultiplier], ['fuel_surcharge', fields.fuelSurcharge], ['is_active', fields.isActive],
     ];
-
     for (const [col, val] of map) {
-      if (val !== undefined) {
-        sets.push(`${col} = $${i++}`);
-        params.push(val);
-      }
+      if (val !== undefined) { params.push(val); sets.push(`${col} = $${params.length}`); }
     }
-
-    if (sets.length === 0) return this.getZoneById(id);
-
-    params.push(id);
-    const r = await this.db.query<ZoneRow>(
-      `
-      UPDATE delivery_zones
-      SET ${sets.join(', ')}, updated_at = now()
-      WHERE id = $${i}
-      RETURNING id, city, name_ar, name_en, city_id, district_id,
-                base_delivery_fee, fee_per_km, min_order_amount,
-                free_delivery_threshold, surge_multiplier, fuel_surcharge,
-                is_active
-      `,
-      params,
-    );
-    return r.rows[0] ?? null;
+    if (!sets.length) return this.getZoneById(id);
+    return this.db.transaction(async (client) => {
+      const before = await client.query('SELECT * FROM delivery_zones WHERE id = $1 FOR UPDATE', [id]);
+      if (!before.rows[0]) return null;
+      params.push(id);
+      const result = await client.query<ZoneRow>(
+        `UPDATE delivery_zones SET ${sets.join(', ')}, updated_at = now()
+         WHERE id = $${params.length} RETURNING *`, params,
+      );
+      const updated = result.rows[0];
+      await client.query(
+        `INSERT INTO audit_logs(actor_user_id,actor_role,action,entity_type,entity_id,old_value,new_value)
+         VALUES($1,$2,'pricing.delivery_zone.updated','delivery_zone',$3,$4::jsonb,$5::jsonb)`,
+        [actorId, actorRole, id, JSON.stringify(before.rows[0]), JSON.stringify(updated)],
+      );
+      return updated;
+    });
   }
 
   async updatePricingSettings(
