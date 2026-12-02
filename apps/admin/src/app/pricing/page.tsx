@@ -12,7 +12,7 @@ type Zone = {
 };
 type Tier = {
   id: string; zone_id: string; min_distance_km: string | number;
-  max_distance_km: string | number | null; delivery_fee: string | number; is_active: boolean;
+  max_distance_km: string | number | null; delivery_fee: string | number; fee_per_km: string | number; is_active: boolean;
 };
 
 function hasCompleteDistanceCoverage(tiers: Tier[]): boolean {
@@ -23,7 +23,7 @@ function hasCompleteDistanceCoverage(tiers: Tier[]): boolean {
     const tier = active[index];
     const min = Number(tier.min_distance_km);
     const max = tier.max_distance_km === null ? null : Number(tier.max_distance_km);
-    const fee = Number(tier.delivery_fee);
+    const fee = Number(tier.fee_per_km);
     if (!Number.isFinite(min) || min < 0 || !Number.isFinite(fee) || fee <= 0
         || (max !== null && (!Number.isFinite(max) || max <= min))) return false;
     if (max === null) return index === active.length - 1;
@@ -40,7 +40,7 @@ export default function PricingPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [routingConfigured, setRoutingConfigured] = useState(false);
-  const [form, setForm] = useState({ minDistanceKm: '0', maxDistanceKm: '2', deliveryFee: '' });
+  const [form, setForm] = useState({ minDistanceKm: '0', maxDistanceKm: '2', feePerKm: '250' });
   const [editingTierId, setEditingTierId] = useState<string | null>(null);
   const [editingFee, setEditingFee] = useState('');
   const [editingMin, setEditingMin] = useState('');
@@ -99,22 +99,22 @@ export default function PricingPage() {
     setSaving(true); setError('');
     const minDistanceKm = Number(form.minDistanceKm);
     const maxDistanceKm = form.maxDistanceKm.trim() === '' ? null : Number(form.maxDistanceKm);
-    const deliveryFee = Number(form.deliveryFee);
+    const feePerKm = Number(form.feePerKm);
     if (!Number.isFinite(minDistanceKm) || minDistanceKm < 0
         || (maxDistanceKm !== null && (!Number.isFinite(maxDistanceKm) || maxDistanceKm <= minDistanceKm))
-        || !form.deliveryFee.trim() || !Number.isFinite(deliveryFee) || deliveryFee <= 0) {
-      setError('تحقق من حدود المسافة، وأدخل رسوماً موجبة أكبر من صفر.');
+        || !form.feePerKm.trim() || !Number.isFinite(feePerKm) || feePerKm <= 0) {
+      setError('تحقق من حدود المسافة، وأدخل سعراً لكل كيلومتر أكبر من صفر.');
       setSaving(false);
       return;
     }
     try {
       const response = await authFetch(`/api/v1/pricing/zones/${zoneId}/distance-tiers`, {
         method: 'POST',
-        body: JSON.stringify({ minDistanceKm, maxDistanceKm, deliveryFee }),
+        body: JSON.stringify({ minDistanceKm, maxDistanceKm, feePerKm }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.message || 'تعذر حفظ شريحة المسافة');
-      setForm({ minDistanceKm: maxDistanceKm === null ? '0' : String(maxDistanceKm), maxDistanceKm: '', deliveryFee: '' });
+      setForm({ minDistanceKm: maxDistanceKm === null ? '0' : String(maxDistanceKm), maxDistanceKm: '', feePerKm: '250' });
       await loadTiers();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'تعذر حفظ الشريحة');
@@ -124,17 +124,17 @@ export default function PricingPage() {
   const saveTier = async (id: string) => {
     const minDistanceKm = Number(editingMin);
     const maxDistanceKm = editingMax.trim() === '' ? null : Number(editingMax);
-    const deliveryFee = Number(editingFee);
+    const feePerKm = Number(editingFee);
     if (!Number.isFinite(minDistanceKm) || minDistanceKm < 0
         || (maxDistanceKm !== null && (!Number.isFinite(maxDistanceKm) || maxDistanceKm <= minDistanceKm))
-        || !editingFee.trim() || !Number.isFinite(deliveryFee) || deliveryFee <= 0) {
+        || !editingFee.trim() || !Number.isFinite(feePerKm) || feePerKm <= 0) {
       setError('تحقق من حدود المسافة، وأدخل رسوماً موجبة أكبر من صفر قبل الحفظ.');
       return;
     }
     if (!confirm('سيُطبّق تعديل حدود الشريحة ورسومها على الطلبات القادمة فقط، ولن تتغير رسوم الطلبات السابقة. هل تريد المتابعة؟')) return;
     setSaving(true); setError('');
     try {
-      const updatePayload = selectedZoneForTiers?.is_active ? { deliveryFee } : { minDistanceKm, maxDistanceKm, deliveryFee };
+      const updatePayload = selectedZoneForTiers?.is_active ? { feePerKm } : { minDistanceKm, maxDistanceKm, feePerKm };
       const response = await authFetch(`/api/v1/pricing/distance-tiers/${id}`, {
         method: 'PATCH', body: JSON.stringify(updatePayload),
       });
@@ -208,7 +208,7 @@ export default function PricingPage() {
             <div className="text-xs text-[var(--text-muted)] mt-1">المحافظة: {selected?.governorate_name_ar || 'غير موثقة'} — الحي: {selected?.district_name_ar || 'نطاق المدينة'} — التغطية: {selected?.coverage_status === 'verified' ? 'معتمدة' : 'غير معتمدة'} — التشغيل: {selected?.is_active ? 'نشط' : 'متوقف'}</div>
             <div className="text-xs mt-1">شرائح الرسوم النشطة: {activeTierCount} — تغطية المسافات: {completeDistanceCoverage ? 'متصلة من صفر إلى نهاية مفتوحة' : 'غير مكتملة'} — مزود الطرق: {routingConfigured ? 'ORS مضبوط' : 'غير مهيأ'}</div>
             {!selected?.is_active && hasActiveTier && <div className="text-xs text-amber-600 mt-1">راجع استمرارية حدود الشرائح وتغطية كامل المسافات المطلوبة؛ أي مسافة لا تطابق شريحة نشطة لن تحصل على عرض سعر.</div>}
-            {!selected?.is_active && !hasActiveTier && <div className="text-xs text-amber-600 mt-1">أضف شرائح مسافة برسوم موجبة قبل تفعيل المنطقة.</div>}
+            {!selected?.is_active && !hasActiveTier && <div className="text-xs text-amber-600 mt-1">أضف شرائح مسافة بسعر موجب لكل كيلومتر قبل تفعيل المنطقة.</div>}
             {!selected?.is_active && hasActiveTier && !completeDistanceCoverage && <div className="text-xs text-amber-600 mt-1">يجب أن تبدأ أول شريحة من 0 كم، وأن تتصل الشرائح دون فجوات، وتنتهي شريحة أخيرة بنهاية مفتوحة.</div>}
             {!selected?.is_active && !routingConfigured && <div className="text-xs text-amber-600 mt-1">يجب ضبط عنوان ORS الرسمي ومفتاح ROUTING_API_KEY في إعدادات Backend Staging.</div>}
             {selected?.is_active && <div className="text-xs text-amber-600 mt-1">المنطقة نشطة: يمكن تعديل الرسوم للطلبات الجديدة، لكن يجب إيقاف المنطقة قبل تغيير حدود الشرائح أو إيقاف شريحة.</div>}
@@ -235,13 +235,13 @@ export default function PricingPage() {
           <label className="text-sm">إلى المسافة (كم)
             <input className="input w-full mt-1" type="number" min="0" step="0.01" placeholder="اتركه فارغاً للنهاية المفتوحة" value={form.maxDistanceKm} onChange={(e) => setForm({ ...form, maxDistanceKm: e.target.value })} />
           </label>
-          <label className="text-sm">رسوم التوصيل
-            <input className="input w-full mt-1" type="number" min="0.01" step="0.01" required value={form.deliveryFee} onChange={(e) => setForm({ ...form, deliveryFee: e.target.value })} />
+          <label className="text-sm">السعر لكل كيلومتر (ريال يمني)
+            <input className="input w-full mt-1" type="number" min="0.01" step="0.01" required value={form.feePerKm} onChange={(e) => setForm({ ...form, deliveryFee: e.target.value })} />
           </label>
-          <button className="btn btn-primary" type="submit" disabled={saving || !zoneId || !form.deliveryFee.trim() || Number(form.deliveryFee) <= 0}>{saving ? 'جارٍ الحفظ...' : 'إضافة الشريحة'}</button>
+          <button className="btn btn-primary" type="submit" disabled={saving || !zoneId || !form.feePerKm.trim() || Number(form.feePerKm) <= 0}>{saving ? 'جارٍ الحفظ...' : 'إضافة الشريحة'}</button>
         </form>
         <p className="text-xs text-[var(--text-muted)] mt-3">يمكنك تحديد بداية ونهاية كل شريحة بنفسك لكل منطقة. اترك النهاية فارغة إذا كانت الشريحة مفتوحة المسافة. يمنع النظام التداخل بين الشرائح النشطة.</p>
-        <p className="text-xs text-[var(--text-muted)] mt-3">تُحسب الرسوم من مسافة الطريق عبر مزود التوجيه المهيأ. لا تُضاف أسعار افتراضية، وأضف الشرائح المطلوبة لتغطية مسافات المنطقة؛ أي مسافة لا تطابق شريحة نشطة لن تحصل على عرض سعر.</p>
+        <p className="text-xs text-[var(--text-muted)] mt-3">تُحسب الرسوم من مسافة الطريق عبر مزود التوجيه المهيأ. السعر الافتراضي 250 ريالاً لكل كيلومتر، ويمكن تعديله لكل شريحة؛ وأضف الشرائح المطلوبة لتغطية مسافات المنطقة؛ أي مسافة لا تطابق شريحة نشطة لن تحصل على عرض سعر.</p>
         <p className="text-xs mt-2">حالة إعداد عنوان مزود الطرق: {routingConfigured ? 'عنوان HTTPS مضبوط (لم يُجرَ اختبار اتصال فعلي بعد)' : 'غير مهيأ أو غير صالح — يجب ضبط ROUTING_API_URL وROUTING_API_KEY في Render.'}</p>
       </section>
       <section className="card p-4">
@@ -263,8 +263,8 @@ export default function PricingPage() {
                 </td>
                 <td className="p-2 font-bold">
                   {editingTierId === t.id
-                    ? <input aria-label="رسوم الشريحة الجديدة" className="input w-28" type="number" min="0.01" step="0.01" value={editingFee} onChange={(e) => setEditingFee(e.target.value)} />
-                    : Number(t.delivery_fee).toLocaleString('ar-YE')}
+                    ? <input aria-label="السعر لكل كيلومتر" className="input w-28" type="number" min="0.01" step="0.01" value={editingFee} onChange={(e) => setEditingFee(e.target.value)} />
+                    : Number(t.fee_per_km).toLocaleString('ar-YE')}
                 </td>
                 <td className="p-2">{t.is_active ? 'نشطة' : 'متوقفة'}</td>
                 <td className="p-2 whitespace-nowrap">
@@ -272,7 +272,7 @@ export default function PricingPage() {
                     <button type="button" className="text-emerald-600 font-bold ml-3" disabled={saving} onClick={() => saveTier(t.id)}>حفظ</button>
                     <button type="button" className="text-[var(--text-muted)] font-bold" disabled={saving} onClick={() => { setEditingTierId(null); setEditingFee(''); setEditingMin(''); setEditingMax(''); }}>إلغاء</button>
                   </> : <>
-                    <button type="button" className="text-blue-600 font-bold ml-3" disabled={saving} onClick={() => { setEditingTierId(t.id); setEditingFee(String(t.delivery_fee)); setEditingMin(String(t.min_distance_km)); setEditingMax(t.max_distance_km === null ? '' : String(t.max_distance_km)); }}>تعديل الشريحة</button>
+                    <button type="button" className="text-blue-600 font-bold ml-3" disabled={saving} onClick={() => { setEditingTierId(t.id); setEditingFee(String(t.fee_per_km)); setEditingMin(String(t.min_distance_km)); setEditingMax(t.max_distance_km === null ? '' : String(t.max_distance_km)); }}>تعديل الشريحة</button>
                     {t.is_active
                       ? <button type="button" className="text-red-500 font-bold ml-3" disabled={saving || selectedZoneForTiers?.is_active} onClick={() => deactivate(t.id)}>إيقاف</button>
                       : <button type="button" className="text-emerald-600 font-bold" disabled={saving || selectedZoneForTiers?.is_active} onClick={() => reactivate(t.id)}>إعادة تفعيل</button>}
