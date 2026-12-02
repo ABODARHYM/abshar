@@ -15,6 +15,23 @@ type Tier = {
   max_distance_km: string | number | null; delivery_fee: string | number; is_active: boolean;
 };
 
+function hasCompleteDistanceCoverage(tiers: Tier[]): boolean {
+  const active = tiers.filter((tier) => tier.is_active)
+    .slice().sort((a, b) => Number(a.min_distance_km) - Number(b.min_distance_km));
+  if (!active.length || Number(active[0].min_distance_km) !== 0) return false;
+  for (let index = 0; index < active.length; index++) {
+    const tier = active[index];
+    const min = Number(tier.min_distance_km);
+    const max = tier.max_distance_km === null ? null : Number(tier.max_distance_km);
+    const fee = Number(tier.delivery_fee);
+    if (!Number.isFinite(min) || min < 0 || !Number.isFinite(fee) || fee <= 0
+        || (max !== null && (!Number.isFinite(max) || max <= min))) return false;
+    if (max === null) return index === active.length - 1;
+    if (index === active.length - 1 || Number(active[index + 1].min_distance_km) !== max) return false;
+  }
+  return false;
+}
+
 export default function PricingPage() {
   const [zones, setZones] = useState<Zone[]>([]);
   const [zoneId, setZoneId] = useState('');
@@ -180,15 +197,17 @@ export default function PricingPage() {
           || (selected.district_id && selected.district_source_status !== 'verified' && selected.district_source_status !== 'community_verified')));
         const activeTierCount = tiers.filter((tier) => tier.is_active).length;
         const hasActiveTier = activeTierCount > 0;
+        const completeDistanceCoverage = hasCompleteDistanceCoverage(tiers);
         const canActivate = selected?.coverage_status === 'verified' && !legacy
-          && hasActiveTier && routingConfigured;
+          && completeDistanceCoverage && routingConfigured;
         return <section className="card p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="font-bold">حالة تشغيل المنطقة</div>
             <div className="text-xs text-[var(--text-muted)] mt-1">المحافظة: {selected?.governorate_name_ar || 'غير موثقة'} — الحي: {selected?.district_name_ar || 'نطاق المدينة'} — التغطية: {selected?.coverage_status === 'verified' ? 'معتمدة' : 'غير معتمدة'} — التشغيل: {selected?.is_active ? 'نشط' : 'متوقف'}</div>
-            <div className="text-xs mt-1">شرائح الرسوم النشطة: {activeTierCount} — مزود الطرق: {routingConfigured ? 'ORS مضبوط' : 'غير مهيأ'}</div>
+            <div className="text-xs mt-1">شرائح الرسوم النشطة: {activeTierCount} — تغطية المسافات: {completeDistanceCoverage ? 'متصلة من صفر إلى نهاية مفتوحة' : 'غير مكتملة'} — مزود الطرق: {routingConfigured ? 'ORS مضبوط' : 'غير مهيأ'}</div>
             {!selected?.is_active && hasActiveTier && <div className="text-xs text-amber-600 mt-1">راجع استمرارية حدود الشرائح وتغطية كامل المسافات المطلوبة؛ أي مسافة لا تطابق شريحة نشطة لن تحصل على عرض سعر.</div>}
-            {!selected?.is_active && !hasActiveTier && <div className="text-xs text-amber-600 mt-1">أضف شريحة مسافة نشطة واحدة على الأقل قبل تفعيل المنطقة.</div>}
+            {!selected?.is_active && !hasActiveTier && <div className="text-xs text-amber-600 mt-1">أضف شرائح مسافة برسوم موجبة قبل تفعيل المنطقة.</div>}
+            {!selected?.is_active && hasActiveTier && !completeDistanceCoverage && <div className="text-xs text-amber-600 mt-1">يجب أن تبدأ أول شريحة من 0 كم، وأن تتصل الشرائح دون فجوات، وتنتهي شريحة أخيرة بنهاية مفتوحة.</div>}
             {!selected?.is_active && !routingConfigured && <div className="text-xs text-amber-600 mt-1">يجب ضبط عنوان ORS الرسمي ومفتاح ROUTING_API_KEY في إعدادات Backend Staging.</div>}
           </div>
           <button type="button" className="btn btn-primary" disabled={saving || legacy || (selected?.is_active ? false : !canActivate)} onClick={async () => {
