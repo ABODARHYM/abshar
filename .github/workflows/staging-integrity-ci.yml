@@ -132,3 +132,15 @@ jobs:
         env:
           ABSHER_API_ORIGIN: https://absher-bi-backend-staging.onrender.com
         run: npm run build
+
+  geography:
+    name: Marib geography registry safety validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate source provenance and delivery safety invariants
+        run: python scripts/geography/validate_marib_registry.py

@@ -1,0 +1,30 @@
+name: Marib geography registry validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'docs/geography/**'
+      - 'scripts/geography/**'
+      - '.github/workflows/marib-geography-validation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/geography/**'
+      - 'scripts/geography/**'
+      - '.github/workflows/marib-geography-validation.yml'
+permissions:
+  contents: read
+concurrency:
+  group: marib-geography-validation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate-registry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate source links, identifiers, and delivery safety invariants
+        run: python scripts/geography/validate_marib_registry.py
