@@ -134,4 +134,19 @@ export class GeographyService {
     return {id:row.id,governorateId:row.governorate_id,nameAr:row.name_ar,nameEn:row.name_en,slug:row.slug,sourceName:row.source_name,sourceUrl:row.source_url,sourceUpdatedAt:row.source_updated_at,isActive:row.is_active};
   }
 
+
+  async listGovernoratesForAdmin() {
+    return (await this.repo.listGovernoratesForAdmin()).map((g:any)=>({
+      id:g.id,countryCode:g.country_code,nameAr:g.name_ar,nameEn:g.name_en,slug:g.slug,
+      sourceName:g.source_name,sourceUrl:g.source_url,sourceUpdatedAt:g.source_updated_at,isActive:g.is_active,
+    }));
+  }
+
+  async listAdministrativeDistrictsForAdmin(governorateId:string) {
+    return (await this.repo.listAdministrativeDistrictsForAdmin(governorateId)).map((d:any)=>({
+      id:d.id,governorateId:d.governorate_id,nameAr:d.name_ar,nameEn:d.name_en,slug:d.slug,
+      sourceName:d.source_name,sourceUrl:d.source_url,sourceUpdatedAt:d.source_updated_at,isActive:d.is_active,
+    }));
+  }
+
 }
