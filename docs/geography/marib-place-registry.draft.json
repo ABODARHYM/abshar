@@ -507,6 +507,22 @@
       "verificationStatus": "pending_independent_verification",
       "coordinates": null,
       "geometry": null
+    },
+    {
+      "id": "MARIB-LOCALITY-12",
+      "entityType": "delivery_locality_candidate",
+      "localityType": "neighborhood_or_locality_pending_classification",
+      "nameAr": "جو النسيم",
+      "nameEn": "Jaw Al Naseem",
+      "description": "منطقة مدرجة ضمن مناطق مدينة مأرب في تقرير وحدة تنفيذية لعام 2022؛ أورد التقرير 12 حياً و8 مخيمات ضمن تصنيفه وقت إعداد التقرير.",
+      "sourceIds": [
+        "EXU-MARIB-SEMIANNUAL-2022"
+      ],
+      "sourceNote": "مرشح إضافي ظهر في مصدر مؤسسي مستقل ولم يكن ضمن قائمة المستخدم الأصلية؛ أعداد الأحياء والمخيمات تاريخية (2022) ولا تمثل حدوداً أو أعداداً حالية.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "boundary": null,
+      "deliveryEnabled": false
     }
   ],
   "importRules": [
@@ -526,7 +542,8 @@
         "MARIB-LOCALITY-02",
         "MARIB-LOCALITY-03",
         "MARIB-LOCALITY-05",
-        "MARIB-LOCALITY-09"
+        "MARIB-LOCALITY-09",
+        "MARIB-LOCALITY-12"
       ],
       "sourceIds": [
         "EXU-MARIB-SEMIANNUAL-2022"
