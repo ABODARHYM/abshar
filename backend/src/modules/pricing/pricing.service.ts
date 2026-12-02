@@ -371,6 +371,10 @@ export class PricingService {
     if (!zone) {
       throw new NotFoundException({ code: ErrorCode.NotFound, message: 'Delivery zone not found' });
     }
+    if (zone.is_active) {
+      throw new BadRequestException({ code: ErrorCode.ValidationFailed,
+        message: 'أوقف منطقة التوصيل أولاً قبل إضافة شرائح مسافة جديدة.' });
+    }
     if (!(await this.repo.isZoneGeographyVerified(zone.id))) {
       throw new BadRequestException({ code: ErrorCode.ValidationFailed,
         message: 'لا يمكن إعداد رسوم هذه المنطقة قبل توثيق المحافظة والمدينة والحي المرتبط بها.' });
@@ -379,6 +383,10 @@ export class PricingService {
       return await this.repo.createDistanceTier(input, actorId, actorRole);
     } catch (error) {
       const e = error as { code?: string; constraint?: string };
+      if (e.constraint === 'delivery_zones_distance_tiers_zone_inactive') {
+        throw new BadRequestException({ code: ErrorCode.ValidationFailed,
+          message: 'أوقف منطقة التوصيل أولاً قبل إضافة شرائح مسافة جديدة.' });
+      }
       if (e.code === '23514' || e.code === '23505') {
         throw new BadRequestException({
           code: ErrorCode.ValidationFailed,
@@ -513,7 +521,17 @@ export class PricingService {
           message: 'لا يمكن تفعيل التوصيل قبل إعداد عنوان HTTPS صالح وآمن لمزود مسافة الطريق.' });
       }
     }
-    const z = await this.repo.updateZone(id, dto, actorId, actorRole);
+    let z: ZoneRow | null;
+    try {
+      z = await this.repo.updateZone(id, dto, actorId, actorRole);
+    } catch (error) {
+      const e = error as { code?: string; constraint?: string };
+      if (e.constraint === 'delivery_zones_distance_tiers_complete') {
+        throw new BadRequestException({ code: ErrorCode.ValidationFailed,
+          message: 'لا يمكن تفعيل المنطقة قبل تغطية المسافات من صفر كم إلى نهاية مفتوحة بشرائح متصلة، برسوم موجبة لكل شريحة.' });
+      }
+      throw error;
+    }
     if (!z) {
       throw new NotFoundException({
         code: ErrorCode.NotFound,
