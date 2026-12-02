@@ -265,4 +265,76 @@ export class GeographyRepository {
     ]);
     return { cities: cities.rows, districts: districts.rows, areas: areas.rows };
   }
+
+  async createGovernorate(input: { nameAr:string; nameEn:string; slug:string; sourceName:string; sourceUrl:string; sourceUpdatedAt:string }, actorId:string, actorRole:string|null) {
+    return this.db.transaction(async client => {
+      const inserted = await client.query(
+        `INSERT INTO governorates(name_ar,name_en,slug,source_name,source_url,source_updated_at)
+         VALUES($1,$2,$3,$4,$5,$6::date) RETURNING *`,
+        [input.nameAr,input.nameEn,input.slug,input.sourceName,input.sourceUrl,input.sourceUpdatedAt],
+      );
+      const row=inserted.rows[0];
+      await client.query(
+        `INSERT INTO audit_logs(actor_user_id,actor_role,action,entity_type,entity_id,old_value,new_value)
+         VALUES($1,$2,'geography.governorate.created','governorate',$3,NULL,$4::jsonb)`,
+        [actorId,actorRole,row.id,JSON.stringify(row)],
+      );
+      return row;
+    });
+  }
+
+  async updateGovernorate(id:string,input:{nameAr:string;nameEn:string;slug:string;sourceName:string;sourceUrl:string;sourceUpdatedAt:string;isActive:boolean},actorId:string,actorRole:string|null) {
+    return this.db.transaction(async client => {
+      const before=await client.query('SELECT * FROM governorates WHERE id=$1 FOR UPDATE',[id]);
+      if(!before.rows[0]) return null;
+      const updated=await client.query(
+        `UPDATE governorates SET name_ar=$2,name_en=$3,slug=$4,source_name=$5,source_url=$6,
+          source_updated_at=$7::date,is_active=$8,updated_at=now() WHERE id=$1 RETURNING *`,
+        [id,input.nameAr,input.nameEn,input.slug,input.sourceName,input.sourceUrl,input.sourceUpdatedAt,input.isActive],
+      );
+      await client.query(
+        `INSERT INTO audit_logs(actor_user_id,actor_role,action,entity_type,entity_id,old_value,new_value)
+         VALUES($1,$2,'geography.governorate.updated','governorate',$3,$4::jsonb,$5::jsonb)`,
+        [actorId,actorRole,id,JSON.stringify(before.rows[0]),JSON.stringify(updated.rows[0])],
+      );
+      return updated.rows[0];
+    });
+  }
+
+  async createAdministrativeDistrict(governorateId:string,input:{nameAr:string;nameEn:string;slug:string;sourceName:string;sourceUrl:string;sourceUpdatedAt:string},actorId:string,actorRole:string|null) {
+    return this.db.transaction(async client => {
+      const parent=await client.query(
+        `SELECT id FROM governorates WHERE id=$1 AND is_active=true
+         AND NULLIF(BTRIM(source_name),'') IS NOT NULL AND NULLIF(BTRIM(source_url),'') IS NOT NULL
+         AND source_updated_at IS NOT NULL FOR UPDATE`,[governorateId]);
+      if(!parent.rows[0]) return null;
+      const inserted=await client.query(
+        `INSERT INTO administrative_districts(governorate_id,name_ar,name_en,slug,source_name,source_url,source_updated_at)
+         VALUES($1,$2,$3,$4,$5,$6,$7::date) RETURNING *`,
+        [governorateId,input.nameAr,input.nameEn,input.slug,input.sourceName,input.sourceUrl,input.sourceUpdatedAt]);
+      const row=inserted.rows[0];
+      await client.query(
+        `INSERT INTO audit_logs(actor_user_id,actor_role,action,entity_type,entity_id,old_value,new_value)
+         VALUES($1,$2,'geography.administrative_district.created','administrative_district',$3,NULL,$4::jsonb)`,
+        [actorId,actorRole,row.id,JSON.stringify(row)]);
+      return row;
+    });
+  }
+
+  async updateAdministrativeDistrict(id:string,input:{nameAr:string;nameEn:string;slug:string;sourceName:string;sourceUrl:string;sourceUpdatedAt:string;isActive:boolean},actorId:string,actorRole:string|null) {
+    return this.db.transaction(async client => {
+      const before=await client.query('SELECT * FROM administrative_districts WHERE id=$1 FOR UPDATE',[id]);
+      if(!before.rows[0]) return null;
+      const updated=await client.query(
+        `UPDATE administrative_districts SET name_ar=$2,name_en=$3,slug=$4,source_name=$5,source_url=$6,
+         source_updated_at=$7::date,is_active=$8,updated_at=now() WHERE id=$1 RETURNING *`,
+        [id,input.nameAr,input.nameEn,input.slug,input.sourceName,input.sourceUrl,input.sourceUpdatedAt,input.isActive]);
+      await client.query(
+        `INSERT INTO audit_logs(actor_user_id,actor_role,action,entity_type,entity_id,old_value,new_value)
+         VALUES($1,$2,'geography.administrative_district.updated','administrative_district',$3,$4::jsonb,$5::jsonb)`,
+        [actorId,actorRole,id,JSON.stringify(before.rows[0]),JSON.stringify(updated.rows[0])]);
+      return updated.rows[0];
+    });
+  }
+
 }
