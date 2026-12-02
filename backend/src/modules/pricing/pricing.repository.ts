@@ -159,21 +159,27 @@ export class PricingRepository {
 
   async updateZoneCoverage(input: {
     zoneId: string; geojson: Record<string, unknown> | null;
-    status: 'unverified' | 'verified' | 'rejected'; actorId: string; note: string;
+    status: 'unverified' | 'verified' | 'rejected'; actorId: string; actorRole: string | null; note: string;
   }): Promise<boolean> {
-    const r = await this.db.query<{ id: string }>(
-      `UPDATE delivery_zones SET
-         coverage_geojson = $2::jsonb,
-         coverage_status = $3::text,
-         coverage_verified_at = CASE WHEN $3::text = 'verified' THEN now() ELSE NULL END,
-         coverage_verified_by = CASE WHEN $3::text = 'verified' THEN $4::uuid ELSE NULL END,
-         coverage_verification_note = $5,
-         is_active = CASE WHEN $3::text <> 'verified' THEN false ELSE is_active END,
-         updated_at = now()
-       WHERE id = $1 RETURNING id`,
-      [input.zoneId, input.geojson ? JSON.stringify(input.geojson) : null, input.status, input.actorId, input.note],
-    );
-    return r.rows.length > 0;
+    return this.db.transaction(async (client) => {
+      const before = await client.query('SELECT * FROM delivery_zones WHERE id = $1 FOR UPDATE', [input.zoneId]);
+      if (!before.rows[0]) return false;
+      const updated = await client.query(
+        `UPDATE delivery_zones SET coverage_geojson = $2::jsonb, coverage_status = $3::text,
+           coverage_verified_at = CASE WHEN $3::text = 'verified' THEN now() ELSE NULL END,
+           coverage_verified_by = CASE WHEN $3::text = 'verified' THEN $4::uuid ELSE NULL END,
+           coverage_verification_note = $5,
+           is_active = CASE WHEN $3::text <> 'verified' THEN false ELSE is_active END,
+           updated_at = now() WHERE id = $1 RETURNING *`,
+        [input.zoneId, input.geojson ? JSON.stringify(input.geojson) : null, input.status, input.actorId, input.note],
+      );
+      await client.query(
+        `INSERT INTO audit_logs(actor_user_id,actor_role,action,entity_type,entity_id,old_value,new_value)
+         VALUES($1,$2,'pricing.zone.coverage.updated','delivery_zone',$3,$4::jsonb,$5::jsonb)`,
+        [input.actorId, input.actorRole, input.zoneId, JSON.stringify(before.rows[0]), JSON.stringify(updated.rows[0])],
+      );
+      return updated.rows.length > 0;
+    });
   }
 
   async listDistanceTiers(zoneId: string): Promise<DistanceTierRow[]> {
