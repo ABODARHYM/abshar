@@ -431,7 +431,11 @@ export class PricingService {
       }
       return row;
     } catch (error) {
-      const e = error as { code?: string };
+      const e = error as { code?: string; constraint?: string };
+      if (e.constraint === 'delivery_zones_active_distance_tier_boundaries') {
+        throw new BadRequestException({ code: ErrorCode.ValidationFailed,
+          message: 'أوقف منطقة التوصيل أولاً قبل تغيير حدود الشريحة أو حالتها؛ يمكن تعديل الرسوم فقط أثناء التشغيل.' });
+      }
       if (e.code === '23514' || e.code === '23505') {
         throw new BadRequestException({
           code: ErrorCode.ValidationFailed,
