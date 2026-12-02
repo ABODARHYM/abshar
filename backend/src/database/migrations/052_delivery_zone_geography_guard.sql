@@ -4,13 +4,18 @@
 CREATE OR REPLACE FUNCTION enforce_delivery_zone_geography()
 RETURNS trigger AS $$
 BEGIN
-  IF NEW.district_id IS NOT NULL AND NOT EXISTS (
-    SELECT 1 FROM districts d
-    WHERE d.id = NEW.district_id AND d.city_id = NEW.city_id
-  ) THEN
-    RAISE EXCEPTION 'Delivery locality must belong to the selected city'
-      USING ERRCODE = '23514',
-            CONSTRAINT = 'delivery_zones_locality_city_match';
+  IF NEW.district_id IS NOT NULL
+     AND (TG_OP = 'INSERT' OR NEW.is_active
+       OR NEW.city_id IS DISTINCT FROM OLD.city_id
+       OR NEW.district_id IS DISTINCT FROM OLD.district_id) THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM districts d
+      WHERE d.id = NEW.district_id AND d.city_id = NEW.city_id
+    ) THEN
+      RAISE EXCEPTION 'Delivery locality must belong to the selected city'
+        USING ERRCODE = '23514',
+              CONSTRAINT = 'delivery_zones_locality_city_match';
+    END IF;
   END IF;
 
   IF NEW.is_active AND NOT EXISTS (
