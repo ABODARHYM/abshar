@@ -480,9 +480,11 @@ export class GeographyRepository {
 
   async createDeliveryLocality(cityId:string,input:{nameAr:string;nameEn:string;slug:string;localityType:string;sourceName:string;sourceUrl:string;sourceUpdatedAt:string},actorId:string,actorRole:string|null) {
     return this.db.transaction(async client=>{
-      const parent=await client.query(`SELECT id FROM cities WHERE id=$1 AND is_active=true
-        AND NULLIF(BTRIM(source_name),'') IS NOT NULL AND NULLIF(BTRIM(source_url),'') IS NOT NULL
-        AND source_updated_at IS NOT NULL FOR UPDATE`,[cityId]);
+      const parent=await client.query(`SELECT c.id FROM cities c JOIN governorates g ON g.id=c.governorate_id
+        WHERE c.id=$1 AND c.is_active=true AND g.is_active=true
+        AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
+        AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
+        FOR UPDATE OF c`,[cityId]);
       if(!parent.rows[0]) return null;
       const inserted=await client.query(`INSERT INTO districts(city_id,name_ar,name_en,slug,locality_type,source_status,source_name,source_url,source_updated_at)
         VALUES($1,$2,$3,$4,$5,'verified',$6,$7,$8::date) RETURNING *`,
@@ -524,10 +526,11 @@ export class GeographyRepository {
 
   async createArea(districtId:string,input:{nameAr:string;nameEn:string;slug:string;sourceName:string;sourceUrl:string;sourceUpdatedAt:string},actorId:string,actorRole:string|null) {
     return this.db.transaction(async client=>{
-      const parent=await client.query(`SELECT d.id FROM districts d JOIN cities c ON c.id=d.city_id
-        WHERE d.id=$1 AND d.is_active=true AND c.is_active=true
+      const parent=await client.query(`SELECT d.id FROM districts d JOIN cities c ON c.id=d.city_id JOIN governorates g ON g.id=c.governorate_id
+        WHERE d.id=$1 AND d.is_active=true AND c.is_active=true AND g.is_active=true
         AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
         AND NULLIF(BTRIM(d.source_name),'') IS NOT NULL AND NULLIF(BTRIM(d.source_url),'') IS NOT NULL AND d.source_updated_at IS NOT NULL
+        AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
         FOR UPDATE OF d`,[districtId]);
       if(!parent.rows[0]) return null;
       const inserted=await client.query(`INSERT INTO areas(district_id,name_ar,name_en,slug,locality_type,source_status,source_name,source_url,source_updated_at)
