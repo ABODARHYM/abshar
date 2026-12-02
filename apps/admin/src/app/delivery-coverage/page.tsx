@@ -35,6 +35,7 @@ export default function DeliveryCoveragePage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [mapReady, setMapReady] = useState(false);
 
   const selectedCity = useMemo(() => cities.find((city) => city.id === cityId), [cities, cityId]);
   const selectedZone = useMemo(() => zones.find((zone) => zone.id === zoneId), [zones, zoneId]);
@@ -82,10 +83,10 @@ export default function DeliveryCoveragePage() {
   }, [cityId]);
 
   useEffect(() => {
-    if (!selectedCity || !Number.isFinite(Number(selectedCity.latitude)) || !Number.isFinite(Number(selectedCity.longitude))) return;
+    if (!mapReady || !selectedCity || !Number.isFinite(Number(selectedCity.latitude)) || !Number.isFinite(Number(selectedCity.longitude))) return;
     if (Number(selectedCity.latitude) === 0 && Number(selectedCity.longitude) === 0) return;
     mapRef.current?.setView([Number(selectedCity.latitude), Number(selectedCity.longitude)], 12);
-  }, [selectedCity]);
+  }, [selectedCity, mapReady]);
 
   useEffect(() => {
     let disposed = false;
