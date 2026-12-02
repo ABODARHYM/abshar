@@ -4,16 +4,16 @@ const payload = {
   storeId: 'store-1',
   currency: 'YER',
   subtotal: 1500,
-  deliveryFee: 100,
-  originalDeliveryFee: 100,
+  deliveryFee: 500,
+  originalDeliveryFee: 500,
   deliveryPricingSnapshot: {
     distanceKm: 2, zoneId: 'zone-1', zoneName: 'Zone 1', distanceTierId: 'tier-1',
     distanceTierMinKm: 0, distanceTierMaxKm: 3, distanceTierFee: 500, feePerKm: 250,
     distanceSource: 'routing_api', roundingMode: 'nearest_whole_yer', pricingVersion: 2, currency: 'YER',
-    originalDeliveryFee: 100, customerDeliveryFee: 100,
+    originalDeliveryFee: 500, customerDeliveryFee: 500,
   },
   discountTotal: 50,
-  total: 1550,
+  total: 1950,
   addressSnapshot: {
     addressId: 'address-1', addressText: 'Marib', latitude: 15.4, longitude: 45.3,
     recipientName: 'Customer', recipientPhone: '777000000',
@@ -75,7 +75,7 @@ describe('OrdersRepository product coupon atomicity', () => {
     await expect(repo.create('customer-1', {
       ...payload,
       discountTotal: 150,
-      total: 1450,
+      total: 1850,
     })).rejects.toThrow('COUPON_TERMS_CHANGED');
 
     expect(client.query).toHaveBeenCalledTimes(2);
