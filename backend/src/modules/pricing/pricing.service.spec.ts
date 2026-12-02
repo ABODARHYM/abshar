@@ -357,6 +357,14 @@ describe('PricingService distance-tier pricing', () => {
     expect(repo.updateDistanceTier).not.toHaveBeenCalled();
   });
 
+  it('prevents adding distance tiers while their delivery zone is active', async () => {
+    const { service, repo } = makeService();
+    await expect(service.createDistanceTier({
+      zoneId: 'zone-1', minDistanceKm: 4, maxDistanceKm: null, deliveryFee: 900,
+    }, 'admin-1', 'admin')).rejects.toBeInstanceOf(BadRequestException);
+    expect(repo.createDistanceTier).not.toHaveBeenCalled();
+  });
+
   it('does not reactivate an existing zero-fee tier', async () => {
     const { service, repo } = makeService(undefined, { ...zone, is_active: false });
     repo.getDistanceTierById.mockResolvedValue({
