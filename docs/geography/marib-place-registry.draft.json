@@ -1,0 +1,475 @@
+{
+  "schemaVersion": 1,
+  "datasetId": "YE-MA-MARIB-CITY-PLACE-REGISTRY",
+  "title": "Marib City Place Registry (Draft)",
+  "language": "ar",
+  "country": "YE",
+  "governorate": {
+    "nameAr": "مأرب",
+    "nameEn": "Marib",
+    "status": "needs_authoritative_admin_link"
+  },
+  "city": {
+    "nameAr": "مدينة مأرب",
+    "nameEn": "Marib City",
+    "status": "candidate_from_user_context",
+    "coordinates": null,
+    "boundary": null
+  },
+  "purpose": "A source-aware staging registry of user-provided place names. This is not a GIS boundary dataset and must not be imported as verified selectable geography or delivery coverage.",
+  "defaultVerificationStatus": "pending_independent_verification",
+  "geometryPolicy": {
+    "coordinates": "null_until_verified",
+    "boundaries": "null_until_authoritative_GIS_or_field_validation",
+    "deliveryActivation": "prohibited_until_source_and_geometry_are_verified",
+    "pricing": "no_fees_or_distance_tier_amounts_included"
+  },
+  "sourceCatalog": [
+    {
+      "id": "USER-PROVIDED-2026-12-02",
+      "name": "User-provided Marib place inventory",
+      "type": "user_supplied_descriptions",
+      "url": null,
+      "limitation": "Descriptions and source notes are recorded as supplied; they are not independent verification."
+    },
+    {
+      "id": "OCHA-COD-AB-YEM",
+      "name": "UN OCHA / CSO Yemen Subnational Administrative Boundaries",
+      "type": "administrative_boundaries",
+      "url": "https://data.humdata.org/dataset/cod-ab-yem",
+      "limitation": "Supports governorate and district administrative hierarchy only; does not establish urban neighborhood boundaries or street alignments."
+    },
+    {
+      "id": "UNHABITAT-MARIB-URBAN-PROFILE-2021",
+      "name": "UN-Habitat Marib Urban Profile (March 2021)",
+      "type": "urban_profile_and_maps",
+      "url": "https://unhabitat.org/marib-urban-profile",
+      "limitation": "Neighborhood names/map divisions are based on masterplan material and may conflict with other sources; not a current GIS boundary file."
+    },
+    {
+      "id": "GALSUP-MASTERPLAN-2018-REFERENCED-2020",
+      "name": "Marib Land Use and Street Plan / masterplan",
+      "type": "planning_map",
+      "url": "https://unhabitat.org/sites/default/files/2021/04/210408_marib_small.pdf#page=58",
+      "limitation": "Scanned planning map, not a supplied digital GIS layer; planned roads and land use may differ from current on-ground conditions."
+    },
+    {
+      "id": "OPENSTREETMAP-YEMEN",
+      "name": "OpenStreetMap Yemen extracts",
+      "type": "community_mapped_roads_and_places",
+      "url": "https://download.geofabrik.de/asia/yemen/index.html",
+      "limitation": "Candidate source for matching mapped road geometry; names and completeness require local review and ODbL attribution."
+    }
+  ],
+  "records": [
+    {
+      "id": "MARIB-STREET-01",
+      "entityType": "street",
+      "localityType": "street",
+      "nameAr": "شارع صنعاء",
+      "nameEn": "Sana'a Street",
+      "description": "يربط منطقة المجمع بالأحياء الغربية والجنوبية والأسواق الشرقية خلف المطار والأحياء الشمالية؛ يمتد من شارع الأربعين عبر شارع المحافظة وشارع صرواح حتى المدخل الشمالي.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم؛ يحتاج مطابقة المسار والاسم على الخريطة.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "geometry": null
+    },
+    {
+      "id": "MARIB-STREET-02",
+      "entityType": "street",
+      "localityType": "street",
+      "nameAr": "شارع الأربعين (الدائري الجنوبي)",
+      "nameEn": "40th Street (Southern Ring Road)",
+      "description": "المدخل الجنوبي للمدينة؛ ورد ذكره في مشروع الإنارة.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم؛ يحتاج مطابقة المسار.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "geometry": null
+    },
+    {
+      "id": "MARIB-STREET-03",
+      "entityType": "street",
+      "localityType": "street",
+      "nameAr": "شارع المحافظة",
+      "nameEn": "Governorate Street",
+      "description": "من الشوارع القديمة ويتقاطع مع شارع صنعاء.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم؛ يحتاج مطابقة المسار.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "geometry": null
+    },
+    {
+      "id": "MARIB-STREET-04",
+      "entityType": "street",
+      "localityType": "street",
+      "nameAr": "شارع 26 سبتمبر",
+      "nameEn": "26 September Street",
+      "description": "من الشوارع القديمة وله نشاط تجاري.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم؛ يحتاج مطابقة المسار.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "geometry": null
+    },
+    {
+      "id": "MARIB-STREET-05",
+      "entityType": "street",
+      "localityType": "street",
+      "nameAr": "شارع صرواح",
+      "nameEn": "Sirwah Street",
+      "description": "يتقاطع مع شارع صنعاء.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم؛ يحتاج مطابقة المسار.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "geometry": null
+    },
+    {
+      "id": "MARIB-STREET-06",
+      "entityType": "street",
+      "localityType": "street",
+      "nameAr": "طريق صحن الوطن",
+      "nameEn": "Sahn Al-Watan Road",
+      "description": "ورد أنه رُكبت له إنارة جديدة في 2024.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم؛ يحتاج مطابقة المسار.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "geometry": null
+    },
+    {
+      "id": "MARIB-STREET-07",
+      "entityType": "street",
+      "localityType": "street",
+      "nameAr": "طريق حي شركة النفط",
+      "nameEn": "Oil Company District Road",
+      "description": "ورد أنه رُكبت له إنارة جديدة في 2024.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم؛ يحتاج مطابقة المسار.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "geometry": null
+    },
+    {
+      "id": "MARIB-STREET-08",
+      "entityType": "street",
+      "localityType": "street",
+      "nameAr": "شارع العرش",
+      "nameEn": "Al-Arsh Street",
+      "description": "ورد أنه رُكبت له إنارة جديدة في 2024.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم؛ يحتاج مطابقة المسار.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "geometry": null
+    },
+    {
+      "id": "MARIB-STREET-09",
+      "entityType": "street",
+      "localityType": "street",
+      "nameAr": "شارع المطار",
+      "nameEn": "Airport Street",
+      "description": "يقع بالقرب من حي المطار.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم؛ يحتاج مطابقة المسار.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "geometry": null
+    },
+    {
+      "id": "MARIB-STREET-10",
+      "entityType": "street",
+      "localityType": "street",
+      "nameAr": "شارع عدن (الشارع العام)",
+      "nameEn": "Aden Street (Main Street)",
+      "description": "الاسم الجديد للشارع العام.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم؛ يلزم توثيق الاسم السابق/الجديد محلياً.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "geometry": null
+    },
+    {
+      "id": "MARIB-LOCALITY-01",
+      "entityType": "delivery_locality_candidate",
+      "localityType": "neighborhood_or_locality_pending_classification",
+      "nameAr": "المجمع",
+      "nameEn": "Al-Majma'",
+      "description": "مركز المدينة؛ يربطه شارع صنعاء.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "boundary": null,
+      "deliveryEnabled": false
+    },
+    {
+      "id": "MARIB-LOCALITY-02",
+      "entityType": "delivery_locality_candidate",
+      "localityType": "neighborhood_or_locality_pending_classification",
+      "nameAr": "الروضة",
+      "nameEn": "Al-Rawdah",
+      "description": "ورد ذكرها في قائمة أعمال النظافة.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم؛ لا تُدمج تلقائياً مع سجل المنطقة القديمة المعطل.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "boundary": null,
+      "deliveryEnabled": false
+    },
+    {
+      "id": "MARIB-LOCALITY-03",
+      "entityType": "delivery_locality_candidate",
+      "localityType": "neighborhood_or_locality_pending_classification",
+      "nameAr": "المطار (خلف المطار)",
+      "nameEn": "Al-Matar (Behind the Airport)",
+      "description": "ورد ذكرها في قائمة أعمال النظافة.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "boundary": null,
+      "deliveryEnabled": false
+    },
+    {
+      "id": "MARIB-LOCALITY-04",
+      "entityType": "delivery_locality_candidate",
+      "localityType": "neighborhood_or_locality_pending_classification",
+      "nameAr": "الفاو",
+      "nameEn": "Al-Faw",
+      "description": "ورد ذكرها في قائمة أعمال النظافة.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "boundary": null,
+      "deliveryEnabled": false
+    },
+    {
+      "id": "MARIB-LOCALITY-05",
+      "entityType": "delivery_locality_candidate",
+      "localityType": "neighborhood_or_locality_pending_classification",
+      "nameAr": "حي شركة النفط",
+      "nameEn": "Oil Company District",
+      "description": "ورد ذكره في قائمة أعمال النظافة.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "boundary": null,
+      "deliveryEnabled": false
+    },
+    {
+      "id": "MARIB-LOCALITY-06",
+      "entityType": "delivery_locality_candidate",
+      "localityType": "neighborhood_or_locality_pending_classification",
+      "nameAr": "صحن الجن",
+      "nameEn": "Sahn Al-Jinn",
+      "description": "أشار إليه أحد السكان كمنطقة سكنية.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "إفادة سكانية منقولة بواسطة المستخدم؛ يلزم تحقق إضافي.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "boundary": null,
+      "deliveryEnabled": false
+    },
+    {
+      "id": "MARIB-LOCALITY-07",
+      "entityType": "delivery_locality_candidate",
+      "localityType": "neighborhood_or_locality_pending_classification",
+      "nameAr": "الميل",
+      "nameEn": "Al-Mail",
+      "description": "المدخل الشمالي للمدينة.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "boundary": null,
+      "deliveryEnabled": false
+    },
+    {
+      "id": "MARIB-LOCALITY-08",
+      "entityType": "delivery_locality_candidate",
+      "localityType": "neighborhood_or_locality_pending_classification",
+      "nameAr": "الخسيف",
+      "nameEn": "Al-Khasif",
+      "description": "منطقة فرعية مدرجة في قاعدة البيانات البريدية.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم؛ يلزم تحديد مصدر قاعدة البيانات البريدية وإصدارها.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "boundary": null,
+      "deliveryEnabled": false
+    },
+    {
+      "id": "MARIB-LOCALITY-09",
+      "entityType": "delivery_locality_candidate",
+      "localityType": "neighborhood_or_locality_pending_classification",
+      "nameAr": "جفينة",
+      "nameEn": "Jufaynah",
+      "description": "منطقة فرعية مدرجة في قاعدة البيانات البريدية.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم؛ يلزم تحديد مصدر قاعدة البيانات البريدية وإصدارها.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "boundary": null,
+      "deliveryEnabled": false
+    },
+    {
+      "id": "MARIB-LOCALITY-10",
+      "entityType": "delivery_locality_candidate",
+      "localityType": "neighborhood_or_locality_pending_classification",
+      "nameAr": "حاجبة",
+      "nameEn": "Hajibah",
+      "description": "منطقة فرعية مدرجة في قاعدة البيانات البريدية.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم؛ يلزم تحديد مصدر قاعدة البيانات البريدية وإصدارها.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "boundary": null,
+      "deliveryEnabled": false
+    },
+    {
+      "id": "MARIB-LOCALITY-11",
+      "entityType": "delivery_locality_candidate",
+      "localityType": "neighborhood_or_locality_pending_classification",
+      "nameAr": "حصون الأشراف",
+      "nameEn": "Husun Al-Ashraf",
+      "description": "منطقة فرعية مدرجة في قاعدة البيانات البريدية.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم؛ يلزم تحديد مصدر قاعدة البيانات البريدية وإصدارها.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "boundary": null,
+      "deliveryEnabled": false
+    },
+    {
+      "id": "MARIB-LANDMARK-01",
+      "entityType": "landmark",
+      "localityType": "landmark",
+      "nameAr": "جامعة إقليم سبأ",
+      "nameEn": "Saba Region University",
+      "description": "تقع في مدينة مأرب، ويوجد بالقرب منها كافتيريا.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم؛ الكافتيريا ليست جزءاً من سجل المعلم.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "geometry": null
+    },
+    {
+      "id": "MARIB-LANDMARK-02",
+      "entityType": "landmark",
+      "localityType": "landmark",
+      "nameAr": "المستشفى العسكري",
+      "nameEn": "Military Hospital",
+      "description": "علامة مرجعية في منطقة المجمع.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "geometry": null
+    },
+    {
+      "id": "MARIB-LANDMARK-03",
+      "entityType": "landmark",
+      "localityType": "landmark",
+      "nameAr": "مستشفى مأرب العام",
+      "nameEn": "Marib General Hospital",
+      "description": "يتسع لـ180 سريراً.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم؛ السعة تحتاج مصدراً صحياً حديثاً قبل عرضها كمعلومة تشغيلية.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "geometry": null
+    },
+    {
+      "id": "MARIB-LANDMARK-04",
+      "entityType": "landmark",
+      "localityType": "landmark",
+      "nameAr": "سد مأرب",
+      "nameEn": "Marib Dam",
+      "description": "معلم تاريخي.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "geometry": null
+    },
+    {
+      "id": "MARIB-LANDMARK-05",
+      "entityType": "landmark",
+      "localityType": "landmark",
+      "nameAr": "عرش بلقيس (معبد بران)",
+      "nameEn": "Throne of Bilqis (Bar'an Temple)",
+      "description": "معلم أثري.",
+      "sourceIds": [
+        "USER-PROVIDED-2026-12-02"
+      ],
+      "sourceNote": "وصف المستخدم.",
+      "verificationStatus": "pending_independent_verification",
+      "coordinates": null,
+      "geometry": null
+    }
+  ],
+  "importRules": [
+    "Do not seed this draft JSON directly into production.",
+    "Do not create delivery zones or activate delivery coverage from these candidate records.",
+    "Do not infer coordinates, street polylines, neighborhood polygons, administrative district membership, or delivery fees from names/descriptions.",
+    "Keep the six legacy unverified delivery zones disabled; do not map new names onto their IDs without a verified identity match.",
+    "After independent validation, import only records with complete source provenance; keep streets and landmarks out of neighborhood tables unless the data model explicitly supports their types.",
+    "Preserve aliases and historical references; never delete or silently rename existing geography."
+  ]
+}
