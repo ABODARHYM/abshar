@@ -229,7 +229,7 @@ export default function DeliveryCoveragePage() {
             <select className="input w-full mt-1" value={zoneId} onChange={(e) => { setZoneId(e.target.value); setPoints([]); }}>
               <option value="">اختر المنطقة</option>
               {zones.map((zone) => (
-                <option key={zone.id} value={zone.id} disabled={zone.city_source_status !== 'verified' || Boolean(zone.district_id && zone.district_source_status !== 'verified' && zone.district_source_status !== 'community_verified')}>
+                <option key={zone.id} value={zone.id} disabled={!zone.is_active && (zone.city_source_status !== 'verified' || Boolean(zone.district_id && zone.district_source_status !== 'verified' && zone.district_source_status !== 'community_verified'))}>
                   {zone.city}{zone.district_name_ar ? ` — ${zone.district_name_ar}` : ''} — {zone.name_ar} {zone.coverage_status === 'verified' ? '— معتمدة' : '— غير معتمدة'}
                   {zone.city_source_status !== 'verified' || (zone.district_id && zone.district_source_status !== 'verified' && zone.district_source_status !== 'community_verified') ? ' — جغرافيا غير موثقة' : ''}
                 </option>
