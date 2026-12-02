@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags, ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsDateString, IsIn, IsNumber, IsOptional, IsString, IsUrl, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsBoolean, IsDateString, IsIn, IsNumber, IsOptional, IsString, IsUrl, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import { AuthUser } from '../../auth/auth.types';
 import { GeographyService } from './geography.service';
@@ -36,7 +36,7 @@ class CreateGeographyRecordDto {
 
 
 class CreateCityDto extends CreateGeographyRecordDto {
-  @ApiProperty({ format: 'uuid' }) @IsString() governorateId!: string;
+  @ApiProperty({ format: 'uuid' }) @IsUUID() governorateId!: string;
   @ApiProperty({ minimum: -90, maximum: 90 }) @IsNumber() @Min(-90) @Max(90) latitude!: number;
   @ApiProperty({ minimum: -180, maximum: 180 }) @IsNumber() @Min(-180) @Max(180) longitude!: number;
   @ApiProperty({ required: false }) @IsOptional() @IsString() timezone?: string;
