@@ -112,3 +112,8 @@ A reproducible audit of the archived 2026-12-02 Overpass candidate artifact is d
 The audit also records the UN-Habitat Marib Urban Profile / GALSUP masterplan as a historical planning reference. The report states that its neighborhood names were identified by a GALSUP representative, warns that names can conflict, and notes that masterplan roads projected on Al Jufaineh camp had become irrelevant to rapid development. Do not treat this historical scanned map as a current digital delivery boundary layer.
 
 No service-area polygon, routable road network, delivery activation, pricing change, or database write is approved by this audit.
+
+
+## Field capture template
+
+The blank [Marib field capture template](./marib-field-capture-template.draft.json) contains exactly the owner's ten streets, eleven localities, and five landmarks. The [field capture guide](./MARIB-FIELD-CAPTURE-GUIDE.md) specifies the evidence and geometry requirements. The template contains no geometry and explicitly prohibits routing or delivery activation. Locality polygons, road centerlines, and landmark points must be collected and verified separately.
