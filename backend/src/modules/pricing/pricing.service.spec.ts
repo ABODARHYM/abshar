@@ -177,6 +177,45 @@ describe('PricingService distance-tier pricing', () => {
     }
   });
 
+  it('performs a real routing smoke-test request and returns only safe diagnostics', async () => {
+    const previousUrl = process.env.ROUTING_API_URL;
+    const previousKey = process.env.ROUTING_API_KEY;
+    process.env.ROUTING_API_URL = 'https://api.heigit.org/openrouteservice/v2/directions/driving-car/json';
+    process.env.ROUTING_API_KEY = 'do-not-return-this-secret';
+    try {
+      const { service, repo } = makeService();
+      repo.calculateRouteDistanceKm.mockResolvedValue(2.734);
+      await expect(service.testRoutingProvider()).resolves.toEqual({
+        provider: 'openrouteservice', configured: true, success: true,
+        routeDistanceKm: 2.734, latencyMs: expect.any(Number),
+        message: 'نجح الاتصال بمزود التوجيه وحُسبت مسافة طريق فعلية.',
+      });
+      expect(repo.calculateRouteDistanceKm).toHaveBeenCalledWith(52.5163, 13.3777, 52.5219, 13.4132);
+      expect(JSON.stringify(await service.testRoutingProvider())).not.toContain('do-not-return-this-secret');
+    } finally {
+      if (previousUrl === undefined) delete process.env.ROUTING_API_URL; else process.env.ROUTING_API_URL = previousUrl;
+      if (previousKey === undefined) delete process.env.ROUTING_API_KEY; else process.env.ROUTING_API_KEY = previousKey;
+    }
+  });
+
+  it('does not call the provider when routing configuration is incomplete', async () => {
+    const previousUrl = process.env.ROUTING_API_URL;
+    const previousKey = process.env.ROUTING_API_KEY;
+    delete process.env.ROUTING_API_URL;
+    delete process.env.ROUTING_API_KEY;
+    try {
+      const { service, repo } = makeService();
+      await expect(service.testRoutingProvider()).resolves.toMatchObject({
+        provider: 'openrouteservice', configured: false, success: false,
+        routeDistanceKm: null, latencyMs: 0,
+      });
+      expect(repo.calculateRouteDistanceKm).not.toHaveBeenCalled();
+    } finally {
+      if (previousUrl === undefined) delete process.env.ROUTING_API_URL; else process.env.ROUTING_API_URL = previousUrl;
+      if (previousKey === undefined) delete process.env.ROUTING_API_KEY; else process.env.ROUTING_API_KEY = previousKey;
+    }
+  });
+
   it.each([
     'http://api.heigit.org/openrouteservice/v2/directions/driving-car/json',
     'https://api.heigit.org.evil.test/openrouteservice/v2/directions/driving-car/json',

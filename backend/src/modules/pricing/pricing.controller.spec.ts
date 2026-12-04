@@ -24,13 +24,17 @@ describe('PricingController public and administrative access', () => {
     currency: 'YER',
   };
   const quoteResult = { deliveryFee: 250, distanceKm: 3.2, total: 1250 } as any;
-  let service: jest.Mocked<Pick<PricingService, 'getStoreQuoteDetails' | 'quote'>>;
+  let service: jest.Mocked<Pick<PricingService, 'getStoreQuoteDetails' | 'quote' | 'testRoutingProvider'>>;
   let controller: PricingController;
 
   beforeEach(() => {
     service = {
       getStoreQuoteDetails: jest.fn().mockResolvedValue(store),
       quote: jest.fn().mockResolvedValue(quoteResult),
+      testRoutingProvider: jest.fn().mockResolvedValue({
+        provider: 'openrouteservice', configured: true, success: true,
+        routeDistanceKm: 2.7, latencyMs: 120, message: 'ok',
+      }),
     };
     controller = new PricingController(service as unknown as PricingService);
   });
@@ -75,6 +79,7 @@ describe('PricingController public and administrative access', () => {
   it('protects every administrative pricing endpoint with JWT and permission guards', () => {
     const requirements: Record<string, string> = {
       getRoutingProviderStatus: 'zones.manage',
+      testRoutingProvider: 'zones.manage',
       listZonesForAdmin: 'zones.manage',
       createZone: 'zones.manage',
       updateZone: 'zones.manage',
