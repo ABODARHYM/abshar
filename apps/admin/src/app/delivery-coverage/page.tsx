@@ -72,8 +72,8 @@ export default function DeliveryCoveragePage() {
     setDistrictId('');
     if (!cityId) { setLocalities([]); return; }
     let active = true;
-    authFetch(`/api/v1/geography/cities/${cityId}/districts`).then(async (response) => {
-      if (!response.ok) throw new Error('تعذر تحميل الأحياء الموثقة للمدينة');
+    authFetch(`/api/v1/geography/admin/cities/${cityId}/delivery-localities`).then(async (response) => {
+      if (!response.ok) throw new Error('تعذر تحميل الأحياء والمناطق المسجلة للمدينة');
       const data = await response.json();
       if (active) setLocalities(Array.isArray(data) ? data : []);
     }).catch((e) => { if (active) { setLocalities([]); setError(e instanceof Error ? e.message : 'تعذر تحميل الأحياء'); } });
