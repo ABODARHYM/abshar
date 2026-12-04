@@ -46,6 +46,7 @@ export default function PricingPage() {
   const [editingMin, setEditingMin] = useState('');
   const [editingMax, setEditingMax] = useState('');
   const selectedZoneForTiers = zones.find((zone) => zone.id === zoneId);
+  const hasOpenEndedActiveTier = tiers.some((tier) => tier.is_active && tier.max_distance_km === null);
 
   const loadZones = useCallback(async () => {
     const [response, routingResponse] = await Promise.all([
@@ -61,7 +62,9 @@ export default function PricingPage() {
     const usable = rows.find((zone: Zone) => zone.city_source_status === 'verified'
       && zone.governorate_source_status === 'verified'
       && (!zone.district_id || zone.district_source_status === 'verified' || zone.district_source_status === 'community_verified'));
-    if ((!zoneId || !rows.some((zone: Zone) => zone.id === zoneId)) && usable?.id) setZoneId(usable.id);
+    // Legacy zones remain manageable for pricing configuration while activation stays blocked.
+    const initialZoneId = usable?.id ?? rows[0]?.id;
+    if ((!zoneId || !rows.some((zone: Zone) => zone.id === zoneId)) && initialZoneId) setZoneId(initialZoneId);
   }, [zoneId]);
 
   const loadTiers = useCallback(async () => {
@@ -141,6 +144,9 @@ export default function PricingPage() {
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.message || 'تعذر تعديل شريحة المسافة');
       setEditingTierId(null); setEditingFee(''); setEditingMin(''); setEditingMax('');
+      if (maxDistanceKm !== null) {
+        setForm((current) => ({ ...current, minDistanceKm: String(maxDistanceKm), maxDistanceKm: '' }));
+      }
       await loadTiers();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'تعذر تعديل شريحة المسافة؛ أوقف المنطقة أولاً إذا كنت تغيّر حدود الشريحة.');
@@ -187,11 +193,11 @@ export default function PricingPage() {
           {zones.map((z) => {
             const legacy = z.city_source_status !== 'verified' || z.governorate_source_status !== 'verified'
               || Boolean(z.district_id && z.district_source_status !== 'verified' && z.district_source_status !== 'community_verified');
-            return <option key={z.id} value={z.id} disabled={legacy && !z.is_active}>{z.city}{z.district_name_ar ? ` — ${z.district_name_ar}` : ''} — {z.name_ar}{legacy ? ' — جغرافيا غير موثقة' : z.coverage_status === 'verified' ? ' — حدود معتمدة' : ' — الحدود غير معتمدة'}</option>;
+            return <option key={z.id} value={z.id}>{z.city}{z.district_name_ar ? ` — ${z.district_name_ar}` : ''} — {z.name_ar}{legacy ? ' — جغرافيا غير موثقة (إدارة رسوم فقط)' : z.coverage_status === 'verified' ? ' — حدود معتمدة' : ' — الحدود غير معتمدة'}</option>;
           })}
         </select>
         {!loading && zones.length === 0 && <p className="text-sm text-amber-500 mt-2">لا توجد مناطق تشغيلية. أنشئ منطقة وارسم حدودها من صفحة مناطق التغطية.</p>}
-        {zones.length > 0 && <p className="text-xs text-[var(--text-muted)] mt-2">تظهر السجلات القديمة للقراءة فقط؛ أنشئ مناطق تشغيلية جديدة من صفحة «مناطق التغطية».</p>}
+        {zones.length > 0 && <p className="text-xs text-[var(--text-muted)] mt-2">يمكن إدارة شرائح وأسعار السجلات القديمة هنا، لكن لا يمكن تفعيل منطقة قبل توثيق المحافظة والمدينة والحي واعتماد حدود التغطية.</p>}
       </section>
       {zoneId && (() => {
         const selected = zones.find((z) => z.id === zoneId);
@@ -207,6 +213,7 @@ export default function PricingPage() {
             <div className="font-bold">حالة تشغيل المنطقة</div>
             <div className="text-xs text-[var(--text-muted)] mt-1">المحافظة: {selected?.governorate_name_ar || 'غير موثقة'} — الحي: {selected?.district_name_ar || 'نطاق المدينة'} — التغطية: {selected?.coverage_status === 'verified' ? 'معتمدة' : 'غير معتمدة'} — التشغيل: {selected?.is_active ? 'نشط' : 'متوقف'}</div>
             <div className="text-xs mt-1">شرائح الرسوم النشطة: {activeTierCount} — تغطية المسافات: {completeDistanceCoverage ? 'متصلة من صفر إلى نهاية مفتوحة' : 'غير مكتملة'} — مزود الطرق: {routingConfigured ? 'ORS مضبوط' : 'غير مهيأ'}</div>
+            {legacy && <div className="text-xs text-amber-600 mt-1">هذه منطقة قديمة غير موثقة: يمكنك ضبط أسعارها وشرائحها، لكن التفعيل محظور حتى توثيق التسلسل الجغرافي واعتماد حدودها.</div>}
             {!selected?.is_active && hasActiveTier && <div className="text-xs text-amber-600 mt-1">راجع استمرارية حدود الشرائح وتغطية كامل المسافات المطلوبة؛ أي مسافة لا تطابق شريحة نشطة لن تحصل على عرض سعر.</div>}
             {!selected?.is_active && !hasActiveTier && <div className="text-xs text-amber-600 mt-1">أضف شرائح مسافة بسعر موجب لكل كيلومتر قبل تفعيل المنطقة.</div>}
             {!selected?.is_active && hasActiveTier && !completeDistanceCoverage && <div className="text-xs text-amber-600 mt-1">يجب أن تبدأ أول شريحة من 0 كم، وأن تتصل الشرائح دون فجوات، وتنتهي شريحة أخيرة بنهاية مفتوحة.</div>}
@@ -238,9 +245,10 @@ export default function PricingPage() {
           <label className="text-sm">السعر لكل كيلومتر (ريال يمني)
             <input className="input w-full mt-1" type="number" min="0.01" step="0.01" required value={form.feePerKm} onChange={(e) => setForm({ ...form, feePerKm: e.target.value })} />
           </label>
-          <button className="btn btn-primary" type="submit" disabled={saving || !zoneId || !form.feePerKm.trim() || Number(form.feePerKm) <= 0}>{saving ? 'جارٍ الحفظ...' : 'إضافة الشريحة'}</button>
+          <button className="btn btn-primary" type="submit" disabled={saving || !zoneId || hasOpenEndedActiveTier || !form.feePerKm.trim() || Number(form.feePerKm) <= 0}>{saving ? 'جارٍ الحفظ...' : 'إضافة الشريحة'}</button>
         </form>
         <p className="text-xs text-[var(--text-muted)] mt-3">يمكنك تحديد بداية ونهاية كل شريحة بنفسك لكل منطقة. اترك النهاية فارغة إذا كانت الشريحة مفتوحة المسافة. يمنع النظام التداخل بين الشرائح النشطة.</p>
+        {hasOpenEndedActiveTier && <p role="note" className="text-xs text-amber-600 mt-2">توجد شريحة نشطة بنهاية مفتوحة؛ عدّل نهايتها من جدول الشرائح أولاً قبل إضافة شريحة أخرى حتى لا تتداخل النطاقات.</p>}
         <p className="text-xs text-[var(--text-muted)] mt-3">تُحسب الرسوم من مسافة الطريق عبر مزود التوجيه المهيأ. السعر الافتراضي 250 ريالاً لكل كيلومتر، ويمكن تعديله لكل شريحة؛ وأضف الشرائح المطلوبة لتغطية مسافات المنطقة؛ أي مسافة لا تطابق شريحة نشطة لن تحصل على عرض سعر.</p>
         <p className="text-xs mt-2">حالة إعداد عنوان مزود الطرق: {routingConfigured ? 'عنوان HTTPS مضبوط (لم يُجرَ اختبار اتصال فعلي بعد)' : 'غير مهيأ أو غير صالح — يجب ضبط ROUTING_API_URL وROUTING_API_KEY في Render.'}</p>
       </section>
