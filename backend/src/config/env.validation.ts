@@ -107,7 +107,7 @@ export class EnvironmentVariables {
   // values must be configured together before delivery zones can be activated.
   @IsOptional()
   @IsString()
-  @Matches(/^https:\/\/api\\.heigit\\.org\/openrouteservice\/v2\/directions\/driving-car\/json$/, {
+  @Matches(/^https:\/\/api\.heigit\.org\/openrouteservice\/v2\/directions\/driving-car\/json$/, {
     message: 'ROUTING_API_URL must be the canonical HeiGIT ORS driving-car JSON HTTPS endpoint',
   })
   ROUTING_API_URL?: string;
