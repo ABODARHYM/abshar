@@ -103,3 +103,12 @@ The draft registry now stores a separate `relationshipRegistry` based only on th
 - The reported commercial activity on 26 September Street.
 
 These are **textual relationships only**. They do not assert centerlines, intersections as GIS coordinates, street connectivity, travel directions, polygons, or routable paths. No road geometry or neighborhood boundary is inferred from the descriptions. All links remain non-routable and all locality candidates remain disabled pending independent GIS/field verification.
+
+
+## Marib user-list to OSM match audit (2026-12-04)
+
+A reproducible audit of the archived 2026-12-02 Overpass candidate artifact is documented in [MARIB-LOCALITY-ROAD-MATCH-AUDIT-20261204.md](./MARIB-LOCALITY-ROAD-MATCH-AUDIT-20261204.md). It found five name matches among the eleven user-listed localities, but all five are OSM point objects (not neighborhood polygons). The extract did not provide exact name matches for the ten user-listed street labels; similarly named Sana'a-route and ring-road line segments remain candidates only.
+
+The audit also records the UN-Habitat Marib Urban Profile / GALSUP masterplan as a historical planning reference. The report states that its neighborhood names were identified by a GALSUP representative, warns that names can conflict, and notes that masterplan roads projected on Al Jufaineh camp had become irrelevant to rapid development. Do not treat this historical scanned map as a current digital delivery boundary layer.
+
+No service-area polygon, routable road network, delivery activation, pricing change, or database write is approved by this audit.
