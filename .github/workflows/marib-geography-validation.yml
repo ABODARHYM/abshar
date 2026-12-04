@@ -26,5 +26,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Compile geography scripts and verify acquisition CLI
+        run: |
+          python -m py_compile scripts/geography/*.py
+          python scripts/geography/acquire_ocha_codab_hdx.py --help
       - name: Validate source links, identifiers, and delivery safety invariants
         run: python scripts/geography/validate_marib_registry.py
