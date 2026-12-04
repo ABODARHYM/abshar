@@ -45,6 +45,34 @@ describe('validateEnv', () => {
     expect(env.APP_TIER).toBe(AppTier.Pro);
   });
 
+  it('accepts routing when the canonical HeiGIT endpoint and key are configured together', () => {
+    const env = validateEnv({
+      ...base,
+      ROUTING_API_URL: 'https://api.heigit.org/openrouteservice/v2/directions/driving-car/json',
+      ROUTING_API_KEY: 'test-routing-key',
+    });
+    expect(env.ROUTING_API_URL).toBe('https://api.heigit.org/openrouteservice/v2/directions/driving-car/json');
+    expect(env.ROUTING_API_KEY).toBe('test-routing-key');
+  });
+
+  it('allows routing to remain unconfigured but rejects a partial pair', () => {
+    expect(() => validateEnv({ ...base })).not.toThrow();
+    expect(() => validateEnv({ ...base, ROUTING_API_URL: 'https://api.heigit.org/openrouteservice/v2/directions/driving-car/json' }))
+      .toThrow(/ROUTING_API_URL and ROUTING_API_KEY must be set together/);
+    expect(() => validateEnv({ ...base, ROUTING_API_KEY: 'test-routing-key' }))
+      .toThrow(/ROUTING_API_URL and ROUTING_API_KEY must be set together/);
+  });
+
+  it.each([
+    'http://api.heigit.org/openrouteservice/v2/directions/driving-car/json',
+    'https://api.heigit.org.evil.test/openrouteservice/v2/directions/driving-car/json',
+    'https://api.heigit.org/openrouteservice/v2/directions/driving-car/json?debug=true',
+    'https://api.heigit.org/openrouteservice/v2/directions/foot-walking/json',
+  ])('rejects a non-canonical routing endpoint: %s', (url) => {
+    expect(() => validateEnv({ ...base, ROUTING_API_URL: url, ROUTING_API_KEY: 'test-routing-key' }))
+      .toThrow(/ROUTING_API_URL/);
+  });
+
   it('does not require REDIS_URL in FREE even if it is an empty string', () => {
     expect(() => validateEnv({ ...base, REDIS_URL: '' })).not.toThrow();
   });
