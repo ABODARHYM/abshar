@@ -34,4 +34,4 @@ For locality polygons, confirm the perimeter with the municipality/GALSUP or a k
 
 A locality stays disabled until its polygon is source-verified, field-verified, and passes geometry validity and overlap checks. A road stays non-routable until its centerline is checked for connectivity and vehicle access. The system must not calculate operational delivery distances from the current search-envelope extract or from isolated place points.
 
-The six previously approved distance bands and fees remain separate pricing configuration. This capture task does not change prices or activate zones.
+Delivery distance bands and fees have not been finalized in this GIS task. Any city- and locality-specific distance tiers and their fees must be defined and approved separately before operational pricing is enabled. This capture task does not change prices or activate zones.
