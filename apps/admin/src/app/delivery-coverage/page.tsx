@@ -54,13 +54,11 @@ export default function DeliveryCoveragePage() {
     const zoneRows = Array.isArray(zoneData) ? zoneData : [];
     setCities(cityRows);
     setZones(zoneRows);
-    const firstVerifiedCity = cityRows.find((city: City) => city.geographyStatus === 'verified');
-    if ((!cityId || !cityRows.some((city: City) => city.id === cityId && city.geographyStatus === 'verified')) && firstVerifiedCity?.id) setCityId(firstVerifiedCity.id);
-    const firstVerifiedZone = zoneRows.find((zone: Zone) => zone.city_source_status === 'verified'
-      && (!zone.district_id || zone.district_source_status === 'verified' || zone.district_source_status === 'community_verified'));
-    if ((!zoneId || !zoneRows.some((zone: Zone) => zone.id === zoneId && zone.city_source_status === 'verified'
-      && (!zone.district_id || zone.district_source_status === 'verified' || zone.district_source_status === 'community_verified')))
-      && firstVerifiedZone?.id) setZoneId(firstVerifiedZone.id);
+    const firstAdminCity = cityRows.find((city: City) => city.geographyStatus === 'verified') ?? cityRows[0];
+    if ((!cityId || !cityRows.some((city: City) => city.id === cityId)) && firstAdminCity?.id) setCityId(firstAdminCity.id);
+    const firstAdminZone = zoneRows.find((zone: Zone) => zone.city_source_status === 'verified'
+      && (!zone.district_id || zone.district_source_status === 'verified' || zone.district_source_status === 'community_verified')) ?? zoneRows[0];
+    if ((!zoneId || !zoneRows.some((zone: Zone) => zone.id === zoneId)) && firstAdminZone?.id) setZoneId(firstAdminZone.id);
   };
 
   useEffect(() => {
@@ -74,8 +72,8 @@ export default function DeliveryCoveragePage() {
     setDistrictId('');
     if (!cityId) { setLocalities([]); return; }
     let active = true;
-    authFetch(`/api/v1/geography/cities/${cityId}/districts`).then(async (response) => {
-      if (!response.ok) throw new Error('تعذر تحميل الأحياء الموثقة للمدينة');
+    authFetch(`/api/v1/geography/admin/cities/${cityId}/delivery-localities`).then(async (response) => {
+      if (!response.ok) throw new Error('تعذر تحميل الأحياء والمناطق المسجلة للمدينة');
       const data = await response.json();
       if (active) setLocalities(Array.isArray(data) ? data : []);
     }).catch((e) => { if (active) { setLocalities([]); setError(e instanceof Error ? e.message : 'تعذر تحميل الأحياء'); } });
@@ -160,16 +158,14 @@ export default function DeliveryCoveragePage() {
     if (!zoneId || points.length < 3 || !note.trim()) {
       setError('اختر منطقة، وحدد ثلاثة نقاط على الأقل، واكتب ملاحظة توثيق.'); return;
     }
-    if (selectedZoneIsLegacy) {
-      setError('لا يمكن اعتماد سجل منطقة مرتبط بحي قديم غير موثق. أنشئ منطقة تشغيلية جديدة.'); return;
-    }
     const ring = [...points, points[0]];
+    const draftOnly = selectedZoneIsLegacy;
     setSaving(true); setError(''); setMessage('');
     try {
       const response = await authFetch(`/api/v1/pricing/zones/${zoneId}/coverage`, {
         method: 'PATCH',
         body: JSON.stringify({
-          status: 'verified',
+          status: draftOnly ? 'unverified' : 'verified',
           geojson: { type: 'Polygon', coordinates: [ring] },
           note: note.trim(),
         }),
@@ -178,7 +174,7 @@ export default function DeliveryCoveragePage() {
       if (!response.ok) throw new Error(body.message || 'تعذر اعتماد حدود التغطية');
       await loadData();
       setPoints([]);
-      setMessage('تم حفظ حدود التغطية واعتمادها. المنطقة ما زالت غير نشطة حتى إعداد شرائح الرسوم ومزود الطرق.');
+      setMessage(draftOnly ? 'تم حفظ حدود المنطقة كمسودة غير موثقة. لن تظهر للعملاء ولن تُستخدم في التوصيل.' : 'تم حفظ حدود التغطية واعتمادها. المنطقة ما زالت غير نشطة حتى إعداد شرائح الرسوم ومزود الطرق.');
     } catch (e) { setError(e instanceof Error ? e.message : 'تعذر حفظ الحدود'); }
     finally { setSaving(false); }
   };
@@ -210,7 +206,7 @@ export default function DeliveryCoveragePage() {
           <label className="text-sm">المدينة
             <select className="input w-full mt-1" value={cityId} onChange={(e) => setCityId(e.target.value)} required>
               <option value="">اختر المدينة</option>
-              {cities.filter((city) => city.geographyStatus === 'verified').map((city) => <option key={city.id} value={city.id}>{city.nameAr}</option>)}
+              {cities.map((city) => <option key={city.id} value={city.id}>{city.nameAr}{city.geographyStatus === 'legacy_unverified' ? ' — غير موثقة (إعداد إداري فقط)' : ''}</option>)}
             </select>
           </label>
           <label className="text-sm">الحي / المنطقة المحلية (اختياري)
@@ -236,7 +232,7 @@ export default function DeliveryCoveragePage() {
             <select className="input w-full mt-1" value={zoneId} onChange={(e) => { setZoneId(e.target.value); setPoints([]); }}>
               <option value="">اختر المنطقة</option>
               {zones.map((zone) => (
-                <option key={zone.id} value={zone.id} disabled={!zone.is_active && (zone.city_source_status !== 'verified' || Boolean(zone.district_id && zone.district_source_status !== 'verified' && zone.district_source_status !== 'community_verified'))}>
+                <option key={zone.id} value={zone.id}>
                   {zone.city}{zone.district_name_ar ? ` — ${zone.district_name_ar}` : ''} — {zone.name_ar} {zone.coverage_status === 'verified' ? '— معتمدة' : '— غير معتمدة'}
                   {zone.city_source_status !== 'verified' || (zone.district_id && zone.district_source_status !== 'verified' && zone.district_source_status !== 'community_verified') ? ' — جغرافيا غير موثقة' : ''}
                 </option>
@@ -247,7 +243,7 @@ export default function DeliveryCoveragePage() {
             <input className="input w-full mt-1" value={note} onChange={(e) => setNote(e.target.value)} minLength={8} placeholder="مثال: حدود النطاق راجعها واعتمدها مسؤول التشغيل" />
           </label>
         </div>
-        {selectedZoneIsLegacy && <p className="text-sm text-amber-600 mb-3">هذا النطاق مرتبط بتسلسل جغرافي غير موثق، ولن يسمح النظام باعتماده. وثّق المحافظة والمدينة والحي أولاً.</p>}
+        {selectedZoneIsLegacy && <p className="text-sm text-amber-600 mb-3">هذا النطاق غير موثق جغرافياً. يمكنك حفظ الرسم كمسودة داخل الإدارة، لكن لن يتم اعتماده أو إتاحته للعملاء قبل اكتمال التوثيق.</p>}
         {selectedZone?.is_active && <p className="text-sm text-amber-600 mb-3">أوقف المنطقة من صفحة تعرفة التوصيل أولاً قبل تعديل حدودها. إلغاء الاعتماد يوقفها تلقائياً.</p>}
         <div className="flex flex-wrap gap-2 mb-3">
           <button type="button" className="btn" onClick={() => setPoints((current) => current.slice(0, -1))} disabled={!points.length}>تراجع عن آخر نقطة</button>
@@ -256,8 +252,8 @@ export default function DeliveryCoveragePage() {
         </div>
         <div ref={mapElement} className="w-full rounded-xl border border-[var(--bg-border)]" style={{ height: 440, zIndex: 0 }} />
         <div className="flex flex-wrap gap-2 mt-3">
-          <button type="button" className="btn btn-primary" onClick={saveCoverage} disabled={saving || points.length < 3 || !zoneId || selectedZoneIsLegacy || selectedZone?.is_active}>
-            {saving ? 'جارٍ الحفظ...' : 'اعتماد حدود التغطية'}
+          <button type="button" className="btn btn-primary" onClick={saveCoverage} disabled={saving || points.length < 3 || !zoneId || selectedZone?.is_active}>
+            {saving ? 'جارٍ الحفظ...' : selectedZoneIsLegacy ? 'حفظ الحدود كمسودة غير موثقة' : 'اعتماد حدود التغطية'}
           </button>
           {selectedZone?.coverage_status === 'verified' && <button type="button" className="btn text-red-500" onClick={revokeCoverage} disabled={saving}>إلغاء اعتماد التغطية</button>}
         </div>
