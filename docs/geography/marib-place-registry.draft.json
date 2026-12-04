@@ -156,6 +156,36 @@
         "administrativeOrPlaceRelations": 4
       },
       "limitations": "OSM volunteer mapping may be incomplete. Place nodes are candidate points, not neighborhood polygons. Road names and route alignment require local validation. The Marib City District relation is an administrative district boundary, not the built-up urban edge or a delivery-zone boundary."
+    },
+    {
+      "id": "OSM-OVERPASS-CANDIDATE-ARTIFACT-2026-12-02",
+      "name": "OpenStreetMap Overpass candidate GIS artifact — Marib City discovery envelope",
+      "type": "osm_candidate_lines_and_place_points",
+      "url": "https://github.com/ABODARHYM/abshar/actions/runs/46815706578",
+      "retrievedAt": "2026-12-02T05:15:42.480477Z",
+      "workflowRun": 46815706578,
+      "artifactId": 15573900603,
+      "artifactName": "marib-osm-candidate-gis",
+      "artifactSha256": "1d46ad4cc55dc1a0d1be6838e2583049b7a2ff2d56de58422f2471af31447957",
+      "artifactExpiresAt": "2027-01-01T05:15:42Z",
+      "license": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "coverage": {
+        "bboxWgs84": {
+          "south": 15.351578,
+          "west": 45.226292,
+          "north": 15.479063,
+          "east": 45.381451
+        },
+        "note": "Search envelope only, not a legal city boundary or delivery coverage."
+      },
+      "extractedCounts": {
+        "rawElements": 128,
+        "namedHighwayWays": 38,
+        "namedPlacePoints": 86,
+        "relations": 4
+      },
+      "limitation": "The archived candidate extract is a dated discovery snapshot. Road ways and place nodes require current-source refresh and field validation. Nodes are points, not neighborhood polygons; line features do not by themselves prove a complete routable network."
     }
   ],
   "records": [
@@ -870,6 +900,37 @@
         "MARIB-LOCALITY-11"
       ],
       "note": "استخراج Overpass ناجح: 128 عنصر OSM خام، 38 مسار طريق مسمى، 86 نقطة place، و4 علاقات إدارية/مكان. تطابق أسماء 5 مواقع: الفاو، الخسيف، الجفينة، حاجبة، حصون الأشراف. طريق صنعاء خولان مأرب قرينة ممر فقط؛ الطريق الدائري لم يطابق شارع الأربعين الجنوبي. جميع النقاط والخطوط مرشحة وغير مفعلة للتوصيل."
+    },
+    {
+      "id": "FINDING-USER-LIST-OSM-MATCH-AUDIT-2026-12-04",
+      "status": "partial_osm_name_matches_only_no_delivery_geometry_approved",
+      "recordIds": [
+        "MARIB-STREET-01",
+        "MARIB-STREET-02",
+        "MARIB-STREET-03",
+        "MARIB-STREET-04",
+        "MARIB-STREET-05",
+        "MARIB-STREET-06",
+        "MARIB-STREET-07",
+        "MARIB-STREET-08",
+        "MARIB-STREET-09",
+        "MARIB-STREET-10",
+        "MARIB-LOCALITY-01",
+        "MARIB-LOCALITY-02",
+        "MARIB-LOCALITY-03",
+        "MARIB-LOCALITY-04",
+        "MARIB-LOCALITY-05",
+        "MARIB-LOCALITY-06",
+        "MARIB-LOCALITY-07",
+        "MARIB-LOCALITY-08",
+        "MARIB-LOCALITY-09",
+        "MARIB-LOCALITY-10",
+        "MARIB-LOCALITY-11"
+      ],
+      "sourceIds": [
+        "OSM-OVERPASS-CANDIDATE-ARTIFACT-2026-12-02"
+      ],
+      "note": "مراجعة مباشرة لأرشيف GeoJSON: طابق OSM خمس تسميات من قائمة المناطق كنقاط فقط: حصون الأشراف (node 1217718290, place=locality)، حاجبة (1226953258, place=farm)، الخسيف (1226953534, place=village)، الفاو (5340564748, place=village)، الجفينة (6936989126, place=hamlet). لا توجد مضلعات أحياء لأي منها في هذا الأرشيف. لم يظهر تطابق اسمي مباشر لبقية المناطق الست. في الطرق، ظهر «طريق صنعاء خولان مأرب» و«طريق صنعاء - مارب» كمقاطع OSM مرشحة، و«الطريق الدائري لمأرب» كمقاطع؛ لا يثبت ذلك أن هذه هي تماماً شوارع صنعاء أو الأربعين كما وصفها المستخدم. لم يظهر تطابق اسمي مباشر للشوارع العشرة بأسمائها المقدمة. لا تطابق هندسي/ميداني معتمد، ولا مسارات أو مناطق توصيل مفعلة."
     }
   ],
   "osmAdministrativeContext": {
