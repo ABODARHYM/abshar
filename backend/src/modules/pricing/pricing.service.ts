@@ -563,6 +563,47 @@ export class PricingService {
     }
   }
 
+  /**
+   * Performs a real, non-mutating provider request using fixed public test coordinates.
+   * The result intentionally excludes endpoint details, credentials, and raw provider errors.
+   */
+  async testRoutingProvider(): Promise<{
+    provider: 'openrouteservice';
+    configured: boolean;
+    success: boolean;
+    routeDistanceKm: number | null;
+    latencyMs: number;
+    message: string;
+  }> {
+    const readiness = this.getRoutingProviderStatus();
+    if (!readiness.configured) {
+      return {
+        provider: 'openrouteservice', configured: false, success: false,
+        routeDistanceKm: null, latencyMs: 0,
+        message: 'إعداد مزود التوجيه غير مكتمل؛ لم يتم إرسال أي طلب خارجي.',
+      };
+    }
+    const startedAt = Date.now();
+    try {
+      // Brandenburg Gate to Alexanderplatz, Berlin; fixed provider smoke-test route.
+      const routeDistanceKm = await this.repo.calculateRouteDistanceKm(
+        52.5163, 13.3777, 52.5219, 13.4132,
+      );
+      return {
+        provider: 'openrouteservice', configured: true, success: true,
+        routeDistanceKm: Math.round(routeDistanceKm * 1000) / 1000,
+        latencyMs: Date.now() - startedAt,
+        message: 'نجح الاتصال بمزود التوجيه وحُسبت مسافة طريق فعلية.',
+      };
+    } catch {
+      return {
+        provider: 'openrouteservice', configured: true, success: false,
+        routeDistanceKm: null, latencyMs: Date.now() - startedAt,
+        message: 'تعذر الاتصال بمزود التوجيه أو حساب المسافة؛ لم تُستخدم مسافة بديلة.',
+      };
+    }
+  }
+
   async getSettings(): Promise<Record<string, number>> {
     return this.repo.getPricingSettings();
   }
