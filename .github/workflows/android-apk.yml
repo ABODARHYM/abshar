@@ -61,11 +61,19 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Verify preinstalled Android SDK
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
+
+      - name: Verify Android SDK
         run: |
           test -n "$ANDROID_HOME"
           command -v sdkmanager
-          sdkmanager --list_installed | head -n 25
+          sdkmanager --list_installed
 
       - name: Install Android shell dependencies
         working-directory: mobile/android
