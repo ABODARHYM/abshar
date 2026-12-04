@@ -12,6 +12,7 @@ on:
       - 'docs/geography/**'
       - 'scripts/geography/**'
       - '.github/workflows/marib-geography-validation.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
