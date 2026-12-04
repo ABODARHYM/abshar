@@ -144,6 +144,9 @@ export default function PricingPage() {
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.message || 'تعذر تعديل شريحة المسافة');
       setEditingTierId(null); setEditingFee(''); setEditingMin(''); setEditingMax('');
+      if (maxDistanceKm !== null) {
+        setForm((current) => ({ ...current, minDistanceKm: String(maxDistanceKm), maxDistanceKm: '' }));
+      }
       await loadTiers();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'تعذر تعديل شريحة المسافة؛ أوقف المنطقة أولاً إذا كنت تغيّر حدود الشريحة.');
