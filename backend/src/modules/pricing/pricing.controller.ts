@@ -210,6 +210,18 @@ export class PricingController {
     return this.service.getRoutingProviderStatus();
   }
 
+  @Post('routing/test')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('access-token')
+  @RequirePermission('zones.manage')
+  @ApiOperation({
+    summary: 'Run a real, non-mutating HeiGIT routing smoke test (admin)',
+    description: 'Uses fixed public test coordinates and never returns credentials or raw provider errors.',
+  })
+  testRoutingProvider() {
+    return this.service.testRoutingProvider();
+  }
+
   // ═══ Zones (Public read, Admin write) ═══
 
   @Get('zones/admin')
