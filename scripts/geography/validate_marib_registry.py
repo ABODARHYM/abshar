@@ -148,3 +148,33 @@ require(osm_audit.get("status") == "partial_osm_name_matches_only_no_delivery_ge
 require(osm_source_id in osm_audit.get("sourceIds", []), "OSM audit source provenance is required")
 require(set(osm_audit.get("recordIds", [])) <= record_set, "OSM audit references unknown records")
 print("osm_match_audit=PASS; candidate points and roads are not delivery geometry")
+
+
+# Validate the blank field-capture template independently of the draft registry.
+CAPTURE_TEMPLATE_PATH = Path("docs/geography/marib-field-capture-template.draft.json")
+capture_template = json.loads(CAPTURE_TEMPLATE_PATH.read_text(encoding="utf-8"))
+capture_records = capture_template.get("records", [])
+expected_capture_ids = {
+    r.get("id") for r in records
+    if r.get("entityType") in {"street", "landmark"}
+    or (r.get("entityType") == "delivery_locality_candidate"
+        and r.get("id", "").startswith("MARIB-LOCALITY-")
+        and int(r.get("id", "").rsplit("-", 1)[-1]) <= 11)
+}
+capture_ids = [item.get("recordId") for item in capture_records]
+require(capture_template.get("schemaVersion") == 1, "unsupported field-capture template schema")
+require(capture_template.get("status") == "blank_field_capture_template",
+        "field-capture template must remain a blank draft")
+require(set(capture_ids) == expected_capture_ids and len(capture_ids) == len(set(capture_ids)),
+        "field-capture template must contain exactly the ten streets, eleven owner-listed localities, and five landmarks")
+require(capture_template.get("safety", {}).get("deliveryActivationAllowed") is False,
+        "field-capture template must not permit delivery activation")
+require(capture_template.get("safety", {}).get("routingAllowed") is False,
+        "field-capture template must not permit routing")
+for item in capture_records:
+    rid = item.get("recordId", "<missing-record-id>")
+    require(item.get("geometry") is None, f"{rid}: capture template geometry must remain empty")
+    require(item.get("captureStatus") == "not_captured", f"{rid}: template must remain uncaptured")
+    require(item.get("verificationStatus") == "not_verified", f"{rid}: template must remain unverified")
+    require(item.get("deliveryActivationAllowed") is False, f"{rid}: delivery activation must remain disabled")
+print(f"field_capture_template=PASS records={len(capture_records)}")
