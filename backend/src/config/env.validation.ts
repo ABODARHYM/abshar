@@ -163,7 +163,14 @@ export function validateEnv(config: Record<string, unknown>): EnvironmentVariabl
     );
   }
 
-  // Routing credentials are an optional pair; a partial configuration is always invalid.\n  if (Boolean(validated.ROUTING_API_URL) !== Boolean(validated.ROUTING_API_KEY)) {\n    throw new Error(\n      'Invalid environment configuration:\\n - ROUTING_API_URL and ROUTING_API_KEY must be set together (or both left empty until routing is configured)',\n    );\n  }\n\n  // قواعد إضافية خاصة بـ production/staging: ممنوع تشغيل أسرار افتراضية
+  // Routing credentials are an optional pair; reject partial configuration.
+  if (Boolean(validated.ROUTING_API_URL) !== Boolean(validated.ROUTING_API_KEY)) {
+    throw new Error(
+      'Invalid environment configuration:\n - ROUTING_API_URL and ROUTING_API_KEY must be set together (or both left empty until routing is configured)',
+    );
+  }
+
+  // قواعد إضافية خاصة بـ production/staging: ممنوع تشغيل أسرار افتراضية
   if (validated.NODE_ENV === NodeEnv.Production || validated.NODE_ENV === NodeEnv.Staging) {
     const problems: string[] = [];
     if (PLACEHOLDER.test(validated.JWT_ACCESS_SECRET)) problems.push('JWT_ACCESS_SECRET still has a placeholder value');
