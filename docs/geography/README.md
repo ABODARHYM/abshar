@@ -90,3 +90,16 @@ The executed GIS outputs (raw OSM JSON, roads GeoJSON, place-points GeoJSON, adm
 - The P-code/name cross-reference is independently cross-checked against the Open Admin Data Yemen index and humanitarian reporting that uses `YE2612` for Marib City. It remains a candidate until the original OCHA GeoJSON/Shapefile resource is downloaded and the codes are matched directly in that source.
 - No boundary, centroid, city urban edge, neighborhood geometry, or delivery polygon is included. The Marib City administrative district must never be treated as the built-up city boundary or a delivery zone.
 - The registry validator checks the code hierarchy, uniqueness, pending status, null geometry, and non-importable flag. No database write or Production activation is part of this documentation change.
+
+
+## User-described street, locality, and landmark relationships
+
+The draft registry now stores a separate `relationshipRegistry` based only on the owner's supplied descriptions. It records:
+- Sana'a Street's described connection with Al-Majma, the western/southern and northern neighborhood contexts, and the eastern markets behind the airport.
+- The described route order from 40th Street through Governorate Street and Sirwah Street to the northern entrance (Al-Mail).
+- The stated intersections of Governorate Street and Sirwah Street with Sana'a Street.
+- Airport Street's stated proximity to the Al-Matar locality.
+- The Military Hospital's stated landmark role in Al-Majma.
+- The reported commercial activity on 26 September Street.
+
+These are **textual relationships only**. They do not assert centerlines, intersections as GIS coordinates, street connectivity, travel directions, polygons, or routable paths. No road geometry or neighborhood boundary is inferred from the descriptions. All links remain non-routable and all locality candidates remain disabled pending independent GIS/field verification.
