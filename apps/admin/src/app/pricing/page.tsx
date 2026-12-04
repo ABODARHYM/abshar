@@ -40,6 +40,11 @@ export default function PricingPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [routingConfigured, setRoutingConfigured] = useState(false);
+  const [routingTest, setRoutingTest] = useState<{
+    configured: boolean; success: boolean; routeDistanceKm: number | null;
+    latencyMs: number; message: string;
+  } | null>(null);
+  const [testingRouting, setTestingRouting] = useState(false);
   const [form, setForm] = useState({ minDistanceKm: '0', maxDistanceKm: '2', feePerKm: '250' });
   const [editingTierId, setEditingTierId] = useState<string | null>(null);
   const [editingFee, setEditingFee] = useState('');
@@ -95,6 +100,32 @@ export default function PricingPage() {
     loadTiers().catch((e) => { if (active) setError(e instanceof Error ? e.message : 'تعذر تحميل الشرائح'); });
     return () => { active = false; };
   }, [loadTiers]);
+
+  const testRoutingProvider = async () => {
+    setTestingRouting(true);
+    setRoutingTest(null);
+    setError('');
+    try {
+      const response = await authFetch('/api/v1/pricing/routing/test', { method: 'POST' });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(response.status === 403
+          ? 'لا تملك صلاحية اختبار مزود الطرق (zones.manage).'
+          : body.message || 'تعذر تنفيذ اختبار مزود الطرق.');
+      }
+      setRoutingTest({
+        configured: body.configured === true,
+        success: body.success === true,
+        routeDistanceKm: typeof body.routeDistanceKm === 'number' ? body.routeDistanceKm : null,
+        latencyMs: Number.isFinite(Number(body.latencyMs)) ? Number(body.latencyMs) : 0,
+        message: typeof body.message === 'string' ? body.message : 'انتهى الاختبار دون تفاصيل إضافية.',
+      });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'تعذر اختبار مزود الطرق.');
+    } finally {
+      setTestingRouting(false);
+    }
+  };
 
   const createTier = async (event: FormEvent) => {
     event.preventDefault();
@@ -232,6 +263,36 @@ export default function PricingPage() {
           }}>{selected?.is_active ? 'إيقاف المنطقة' : 'تفعيل المنطقة بعد اكتمال المتطلبات'}</button>
         </section>;
       })()}
+
+      <section className="card p-4 mb-5" aria-labelledby="routing-diagnostic-title">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="routing-diagnostic-title" className="font-black">اختبار اتصال مزود الطرق HeiGIT</h2>
+            <p className="text-xs text-[var(--text-muted)] mt-1">
+              ينفذ طلب توجيه حقيقياً بإحداثيات اختبار عامة، ولا يغيّر الأسعار أو المناطق أو الطلبات.
+            </p>
+            <p className="text-xs mt-2">الإعداد: {routingConfigured ? 'العنوان والمفتاح موجودان وفق فحص الإعداد' : 'الإعداد غير مكتمل أو غير صالح'}</p>
+          </div>
+          <button type="button" className="btn btn-primary" onClick={testRoutingProvider}
+            disabled={testingRouting || !routingConfigured}>
+            {testingRouting ? 'جارٍ اختبار الاتصال...' : 'اختبار اتصال HeiGIT'}
+          </button>
+        </div>
+        {!routingConfigured && <p className="text-xs text-amber-600 mt-3">
+          لن يُرسل أي طلب حتى يكتمل إعداد ROUTING_API_URL وROUTING_API_KEY في Backend.
+        </p>}
+        {routingTest && <div className="mt-3 rounded-lg border p-3" role="status" aria-live="polite">
+          <p className={routingTest.success ? 'font-bold text-emerald-600' : 'font-bold text-red-600'}>
+            {routingTest.success ? 'نجح الاتصال الفعلي' : 'فشل اختبار الاتصال'}
+          </p>
+          <p className="text-sm mt-1">{routingTest.message}</p>
+          <p className="text-xs text-[var(--text-muted)] mt-2">
+            {routingTest.configured ? 'الإعداد مكتمل' : 'الإعداد غير مكتمل'}
+            {' — '}المسافة: {routingTest.routeDistanceKm === null ? 'غير متاحة' : `${routingTest.routeDistanceKm} كم`}
+            {' — '}زمن الاستجابة: {routingTest.latencyMs} مللي ثانية
+          </p>
+        </div>}
+      </section>
 
       <section className="card p-4 mb-5">
         <h2 className="font-black mb-3">إضافة شريحة مسافة</h2>
