@@ -102,6 +102,20 @@ export class EnvironmentVariables {
   @IsString()
   @Matches(/^rediss?:\/\//, { message: 'REDIS_URL is required when APP_TIER=PRO and must start with redis:// or rediss://' })
   REDIS_URL?: string;
+
+  // Road routing is optional at boot so the platform remains available, but both
+  // values must be configured together before delivery zones can be activated.
+  @IsOptional()
+  @IsString()
+  @Matches(/^https:\/\/api\.heigit\.org\/openrouteservice\/v2\/directions\/driving-car\/json$/, {
+    message: 'ROUTING_API_URL must be the canonical HeiGIT ORS driving-car JSON HTTPS endpoint',
+  })
+  ROUTING_API_URL?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(1, { message: 'ROUTING_API_KEY must not be empty when configured' })
+  ROUTING_API_KEY?: string;
 }
 
 function parseBoolean(value: unknown, fallback: boolean): boolean | unknown {
@@ -146,6 +160,13 @@ export function validateEnv(config: Record<string, unknown>): EnvironmentVariabl
   if (Boolean(validated.VAPID_PUBLIC_KEY) !== Boolean(validated.VAPID_PRIVATE_KEY)) {
     throw new Error(
       'Invalid environment configuration:\n - VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY must be set together (or both left empty to disable Web Push)',
+    );
+  }
+
+  // Routing credentials are an optional pair; reject partial configuration.
+  if (Boolean(validated.ROUTING_API_URL) !== Boolean(validated.ROUTING_API_KEY)) {
+    throw new Error(
+      'Invalid environment configuration:\n - ROUTING_API_URL and ROUTING_API_KEY must be set together (or both left empty until routing is configured)',
     );
   }
 
