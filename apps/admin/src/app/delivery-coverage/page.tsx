@@ -212,7 +212,7 @@ export default function DeliveryCoveragePage() {
           <label className="text-sm">الحي / المنطقة المحلية (اختياري)
             <select className="input w-full mt-1" value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
               <option value="">نطاق على مستوى المدينة</option>
-              {localities.map((locality) => <option key={locality.id} value={locality.id}>{locality.nameAr}</option>)}
+              {localities.filter((locality) => locality.isActive !== false).map((locality) => <option key={locality.id} value={locality.id}>{locality.nameAr}</option>)}
             </select>
           </label>
           <label className="text-sm">اسم منطقة التوصيل بالعربية
