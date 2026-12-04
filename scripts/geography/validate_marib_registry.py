@@ -94,3 +94,87 @@ require(geometry_policy.get("doNotUseAdministrativeDistrictAsDeliveryZone") is T
 require(admin_reference.get("importReadiness", {}).get("ready") is False,
         "admin reference must remain non-importable")
 print(f"admin_reference_units={len(admin_units)} marib_governorate=YE26 marib_city_district=YE2612")
+
+
+# Validate the non-geometric relationship registry.
+relationship_registry = data.get("relationshipRegistry", {})
+relationships = relationship_registry.get("relationships", [])
+contexts = relationship_registry.get("describedContexts", [])
+relationship_ids = [item.get("id") for item in relationships]
+context_ids = [item.get("id") for item in contexts]
+require(relationship_registry.get("schemaVersion") == 1, "relationship registry schemaVersion must be 1")
+require(relationship_registry.get("status") == "draft_user_description_only",
+        "relationships must remain draft user-description-only")
+require(len(relationship_ids) == len(set(relationship_ids)), "duplicate relationship IDs")
+require(len(context_ids) == len(set(context_ids)), "duplicate described-context IDs")
+require(relationship_registry.get("evidencePolicy", {}).get("geometry") == "not_georeferenced",
+        "user-described relationships must not be promoted to geometry")
+require(relationship_registry.get("evidencePolicy", {}).get("routing") == "not_routable",
+        "user-described relationships must not be used for routing")
+require(relationship_registry.get("evidencePolicy", {}).get("deliveryActivation")
+        == "prohibited_until_independent_geometry_and_field_verification",
+        "relationship registry must prohibit delivery activation")
+for relation in relationships:
+    rid = relation.get("id", "<missing-id>")
+    require(relation.get("fromRecordId") in record_set, f"{rid}: unknown fromRecordId")
+    require(relation.get("toRecordId") in record_set, f"{rid}: unknown toRecordId")
+    require(bool(relation.get("description")), f"{rid}: description is required")
+    refs = relation.get("sourceIds", [])
+    require(bool(refs) and set(refs) <= source_set, f"{rid}: source provenance is missing or unknown")
+for context in contexts:
+    cid = context.get("id", "<missing-id>")
+    require(context.get("recordId") in record_set, f"{cid}: unknown recordId")
+    require(bool(context.get("context")), f"{cid}: context is required")
+    refs = context.get("sourceIds", [])
+    require(bool(refs) and set(refs) <= source_set, f"{cid}: source provenance is missing or unknown")
+print(f"relationship_links={len(relationships)} described_contexts={len(contexts)}")
+print("relationship_safety=user-described links only; no geometry, routing, or delivery activation")
+
+
+# Keep the archived OSM match audit explicit and non-operational.
+osm_source_id = "OSM-OVERPASS-CANDIDATE-ARTIFACT-2026-12-02"
+osm_source = next((item for item in sources if item.get("id") == osm_source_id), None)
+require(osm_source is not None, "archived OSM candidate artifact source is required")
+require(osm_source.get("license") == "ODbL-1.0", "OSM ODbL attribution metadata is required")
+require(osm_source.get("artifactSha256") == "1d46ad4cc55dc1a0d1be6838e2583049b7a2ff2d56de58422f2471af31447957",
+        "archived OSM artifact checksum changed")
+require(osm_source.get("coverage", {}).get("note")
+        == "Search envelope only, not a legal city boundary or delivery coverage.",
+        "OSM search envelope must not be treated as a boundary")
+osm_audit = next((item for item in findings if item.get("id") == "FINDING-USER-LIST-OSM-MATCH-AUDIT-2026-12-04"), None)
+require(osm_audit is not None, "user-list OSM match audit finding is required")
+require(osm_audit.get("status") == "partial_osm_name_matches_only_no_delivery_geometry_approved",
+        "OSM match audit must remain non-operational")
+require(osm_source_id in osm_audit.get("sourceIds", []), "OSM audit source provenance is required")
+require(set(osm_audit.get("recordIds", [])) <= record_set, "OSM audit references unknown records")
+print("osm_match_audit=PASS; candidate points and roads are not delivery geometry")
+
+
+# Validate the blank field-capture template independently of the draft registry.
+CAPTURE_TEMPLATE_PATH = Path("docs/geography/marib-field-capture-template.draft.json")
+capture_template = json.loads(CAPTURE_TEMPLATE_PATH.read_text(encoding="utf-8"))
+capture_records = capture_template.get("records", [])
+expected_capture_ids = {
+    r.get("id") for r in records
+    if r.get("entityType") in {"street", "landmark"}
+    or (r.get("entityType") == "delivery_locality_candidate"
+        and r.get("id", "").startswith("MARIB-LOCALITY-")
+        and int(r.get("id", "").rsplit("-", 1)[-1]) <= 11)
+}
+capture_ids = [item.get("recordId") for item in capture_records]
+require(capture_template.get("schemaVersion") == 1, "unsupported field-capture template schema")
+require(capture_template.get("status") == "blank_field_capture_template",
+        "field-capture template must remain a blank draft")
+require(set(capture_ids) == expected_capture_ids and len(capture_ids) == len(set(capture_ids)),
+        "field-capture template must contain exactly the ten streets, eleven owner-listed localities, and five landmarks")
+require(capture_template.get("safety", {}).get("deliveryActivationAllowed") is False,
+        "field-capture template must not permit delivery activation")
+require(capture_template.get("safety", {}).get("routingAllowed") is False,
+        "field-capture template must not permit routing")
+for item in capture_records:
+    rid = item.get("recordId", "<missing-record-id>")
+    require(item.get("geometry") is None, f"{rid}: capture template geometry must remain empty")
+    require(item.get("captureStatus") == "not_captured", f"{rid}: template must remain uncaptured")
+    require(item.get("verificationStatus") == "not_verified", f"{rid}: template must remain unverified")
+    require(item.get("deliveryActivationAllowed") is False, f"{rid}: delivery activation must remain disabled")
+print(f"field_capture_template=PASS records={len(capture_records)}")

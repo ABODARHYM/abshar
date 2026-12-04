@@ -90,3 +90,30 @@ The executed GIS outputs (raw OSM JSON, roads GeoJSON, place-points GeoJSON, adm
 - The P-code/name cross-reference is independently cross-checked against the Open Admin Data Yemen index and humanitarian reporting that uses `YE2612` for Marib City. It remains a candidate until the original OCHA GeoJSON/Shapefile resource is downloaded and the codes are matched directly in that source.
 - No boundary, centroid, city urban edge, neighborhood geometry, or delivery polygon is included. The Marib City administrative district must never be treated as the built-up city boundary or a delivery zone.
 - The registry validator checks the code hierarchy, uniqueness, pending status, null geometry, and non-importable flag. No database write or Production activation is part of this documentation change.
+
+
+## User-described street, locality, and landmark relationships
+
+The draft registry now stores a separate `relationshipRegistry` based only on the owner's supplied descriptions. It records:
+- Sana'a Street's described connection with Al-Majma, the western/southern and northern neighborhood contexts, and the eastern markets behind the airport.
+- The described route order from 40th Street through Governorate Street and Sirwah Street to the northern entrance (Al-Mail).
+- The stated intersections of Governorate Street and Sirwah Street with Sana'a Street.
+- Airport Street's stated proximity to the Al-Matar locality.
+- The Military Hospital's stated landmark role in Al-Majma.
+- The reported commercial activity on 26 September Street.
+
+These are **textual relationships only**. They do not assert centerlines, intersections as GIS coordinates, street connectivity, travel directions, polygons, or routable paths. No road geometry or neighborhood boundary is inferred from the descriptions. All links remain non-routable and all locality candidates remain disabled pending independent GIS/field verification.
+
+
+## Marib user-list to OSM match audit (2026-12-04)
+
+A reproducible audit of the archived 2026-12-02 Overpass candidate artifact is documented in [MARIB-LOCALITY-ROAD-MATCH-AUDIT-20261204.md](./MARIB-LOCALITY-ROAD-MATCH-AUDIT-20261204.md). It found five name matches among the eleven user-listed localities, but all five are OSM point objects (not neighborhood polygons). The extract did not provide exact name matches for the ten user-listed street labels; similarly named Sana'a-route and ring-road line segments remain candidates only.
+
+The audit also records the UN-Habitat Marib Urban Profile / GALSUP masterplan as a historical planning reference. The report states that its neighborhood names were identified by a GALSUP representative, warns that names can conflict, and notes that masterplan roads projected on Al Jufaineh camp had become irrelevant to rapid development. Do not treat this historical scanned map as a current digital delivery boundary layer.
+
+No service-area polygon, routable road network, delivery activation, pricing change, or database write is approved by this audit.
+
+
+## Field capture template
+
+The blank [Marib field capture template](./marib-field-capture-template.draft.json) contains exactly the owner's ten streets, eleven localities, and five landmarks. The [field capture guide](./MARIB-FIELD-CAPTURE-GUIDE.md) specifies the evidence and geometry requirements. The template contains no geometry and explicitly prohibits routing or delivery activation. Locality polygons, road centerlines, and landmark points must be collected and verified separately.
