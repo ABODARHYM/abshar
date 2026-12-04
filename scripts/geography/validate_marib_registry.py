@@ -94,3 +94,38 @@ require(geometry_policy.get("doNotUseAdministrativeDistrictAsDeliveryZone") is T
 require(admin_reference.get("importReadiness", {}).get("ready") is False,
         "admin reference must remain non-importable")
 print(f"admin_reference_units={len(admin_units)} marib_governorate=YE26 marib_city_district=YE2612")
+
+
+# Validate the non-geometric relationship registry.
+relationship_registry = data.get("relationshipRegistry", {})
+relationships = relationship_registry.get("relationships", [])
+contexts = relationship_registry.get("describedContexts", [])
+relationship_ids = [item.get("id") for item in relationships]
+context_ids = [item.get("id") for item in contexts]
+require(relationship_registry.get("schemaVersion") == 1, "relationship registry schemaVersion must be 1")
+require(relationship_registry.get("status") == "draft_user_description_only",
+        "relationships must remain draft user-description-only")
+require(len(relationship_ids) == len(set(relationship_ids)), "duplicate relationship IDs")
+require(len(context_ids) == len(set(context_ids)), "duplicate described-context IDs")
+require(relationship_registry.get("evidencePolicy", {}).get("geometry") == "not_georeferenced",
+        "user-described relationships must not be promoted to geometry")
+require(relationship_registry.get("evidencePolicy", {}).get("routing") == "not_routable",
+        "user-described relationships must not be used for routing")
+require(relationship_registry.get("evidencePolicy", {}).get("deliveryActivation")
+        == "prohibited_until_independent_geometry_and_field_verification",
+        "relationship registry must prohibit delivery activation")
+for relation in relationships:
+    rid = relation.get("id", "<missing-id>")
+    require(relation.get("fromRecordId") in record_set, f"{rid}: unknown fromRecordId")
+    require(relation.get("toRecordId") in record_set, f"{rid}: unknown toRecordId")
+    require(bool(relation.get("description")), f"{rid}: description is required")
+    refs = relation.get("sourceIds", [])
+    require(bool(refs) and set(refs) <= source_set, f"{rid}: source provenance is missing or unknown")
+for context in contexts:
+    cid = context.get("id", "<missing-id>")
+    require(context.get("recordId") in record_set, f"{cid}: unknown recordId")
+    require(bool(context.get("context")), f"{cid}: context is required")
+    refs = context.get("sourceIds", [])
+    require(bool(refs) and set(refs) <= source_set, f"{cid}: source provenance is missing or unknown")
+print(f"relationship_links={len(relationships)} described_contexts={len(contexts)}")
+print("relationship_safety=user-described links only; no geometry, routing, or delivery activation")
