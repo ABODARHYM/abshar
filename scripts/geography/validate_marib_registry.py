@@ -129,3 +129,22 @@ for context in contexts:
     require(bool(refs) and set(refs) <= source_set, f"{cid}: source provenance is missing or unknown")
 print(f"relationship_links={len(relationships)} described_contexts={len(contexts)}")
 print("relationship_safety=user-described links only; no geometry, routing, or delivery activation")
+
+
+# Keep the archived OSM match audit explicit and non-operational.
+osm_source_id = "OSM-OVERPASS-CANDIDATE-ARTIFACT-2026-12-02"
+osm_source = next((item for item in sources if item.get("id") == osm_source_id), None)
+require(osm_source is not None, "archived OSM candidate artifact source is required")
+require(osm_source.get("license") == "ODbL-1.0", "OSM ODbL attribution metadata is required")
+require(osm_source.get("artifactSha256") == "1d46ad4cc55dc1a0d1be6838e2583049b7a2ff2d56de58422f2471af31447957",
+        "archived OSM artifact checksum changed")
+require(osm_source.get("coverage", {}).get("note")
+        == "Search envelope only, not a legal city boundary or delivery coverage.",
+        "OSM search envelope must not be treated as a boundary")
+osm_audit = next((item for item in findings if item.get("id") == "FINDING-USER-LIST-OSM-MATCH-AUDIT-2026-12-04"), None)
+require(osm_audit is not None, "user-list OSM match audit finding is required")
+require(osm_audit.get("status") == "partial_osm_name_matches_only_no_delivery_geometry_approved",
+        "OSM match audit must remain non-operational")
+require(osm_source_id in osm_audit.get("sourceIds", []), "OSM audit source provenance is required")
+require(set(osm_audit.get("recordIds", [])) <= record_set, "OSM audit references unknown records")
+print("osm_match_audit=PASS; candidate points and roads are not delivery geometry")
