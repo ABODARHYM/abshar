@@ -885,5 +885,145 @@
       "حدود الأحياء",
       "نطاقات التوصيل"
     ]
+  },
+  "relationshipRegistry": {
+    "schemaVersion": 1,
+    "status": "draft_user_description_only",
+    "purpose": "Explicit non-geometric links between the user-provided Marib streets, localities, and landmark. These relations preserve descriptions for later field/GIS matching; they are not route geometry, neighborhood boundaries, or delivery coverage.",
+    "evidencePolicy": {
+      "source": "USER-PROVIDED-2026-12-02",
+      "geometry": "not_georeferenced",
+      "routing": "not_routable",
+      "deliveryActivation": "prohibited_until_independent_geometry_and_field_verification"
+    },
+    "relationships": [
+      {
+        "id": "MARIB-REL-001",
+        "fromRecordId": "MARIB-STREET-01",
+        "relationType": "connects_to",
+        "toRecordId": "MARIB-LOCALITY-01",
+        "description": "يربط شارع صنعاء منطقة المجمع ببقية المحاور المذكورة في وصف المستخدم.",
+        "sourceIds": [
+          "USER-PROVIDED-2026-12-02"
+        ]
+      },
+      {
+        "id": "MARIB-REL-002",
+        "fromRecordId": "MARIB-STREET-02",
+        "relationType": "described_route_order_next",
+        "toRecordId": "MARIB-STREET-03",
+        "description": "تسلسل وصفي للمسار: من شارع الأربعين عبر شارع المحافظة.",
+        "sourceIds": [
+          "USER-PROVIDED-2026-12-02"
+        ]
+      },
+      {
+        "id": "MARIB-REL-003",
+        "fromRecordId": "MARIB-STREET-03",
+        "relationType": "described_route_order_next",
+        "toRecordId": "MARIB-STREET-05",
+        "description": "تسلسل وصفي للمسار: من شارع المحافظة إلى شارع صرواح.",
+        "sourceIds": [
+          "USER-PROVIDED-2026-12-02"
+        ]
+      },
+      {
+        "id": "MARIB-REL-004",
+        "fromRecordId": "MARIB-STREET-05",
+        "relationType": "described_route_reaches",
+        "toRecordId": "MARIB-LOCALITY-07",
+        "description": "يمتد الوصف حتى المدخل الشمالي للمدينة، والميل موصوف بأنه المدخل الشمالي.",
+        "sourceIds": [
+          "USER-PROVIDED-2026-12-02"
+        ]
+      },
+      {
+        "id": "MARIB-REL-005",
+        "fromRecordId": "MARIB-STREET-03",
+        "relationType": "intersects",
+        "toRecordId": "MARIB-STREET-01",
+        "description": "شارع المحافظة يتقاطع مع شارع صنعاء.",
+        "sourceIds": [
+          "USER-PROVIDED-2026-12-02"
+        ]
+      },
+      {
+        "id": "MARIB-REL-006",
+        "fromRecordId": "MARIB-STREET-05",
+        "relationType": "intersects",
+        "toRecordId": "MARIB-STREET-01",
+        "description": "شارع صرواح يتقاطع مع شارع صنعاء.",
+        "sourceIds": [
+          "USER-PROVIDED-2026-12-02"
+        ]
+      },
+      {
+        "id": "MARIB-REL-007",
+        "fromRecordId": "MARIB-STREET-09",
+        "relationType": "near",
+        "toRecordId": "MARIB-LOCALITY-03",
+        "description": "شارع المطار يقع بالقرب من منطقة المطار (خلف المطار).",
+        "sourceIds": [
+          "USER-PROVIDED-2026-12-02"
+        ]
+      },
+      {
+        "id": "MARIB-REL-008",
+        "fromRecordId": "MARIB-LANDMARK-02",
+        "relationType": "located_in",
+        "toRecordId": "MARIB-LOCALITY-01",
+        "description": "المستشفى العسكري علامة مرجعية في منطقة المجمع.",
+        "sourceIds": [
+          "USER-PROVIDED-2026-12-02"
+        ]
+      }
+    ],
+    "describedContexts": [
+      {
+        "id": "MARIB-CONTEXT-001",
+        "recordId": "MARIB-STREET-01",
+        "context": "الأحياء الغربية والجنوبية",
+        "relationType": "connects_neighborhood_context",
+        "sourceIds": [
+          "USER-PROVIDED-2026-12-02"
+        ]
+      },
+      {
+        "id": "MARIB-CONTEXT-002",
+        "recordId": "MARIB-STREET-01",
+        "context": "الأسواق الشرقية خلف المطار",
+        "relationType": "connects_market_context",
+        "sourceIds": [
+          "USER-PROVIDED-2026-12-02"
+        ]
+      },
+      {
+        "id": "MARIB-CONTEXT-003",
+        "recordId": "MARIB-STREET-01",
+        "context": "الأحياء الشمالية",
+        "relationType": "connects_neighborhood_context",
+        "sourceIds": [
+          "USER-PROVIDED-2026-12-02"
+        ]
+      },
+      {
+        "id": "MARIB-CONTEXT-004",
+        "recordId": "MARIB-STREET-04",
+        "context": "نشاط تجاري",
+        "relationType": "commercial_activity_reported",
+        "sourceIds": [
+          "USER-PROVIDED-2026-12-02"
+        ]
+      },
+      {
+        "id": "MARIB-CONTEXT-005",
+        "recordId": "MARIB-STREET-02",
+        "context": "المدخل الجنوبي للمدينة",
+        "relationType": "southern_city_entrance",
+        "sourceIds": [
+          "USER-PROVIDED-2026-12-02"
+        ]
+      }
+    ]
   }
 }
