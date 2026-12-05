@@ -16,6 +16,15 @@ export function isNativeAndroidPush(): boolean {
   return typeof window !== 'undefined' && Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
 }
 
+export async function consumeNativePushRoute(): Promise<void> {
+  if (!isNativeAndroidPush()) return;
+  const result = await NativePush.consumePendingRoute();
+  const route = result.route;
+  if (route && route !== '/' && route.startsWith('/') && !route.startsWith('//')) {
+    window.location.assign(route);
+  }
+}
+
 async function syncNativeSubscription(fetcher: Fetcher): Promise<PushState> {
   const pending = await NativePush.pendingSubscription();
   if (pending.subscription) {
@@ -25,10 +34,6 @@ async function syncNativeSubscription(fetcher: Fetcher): Promise<PushState> {
     });
     if (!response.ok) return 'unavailable';
     await NativePush.clearPendingSubscription();
-  }
-  const routeResult = await NativePush.consumePendingRoute();
-  if (routeResult.route && routeResult.route !== '/' && routeResult.route.startsWith('/') && !routeResult.route.startsWith('//')) {
-    window.location.assign(routeResult.route);
   }
   const active = await NativePush.activeSubscription();
   return active.subscription ? 'on' : 'off';
