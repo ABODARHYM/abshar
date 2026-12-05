@@ -6,6 +6,9 @@ import { useRouter } from 'next/navigation';
 import { authFetch, clearSession } from '@/lib/auth';
 import { disablePush } from '@/lib/push';
 import DriverLiveMap from '@/components/DriverLiveMap';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+
+const NativeLocationControl = registerPlugin<{ stopLocationTracking(): Promise<{ stopped: boolean }> }>('AbsherPush');
 
 interface DriverProfile {
   userId?: string;
@@ -102,6 +105,9 @@ export default function DriverDashboard() {
       });
 
       if (res.ok) {
+        if (newAvailability === 'offline' && Capacitor.isNativePlatform()) {
+          await NativeLocationControl.stopLocationTracking().catch(() => undefined);
+        }
         await loadProfile();
       } else {
         const data = await res.json();
@@ -119,6 +125,9 @@ export default function DriverDashboard() {
   const logout = async () => {
     if (!confirm('تسجيل الخروج؟')) return;
     await disablePush(authFetch);
+    if (Capacitor.isNativePlatform()) {
+      await NativeLocationControl.stopLocationTracking().catch(() => undefined);
+    }
     clearSession();
     router.push('/login');
   };
