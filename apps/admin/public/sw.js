@@ -32,11 +32,12 @@ self.addEventListener('push', (event) => {
     vibrate: [200, 100, 200, 100, 200],
     dir: 'rtl',
     lang: 'ar',
-    tag: data.tag || 'absher-admin',
+    tag: data.tag || data.id || data.data?.id || `absher-${Date.now()}`,
     renotify: false,
     requireInteraction: data.priority === 'high' || data.priority === 'urgent',
     color: '#a855f7',
     data: {
+      id: data.id || data.data?.id || data.tag || null,
       url: data.actionUrl || data.data?.url || '/',
       timestamp: Date.now(),
     },

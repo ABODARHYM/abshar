@@ -62,15 +62,8 @@ export function useNotifications(opts: {
 
       handlers.onAny?.({ type, payload: n, title: n.title, body: n.body });
       handlers[type]?.(n);
-
-      if ('Notification' in window && Notification.permission === 'granted') {
-        try {
-          new Notification(n.title ?? 'إشعار', {
-            body: n.body,
-            icon: '/icon-192.png',
-          });
-        } catch {}
-      }
+      // Native notifications are displayed only by the Service Worker from Web Push.
+      // WebSocket remains responsible for in-app refresh, handlers, and optional sound.
     });
 
     return () => { s.disconnect(); socketRef.current = null; };
