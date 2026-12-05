@@ -19,6 +19,7 @@ export function isNativeAndroidPush(): boolean {
 
 export async function consumeNativePushRoute(): Promise<void> {
   if (!isNativeAndroidPush()) return;
+  if (!localStorage.getItem('accessToken') && !localStorage.getItem('refreshToken')) return;
   const result = await NativePush.consumePendingRoute();
   const route = result.route;
   if (route && route !== '/' && route.startsWith('/') && !route.startsWith('//')) {
