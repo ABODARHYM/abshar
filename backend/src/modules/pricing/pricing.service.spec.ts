@@ -350,8 +350,8 @@ describe('PricingService distance-tier pricing', () => {
     expect(result.distanceKm).toBe(2.001);
   });
 
-  it('refuses to approve a coverage polygon while city or locality provenance is incomplete', async () => {
-    const { service, repo } = makeService(undefined, { ...zone, is_active: false });
+  it('refuses to approve a coverage polygon linked to an unverified locality', async () => {
+    const { service, repo } = makeService(undefined, { ...zone, district_id: 'district-1', is_active: false });
     repo.isZoneGeographyVerified.mockResolvedValue(false);
     await expect(service.updateZoneCoverage({
       zoneId: 'zone-1', status: 'verified', actorId: 'admin-1', actorRole: 'admin',
@@ -361,13 +361,22 @@ describe('PricingService distance-tier pricing', () => {
     expect(repo.updateZoneCoverage).not.toHaveBeenCalled();
   });
 
-  it('refuses to configure distance fees for an unverified geographic hierarchy', async () => {
-    const { service, repo } = makeService();
+  it('refuses to configure distance fees for a zone linked to an unverified locality', async () => {
+    const { service, repo } = makeService(undefined, { ...zone, district_id: 'district-1' });
     repo.isZoneGeographyVerified.mockResolvedValue(false);
     await expect(service.createDistanceTier({
       zoneId: 'zone-1', minDistanceKm: 0, maxDistanceKm: 2, feePerKm: 250,
     }, 'admin-1', 'admin')).rejects.toBeInstanceOf(BadRequestException);
     expect(repo.createDistanceTier).not.toHaveBeenCalled();
+  });
+
+  it('allows city-level operational zones to configure distance tiers without administrative locality provenance', async () => {
+    const { service, repo } = makeService(undefined, { ...zone, is_active: false });
+    await service.createDistanceTier({
+      zoneId: 'zone-1', minDistanceKm: 0, maxDistanceKm: 2, feePerKm: 250,
+    }, 'admin-1', 'admin');
+    expect(repo.isZoneGeographyVerified).not.toHaveBeenCalled();
+    expect(repo.createDistanceTier).toHaveBeenCalled();
   });
 
   it('accepts administrator-defined distance bands that differ from the previous presets', async () => {
