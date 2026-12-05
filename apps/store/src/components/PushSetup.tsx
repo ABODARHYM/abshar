@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { authFetch } from '@/lib/auth';
+import { disableNativePush, enableNativePush, getNativePushState, isNativeAndroidPush } from '@/lib/push';
 
 function urlBase64ToUint8Array(b64: string): Uint8Array {
   const pad = '='.repeat((4 - (b64.length % 4)) % 4);
@@ -30,13 +31,22 @@ export default function PushSetup() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const ok = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    const native = isNativeAndroidPush();
+    const ok = native || ('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
     setSupported(ok);
     if (!ok) return;
 
     let disposed = false;
     const syncSubscription = async () => {
       try {
+        if (native) {
+          const state = await getNativePushState(authFetch);
+          if (!disposed) {
+            setSubscribed(state === 'on');
+            setError(state === 'unavailable' ? 'تعذر مزامنة تسجيل الإشعارات مع الخادم.' : '');
+          }
+          return;
+        }
         setPermission(Notification.permission);
         const reg = await navigator.serviceWorker.ready;
         const sub = await reg.pushManager.getSubscription();
@@ -109,6 +119,13 @@ export default function PushSetup() {
     setError('');
     setLoading(true);
     try {
+      if (isNativeAndroidPush()) {
+        const state = await enableNativePush(authFetch);
+        setSubscribed(state === 'on');
+        if (state === 'pending') setError('تم طلب التسجيل. تحقق من وجود تطبيق موزّع UnifiedPush متوافق ثم أعد المحاولة.');
+        else if (state !== 'on') setError(state === 'denied' ? 'لم يتم السماح بالإشعارات' : 'تعذر تفعيل إشعارات Android.');
+        return;
+      }
       const perm = await Notification.requestPermission();
       setPermission(perm);
       if (perm !== 'granted') { setError('لم يتم السماح بالإشعارات'); return; }
@@ -158,6 +175,11 @@ export default function PushSetup() {
   const disable = async () => {
     setLoading(true);
     try {
+      if (isNativeAndroidPush()) {
+        await disableNativePush(authFetch);
+        setSubscribed(false);
+        return;
+      }
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.getSubscription();
       if (sub) {

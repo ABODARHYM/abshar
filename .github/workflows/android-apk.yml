@@ -2,6 +2,15 @@ name: Android APKs
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/android-apk.yml"
+      - "mobile/android/**"
+      - "apps/**/package.json"
+      - "apps/**/src/lib/push.ts"
+      - "apps/**/src/components/PushSetup.tsx"
+      - "apps/**/src/components/NativePushRouteHandler.tsx"
+      - "apps/**/src/app/layout.tsx"
   push:
     branches:
       - main
@@ -16,6 +25,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: android-apks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -104,6 +117,12 @@ jobs:
       - name: Generate Android project
         working-directory: mobile/android
         run: npx cap add android
+
+      - name: Inject native UnifiedPush service and bridge
+        working-directory: mobile/android
+        env:
+          APP_ID: ${{ matrix.app_id }}
+        run: node scripts/apply-unifiedpush.mjs
 
       - name: Apply distinct app launcher icon
         working-directory: mobile/android

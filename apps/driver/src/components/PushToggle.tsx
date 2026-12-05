@@ -5,6 +5,7 @@ import { Fetcher, PushState, disablePush, enablePush, getPushState, plainFetch }
 
 const TEXT: Record<PushState, string> = {
   checking: 'جارٍ التحقق من حالة الإشعارات…',
+  pending: 'جارٍ إعداد الإشعارات وربط الجهاز…',
   unsupported: 'متصفحك لا يدعم الإشعارات الفورية. على iPhone ثبّت التطبيق على الشاشة الرئيسية أولًا.',
   unavailable: 'الإشعارات الفورية غير مفعّلة على الخادم حاليًا.',
   denied: 'الإشعارات محظورة من إعدادات المتصفح. فعّلها من إعدادات الموقع ثم أعد المحاولة.',

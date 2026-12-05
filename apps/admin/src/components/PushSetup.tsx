@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { authFetch } from '@/lib/auth';
-import { disablePush, enablePush, Fetcher, getPushState } from '@/lib/push';
+import { disablePush, enablePush, Fetcher, getPushState, isNativeAndroidPush } from '@/lib/push';
 
 const pushFetcher: Fetcher = (url, init) => authFetch(url, init);
 
@@ -16,7 +16,7 @@ export default function PushSetup() {
   const syncSubscription = useCallback(async () => {
     if (typeof window === 'undefined') return;
     const state = await getPushState(pushFetcher);
-    setPermission(Notification.permission);
+    if ('Notification' in window) setPermission(Notification.permission);
     setSupported(state !== 'unsupported' || (
       'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
     ));
@@ -30,7 +30,7 @@ export default function PushSetup() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    setSupported('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
+    setSupported(isNativeAndroidPush() || ('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window));
     void syncSubscription();
     const onResume = () => {
       if (document.visibilityState === 'visible') void syncSubscription();
@@ -50,9 +50,10 @@ export default function PushSetup() {
     setLoading(true);
     try {
       const state = await enablePush(pushFetcher);
-      setPermission(Notification.permission);
+      if ('Notification' in window) setPermission(Notification.permission);
       setSubscribed(state === 'on');
-      if (state !== 'on') setError(state === 'denied' ? 'لم يتم السماح بالإشعارات' : 'تعذر تفعيل الإشعارات. حاول مرة أخرى.');
+      if (state === 'pending') setError('تم إرسال طلب التسجيل. انتظر لحظات ثم أعد فتح إعدادات الإشعارات.');
+      else if (state !== 'on') setError(state === 'denied' ? 'لم يتم السماح بالإشعارات' : 'تعذر تفعيل الإشعارات. حاول مرة أخرى.');
     } catch (e) {
       setError('تعذر تفعيل الإشعارات: ' + (e as Error).message);
     } finally {
