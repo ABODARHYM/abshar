@@ -153,8 +153,11 @@ public class AbsherPushPlugin extends Plugin {
 
     @PluginMethod
     public void consumePendingRoute(PluginCall call) {
-        String route = prefs().getString("pending_route", null);
-        prefs().edit().remove("pending_route").apply();
+        String route = null;
+        if (getActivity() != null && getActivity().getIntent() != null) {
+            route = getActivity().getIntent().getStringExtra("absher_notification_route");
+            getActivity().getIntent().removeExtra("absher_notification_route");
+        }
         JSObject result = new JSObject();
         result.put("route", route);
         call.resolve(result);
