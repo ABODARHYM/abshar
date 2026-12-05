@@ -17,8 +17,8 @@ describe('PricingRepository public delivery-zone visibility', () => {
     expect(sql).toContain('z.coverage_geojson IS NOT NULL');
     expect(sql).toContain('JOIN cities c');
     expect(sql).toContain('JOIN governorates g');
-    expect(sql).toContain('c.source_updated_at IS NOT NULL');
-    expect(sql).toContain('g.source_updated_at IS NOT NULL');
+    expect(sql).not.toContain('c.source_updated_at IS NOT NULL');
+    expect(sql).not.toContain('g.source_updated_at IS NOT NULL');
     expect(sql).toContain('z.coverage_verified_at IS NOT NULL');
     expect(sql).toContain('z.coverage_verified_by IS NOT NULL');
     expect(sql).toContain("length(trim(coalesce(z.coverage_verification_note, ''))) >= 8");
