@@ -44,18 +44,21 @@ for (const dependency of [
 fs.writeFileSync(gradlePath, gradle);
 
 let manifest = fs.readFileSync(manifestPath, 'utf8');
-for (const permission of [
-  'android.permission.ACCESS_COARSE_LOCATION',
-  'android.permission.ACCESS_FINE_LOCATION',
-  'android.permission.FOREGROUND_SERVICE',
-  'android.permission.FOREGROUND_SERVICE_LOCATION',
-]) {
-  if (!manifest.includes(permission)) {
-    manifest = manifest.replace('<application', `    <uses-permission android:name="${permission}" />
-
-    <application`);
+if (appId === 'com.absherbi.driver') {
+  for (const permission of [
+    'android.permission.ACCESS_COARSE_LOCATION',
+    'android.permission.ACCESS_FINE_LOCATION',
+    'android.permission.FOREGROUND_SERVICE',
+    'android.permission.FOREGROUND_SERVICE_LOCATION',
+  ]) {
+    if (!manifest.includes(permission)) {
+      manifest = manifest.replace('<application', `    <uses-permission android:name="${permission}" />
+  
+      <application`);
+    }
   }
 }
+
 
 if (!manifest.includes('android.permission.POST_NOTIFICATIONS')) {
   manifest = manifest.replace('<application', `    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -77,7 +80,7 @@ if (!manifest.includes('.AbsherRaiseService')) {
         </service>
     </application>`);
 }
-if (!manifest.includes('.AbsherLocationService')) {
+if (appId === 'com.absherbi.driver' && !manifest.includes('.AbsherLocationService')) {
   manifest = manifest.replace('</application>', `        <service
             android:name=".AbsherLocationService"
             android:exported="false"
