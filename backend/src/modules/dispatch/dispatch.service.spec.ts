@@ -73,8 +73,8 @@ describe('DispatchService offer notification lifecycle', () => {
     expect(result.usesBroadcast).toBe(true);
   });
 
-  it('creates offers for all three eligible drivers in one tier', async () => {
-    const drivers = Array.from({ length: 3 }, (_, index) => ({
+  it('creates offers for every eligible driver immediately, not only the first three', async () => {
+    const drivers = Array.from({ length: 7 }, (_, index) => ({
       ...driver,
       user_id: `driver-${index + 1}`,
       distance_km: String(index + 1),
@@ -84,9 +84,10 @@ describe('DispatchService offer notification lifecycle', () => {
 
     const result = await service.dispatchOrder(params);
 
-    expect(result.driversOffered).toBe(3);
-    expect(repo.createOffer).toHaveBeenCalledTimes(3);
-    expect(notifications.notifyDriverNewTask).toHaveBeenCalledTimes(3);
+    expect(result.driversOffered).toBe(7);
+    expect(repo.findNearbyAvailableDrivers).toHaveBeenCalledWith(expect.objectContaining({ limit: 2_147_483_647 }));
+    expect(repo.createOffer).toHaveBeenCalledTimes(7);
+    expect(notifications.notifyDriverNewTask).toHaveBeenCalledTimes(7);
   });
 
   it('broadcasts offers to every eligible driver in the final round', async () => {
@@ -102,7 +103,7 @@ describe('DispatchService offer notification lifecycle', () => {
 
     expect(result.usesBroadcast).toBe(true);
     expect(result.driversOffered).toBe(4);
-    expect(repo.findNearbyAvailableDrivers).toHaveBeenCalledWith(expect.objectContaining({ limit: 20 }));
+    expect(repo.findNearbyAvailableDrivers).toHaveBeenCalledWith(expect.objectContaining({ limit: 2_147_483_647 }));
     expect(repo.createOffer).toHaveBeenCalledTimes(4);
     expect(notifications.notifyDriverNewTask).toHaveBeenCalledTimes(4);
   });
