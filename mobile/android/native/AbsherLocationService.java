@@ -95,7 +95,7 @@ public final class AbsherLocationService extends Service implements LocationList
         }
         try {
             if (fineGranted && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 20_000L, 10f, this, Looper.getMainLooper());
+                locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 30_000L, 0f, this, Looper.getMainLooper());
                 Location last = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
                 if (last != null) {
                     long ageMs = System.currentTimeMillis() - last.getTime();
@@ -104,7 +104,7 @@ public final class AbsherLocationService extends Service implements LocationList
                 updatesRequested = true;
             } else {
                 updateNotification("جارٍ استخدام تحديد الموقع عبر الشبكة؛ فعّل GPS لدقة أعلى");
-                locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 30_000L, 25f, this, Looper.getMainLooper());
+                locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 30_000L, 0f, this, Looper.getMainLooper());
                 updatesRequested = true;
             }
         } catch (SecurityException error) {
