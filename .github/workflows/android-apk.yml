@@ -15,7 +15,6 @@ on:
     branches:
       - main
       - feat/android-apk-builds-20261204
-      - feat/android-unifiedpush-notifications
     paths:
       - ".github/workflows/android-apk.yml"
       - "mobile/android/**"
@@ -26,6 +25,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: android-apks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
