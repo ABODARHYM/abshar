@@ -378,7 +378,7 @@ export class PricingService {
       throw new BadRequestException({ code: ErrorCode.ValidationFailed,
         message: 'أوقف منطقة التوصيل أولاً قبل إضافة شرائح مسافة جديدة.' });
     }
-    if (!(await this.repo.isZoneGeographyVerified(zone.id))) {
+    if (zone.district_id && !(await this.repo.isZoneGeographyVerified(zone.id))) {
       throw new BadRequestException({ code: ErrorCode.ValidationFailed,
         message: 'لا يمكن إعداد رسوم هذه المنطقة قبل توثيق المحافظة والمدينة والحي المرتبط بها.' });
     }
@@ -408,7 +408,7 @@ export class PricingService {
     const onlyDeactivation = fields.isActive === false && Object.keys(fields).every((key) => key === 'isActive');
     const zone = await this.repo.getZoneById(current.zone_id);
     if (!zone) throw new NotFoundException({ code: ErrorCode.NotFound, message: 'Delivery zone not found' });
-    if (!onlyDeactivation && !(await this.repo.isZoneGeographyVerified(current.zone_id))) {
+    if (!onlyDeactivation && zone.district_id && !(await this.repo.isZoneGeographyVerified(current.zone_id))) {
       throw new BadRequestException({ code: ErrorCode.ValidationFailed,
         message: 'لا يمكن تعديل أو تفعيل شريحة منطقة جغرافيتها غير موثقة؛ يمكن إيقاف الشريحة فقط.' });
     }
