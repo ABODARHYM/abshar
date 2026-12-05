@@ -548,10 +548,13 @@ export class DriverRepository {
       if (order.status !== 'ready' || order.driver_id !== null) return null;
 
       // 2) اقفل السائق
-      const drv = await client.query<{ status: string; availability: string }>(
-        `SELECT status, availability FROM drivers WHERE user_id = $1 FOR UPDATE`, [driverId],
+      const drv = await client.query<{ status: string; availability: string; has_active_order: boolean }>(
+        `SELECT status, availability,
+          EXISTS (SELECT 1 FROM orders active_order WHERE active_order.driver_id = drivers.user_id
+            AND active_order.status IN ('driverAssigned','driverGoingToStore','driverArrivedStore','pickedUp','driverGoingToCustomer','driverArrivedCustomer')) AS has_active_order
+         FROM drivers WHERE user_id = $1 FOR UPDATE`, [driverId],
       );
-      if (!drv.rows[0] || drv.rows[0].status !== 'active' || drv.rows[0].availability !== 'online') return null;
+      if (!drv.rows[0] || drv.rows[0].status !== 'active' || drv.rows[0].availability !== 'online' || drv.rows[0].has_active_order) return null;
 
       // 3) حدّث الطلب
       const upd = await client.query<DriverOrderRow>(

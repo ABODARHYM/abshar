@@ -9,6 +9,16 @@ describe('DriverRepository single active task availability', () => {
     expect(client.query.mock.calls[1][0]).toContain('availability');
     expect(client.query.mock.calls[1][0]).toContain('FOR UPDATE');
   });
+  it('rejects an online driver if an active order already exists in the database', async () => {
+    const client = { query: jest.fn()
+      .mockResolvedValueOnce({ rows: [{ status: 'ready', driver_id: null }] })
+      .mockResolvedValueOnce({ rows: [{ status: 'active', availability: 'online', has_active_order: true }] }) };
+    const db = { transaction: jest.fn(async (work: (client: any) => Promise<unknown>) => work(client)) };
+    const repository = new DriverRepository(db as any);
+    await expect(repository.acceptOrder('order-2', 'driver-1')).resolves.toBeNull();
+    expect(client.query).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps a driver busy while an order is active, even if the app requests online', async () => {
     const db = { query: jest.fn().mockResolvedValue({ rows: [] }) };
     const repository = new DriverRepository(db as any);

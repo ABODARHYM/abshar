@@ -110,6 +110,7 @@ describe('DispatchRepository global availability', () => {
     expect(sql).toContain("d.availability = 'online'");
     expect(sql).toContain("d.status = 'active'");
     expect(sql).not.toContain('last_location_at');
+    expect(sql).toContain('NOT EXISTS (SELECT 1 FROM orders active_order');
     expect(sql).not.toContain('distance_km <=');
     expect(sql).not.toContain('radians(');
     expect(params).toEqual([500, null]);
