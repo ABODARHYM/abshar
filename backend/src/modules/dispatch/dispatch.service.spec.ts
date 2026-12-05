@@ -33,10 +33,12 @@ describe('DispatchService offer notification lifecycle', () => {
       findNearbyAvailableDrivers: jest.fn().mockResolvedValue(availableDrivers),
       createOffer: jest.fn().mockResolvedValue({ id: 'offer-1' }),
       removeOffer: jest.fn().mockResolvedValue(undefined),
+      removeAllOffersForOrder: jest.fn().mockResolvedValue(6),
       expireOffersAndFindReadyOrders: jest.fn().mockResolvedValue({ expiredCount: 0, orders: [] }),
     };
     const notifications = {
       notifyDriverNewTask: jest.fn().mockRejectedValue(new Error('notification unavailable')),
+      removeOrderReadyNotifications: jest.fn().mockResolvedValue(undefined),
     };
     return {
       service: new DispatchService(repo as any, notifications as any),
@@ -143,6 +145,26 @@ describe('DispatchService offer notification lifecycle', () => {
     expect(notifications.notifyDriverNewTask).not.toHaveBeenCalled();
     expect(repo.removeOffer).not.toHaveBeenCalled();
     expect(result.driversOffered).toBe(0);
+  });
+
+
+  it('returns an empty result and creates no offers when no eligible drivers exist', async () => {
+    const { service, repo, notifications } = makeService(0, []);
+
+    const result = await service.dispatchOrder(params);
+
+    expect(result.driversOffered).toBe(0);
+    expect(repo.createOffer).not.toHaveBeenCalled();
+    expect(notifications.notifyDriverNewTask).not.toHaveBeenCalled();
+  });
+
+  it('cleans up every remaining offer and ready notification after a driver accepts', async () => {
+    const { service, repo, notifications } = makeService(0);
+
+    await service.onDriverAccepted('order-1', 'driver-accepted');
+
+    expect(notifications.removeOrderReadyNotifications).toHaveBeenCalledWith('order-1');
+    expect(repo.removeAllOffersForOrder).toHaveBeenCalledWith('order-1');
   });
 
 });
