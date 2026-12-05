@@ -51,12 +51,16 @@ for (const permission of [
   'android.permission.FOREGROUND_SERVICE_LOCATION',
 ]) {
   if (!manifest.includes(permission)) {
-    manifest = manifest.replace('<application', `    <uses-permission android:name="${permission}" />\n\n    <application`);
+    manifest = manifest.replace('<application', `    <uses-permission android:name="${permission}" />
+
+    <application`);
   }
 }
 
 if (!manifest.includes('android.permission.POST_NOTIFICATIONS')) {
-  manifest = manifest.replace('<application', '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n\n    <application');
+  manifest = manifest.replace('<application', '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application');
 }
 if (/android:allowBackup\s*=\s*"[^"]*"/.test(manifest)) {
   manifest = manifest.replace(/android:allowBackup\s*=\s*"[^"]*"/, 'android:allowBackup="false"');
