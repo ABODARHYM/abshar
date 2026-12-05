@@ -1,0 +1,131 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { authFetch } from '@/lib/auth';
+
+type LocationState = 'checking' | 'tracking' | 'permission' | 'offline' | 'error';
+
+export default function DriverLocationTracker() {
+  const [state, setState] = useState<LocationState>('checking');
+  const [message, setMessage] = useState('');
+  const lastPosition = useRef<GeolocationPosition | null>(null);
+  const sending = useRef(false);
+
+  useEffect(() => {
+    let disposed = false;
+    let watchId: number | null = null;
+    let heartbeat: ReturnType<typeof setInterval> | null = null;
+    let profilePoll: ReturnType<typeof setInterval> | null = null;
+
+    const sendPosition = async (position: GeolocationPosition) => {
+      if (sending.current || disposed) return;
+      sending.current = true;
+      try {
+        const response = await authFetch('/api/v1/driver/location', {
+          method: 'POST',
+          body: JSON.stringify({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+            accuracy: position.coords.accuracy,
+          }),
+        });
+        if (!response.ok) throw new Error('تعذر حفظ موقعك في الخادم');
+        if (!disposed) {
+          setState('tracking');
+          setMessage('موقعك محدث — يمكنك استقبال الطلبات');
+        }
+      } catch {
+        if (!disposed) {
+          setState('error');
+          setMessage('تعذر تحديث موقعك. تحقق من اتصال الإنترنت');
+        }
+      } finally {
+        sending.current = false;
+      }
+    };
+
+    const stopTracking = () => {
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+      if (heartbeat) clearInterval(heartbeat);
+      heartbeat = null;
+    };
+
+    const startTracking = () => {
+      if (!('geolocation' in navigator)) {
+        setState('error');
+        setMessage('جهازك لا يدعم تحديد الموقع');
+        return;
+      }
+      if (watchId !== null) return;
+
+      setState('permission');
+      setMessage('بانتظار السماح بالوصول إلى موقعك');
+      watchId = navigator.geolocation.watchPosition(
+        (position) => {
+          lastPosition.current = position;
+          void sendPosition(position);
+        },
+        (error) => {
+          if (disposed) return;
+          setState(error.code === error.PERMISSION_DENIED ? 'permission' : 'error');
+          setMessage(
+            error.code === error.PERMISSION_DENIED
+              ? 'اسمح للتطبيق بالوصول إلى الموقع لتستقبل طلبات التوصيل'
+              : 'تعذر تحديد موقعك. فعّل GPS وحاول مجددًا',
+          );
+        },
+        { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 },
+      );
+      heartbeat = setInterval(() => {
+        if (lastPosition.current) void sendPosition(lastPosition.current);
+      }, 60000);
+    };
+
+    const checkAvailability = async () => {
+      try {
+        const response = await authFetch('/api/v1/driver/profile');
+        if (!response.ok) return;
+        const profile = await response.json();
+        if (disposed) return;
+        if (profile.availability === 'online') {
+          startTracking();
+        } else {
+          stopTracking();
+          setState('offline');
+          setMessage('فعّل حالة الاتصال لتحديث موقعك واستقبال الطلبات');
+        }
+      } catch {
+        if (!disposed) {
+          setState('error');
+          setMessage('تعذر التحقق من حالة الاتصال');
+        }
+      }
+    };
+
+    void checkAvailability();
+    profilePoll = setInterval(() => void checkAvailability(), 30000);
+
+    return () => {
+      disposed = true;
+      stopTracking();
+      if (profilePoll) clearInterval(profilePoll);
+    };
+  }, []);
+
+  if (state === 'tracking') return null;
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={`mx-3 mt-3 rounded-xl border px-3 py-2 text-xs font-bold ${
+        state === 'error' || state === 'permission'
+          ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
+          : 'border-blue-500/30 bg-blue-500/10 text-blue-300'
+      }`}
+    >
+      📍 {message || 'جارٍ التحقق من موقعك...'}
+    </div>
+  );
+}
