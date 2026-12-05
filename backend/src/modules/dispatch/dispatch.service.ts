@@ -83,7 +83,7 @@ export class DispatchService implements OnModuleInit, OnModuleDestroy {
           distanceKm: null,
           mode: 'auto',
         });
-        if (!created) break;
+        if (!created) continue;
         offerCreated = true;
 
         await this.notifications.notifyDriverNewTask(
@@ -161,7 +161,7 @@ export class DispatchService implements OnModuleInit, OnModuleDestroy {
           distanceKm: null,
           mode: 'auto',
         });
-        if (!created) break;
+        if (!created) continue;
         offerCreated = true;
 
         await this.notifications.notifyDriverNewTask(

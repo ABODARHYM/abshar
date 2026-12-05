@@ -202,7 +202,7 @@ export class DispatchRepository {
    */
   async getOfferedDriverIds(orderId: string): Promise<string[]> {
     const r = await this.db.query<{ driver_id: string }>(
-      `SELECT DISTINCT driver_id FROM driver_assignments WHERE order_id = $1`,
+      `SELECT DISTINCT driver_id FROM driver_assignments WHERE order_id = $1 AND status = 'rejected'`,
       [orderId],
     );
     return r.rows.map((row) => row.driver_id);

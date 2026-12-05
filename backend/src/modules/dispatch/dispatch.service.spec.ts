@@ -169,3 +169,23 @@ describe('DispatchService offer notification lifecycle', () => {
   });
 
 });
+
+
+describe('DispatchService location-independent dispatch', () => {
+  it('dispatches to online drivers even when the store has no GPS coordinates', async () => {
+    const driver = { user_id: 'driver-1', full_name: 'Driver', latitude: null, longitude: null, distance_km: '0', rating_avg: 5, availability: 'online' };
+    const repo = {
+      getStoreInfo: jest.fn().mockResolvedValue({ id: 'store-1', name_ar: 'متجر', latitude: null, longitude: null }),
+      getCurrentRound: jest.fn().mockResolvedValue(0),
+      getOfferedDriverIds: jest.fn().mockResolvedValue([]),
+      findAvailableDrivers: jest.fn().mockResolvedValue([driver]),
+      createOffer: jest.fn().mockResolvedValue({ id: 'offer-1' }),
+    };
+    const notifications = { notifyDriverNewTask: jest.fn().mockResolvedValue(undefined) };
+    const service = new DispatchService(repo as any, notifications as any);
+    const result = await service.dispatchOrder({ orderId: 'order-1', orderNumber: 'ORD-1', storeId: 'store-1', deliveryArea: 'حي' });
+    expect(result.driversOffered).toBe(1);
+    expect(repo.findAvailableDrivers).toHaveBeenCalled();
+    expect(notifications.notifyDriverNewTask).toHaveBeenCalledWith('driver-1', 'ORD-1', 'متجر', 'حي', 0, 30, 'order-1');
+  });
+});
