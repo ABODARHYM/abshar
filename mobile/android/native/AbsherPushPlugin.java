@@ -251,6 +251,20 @@ public class AbsherPushPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void getLocationSnapshot(PluginCall call) {
+        android.content.SharedPreferences store = getContext().getSharedPreferences("absher_driver_location", Context.MODE_PRIVATE);
+        JSObject result = new JSObject();
+        String latitude = store.getString("lastLatitude", null);
+        String longitude = store.getString("lastLongitude", null);
+        if (latitude != null && longitude != null) {
+            result.put("latitude", Double.parseDouble(latitude));
+            result.put("longitude", Double.parseDouble(longitude));
+            result.put("timestamp", store.getLong("lastLocationTime", 0L));
+        }
+        call.resolve(result);
+    }
+
+    @PluginMethod
     public void consumePendingRoute(PluginCall call) {
         String route = null;
         if (getActivity() != null && getActivity().getIntent() != null) {
