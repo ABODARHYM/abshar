@@ -51,8 +51,8 @@ export default function DriverLocationTracker() {
       }
     };
 
-    const stopTracking = () => {
-      if (Capacitor.isNativePlatform()) {
+    const stopTracking = (stopNative = true) => {
+      if (stopNative && Capacitor.isNativePlatform()) {
         void NativeLocation.stopLocationTracking().catch(() => undefined);
       }
       if (watchId !== null) navigator.geolocation.clearWatch(watchId);
@@ -162,7 +162,7 @@ export default function DriverLocationTracker() {
 
     return () => {
       disposed = true;
-      stopTracking();
+      stopTracking(false);
       if (profilePoll) clearInterval(profilePoll);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('focus', syncNativeTokens);
