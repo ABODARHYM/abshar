@@ -10,6 +10,8 @@ on:
       - "apps/**/src/lib/push.ts"
       - "apps/**/src/components/PushSetup.tsx"
       - "apps/**/src/components/NativePushRouteHandler.tsx"
+      - "apps/**/src/components/PWARegister.tsx"
+      - "apps/**/src/hooks/useNotifications.ts"
       - "apps/**/src/app/layout.tsx"
   push:
     branches:
