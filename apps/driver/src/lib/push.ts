@@ -31,7 +31,7 @@ export async function consumeNativePushRoute(): Promise<void> {
 async function syncNativeSubscription(fetcher: Fetcher): Promise<PushState> {
   const pending = await NativePush.pendingSubscription();
   const active = await NativePush.activeSubscription();
-  const subscription = pending.subscription ?? active.subscription;
+  const subscription = pending.subscription ?? (active.distributorReady ? active.subscription : null);
   if (subscription) {
     const response = await fetcher('/api/v1/notifications/push/subscribe', {
       method: 'POST',
