@@ -69,3 +69,22 @@ This avoids introducing a second copy of session credentials into Android native
 - `onNewEndpoint` receives `PushEndpoint.url` and nullable `PushEndpoint.pubKeySet`; the key set contains base64url `pubKey` and `auth` values.
 - The app selects or reuses a distributor with `UnifiedPush.tryUseCurrentOrDefaultDistributor(...)`, then calls `UnifiedPush.register(..., vapid)`.
 - A compatible distributor is a device prerequisite. Do not add the optional embedded FCM distributor because ABSHER BI explicitly excludes Firebase/FCM.
+
+
+## Implementation status (2026-12-05)
+
+### Implemented in this branch
+
+- Added Java Capacitor plugin `AbsherPushPlugin` and UnifiedPush `AbsherPushService`.
+- Added generated-project injection script `scripts/apply-unifiedpush.mjs`; it installs connector 3.3.5, declares the non-exported push service, adds POST_NOTIFICATIONS, disables app backup, and registers the plugin in MainActivity.
+- Added native subscription registration, pending endpoint/key synchronization through the existing authenticated WebView fetcher, unregister, local notification display, and notification-tap route handling.
+- Routed all four web-app push settings through the native transport when running inside the Android Capacitor shell; ordinary browser Web Push remains on its existing path.
+- Added Capacitor core to all four web apps and synchronized their npm lockfiles.
+
+### Not yet verified
+
+- GitHub Actions Android APK matrix and Web Apps CI must complete successfully on the latest PR head.
+- No physical Android device/UnifiedPush distributor test has been performed yet.
+- Delivery with the app process killed, Android notification permission denial, distributor removal, endpoint rotation, and tap routing remain acceptance tests.
+
+Do not treat the feature as production-ready until both CI and physical-device acceptance tests pass.
