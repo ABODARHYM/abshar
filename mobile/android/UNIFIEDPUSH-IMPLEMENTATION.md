@@ -25,7 +25,7 @@ Add native Android push delivery to the four Capacitor WebView shells (customer,
 
 ## Security and compatibility constraints
 
-- No Firebase Auth, Firestore, Analytics, FCM SDK, or Firebase backend integration.
+- FCM is allowed only as the embedded Android notification transport fallback. Do not add Firebase Auth, Firestore, Analytics, Firebase database, or Firebase backend services.
 - Do not expose VAPID private material or access/refresh tokens in logs.
 - Reuse the existing VAPID key pair and authenticated backend route.
 - Keep the existing browser Service Worker/Web Push behavior unchanged.
@@ -36,16 +36,16 @@ Add native Android push delivery to the four Capacitor WebView shells (customer,
 ## Acceptance criteria
 
 - All four APK variants compile with the native connector.
-- A user can select/configure a UnifiedPush distributor and grant Android notification permission.
-- The connector endpoint and Web Push key pair are registered against the authenticated user.
-- A real backend notification is received and displayed while the app is backgrounded and after its UI process is closed (subject to Android/distributor behavior).
+- A user with Google Play Services can enable notifications without installing a distributor app; external UnifiedPush distributors remain available as an alternative.
+- The connector endpoint and Web Push key pair are registered against the authenticated user, using embedded FCM automatically when no external distributor is selected and Google Play Services are available.
+- A real backend notification is received and displayed while the app is backgrounded and after its UI process is closed using embedded FCM on supported devices, or an external distributor on Google-free devices.
 - Tapping a notification opens the relevant app route.
 - Browser Chrome Web Push remains functional.
 - CI verifies all four APK builds; physical-device verification is recorded separately.
 
 ## Important limitation
 
-UnifiedPush requires a compatible distributor app/service on the device. This first implementation will not silently install one or promise delivery on devices without a configured distributor. The UI must explain this and provide a clear setup path.
+On Android devices with Google Play Services, the embedded FCM distributor provides the fallback without a separate app installation. On devices without Google Play Services, a compatible external UnifiedPush distributor is still required; no app can silently install that separate distributor.
 
 ## Authentication-safe endpoint synchronization (required)
 
@@ -68,7 +68,7 @@ This avoids introducing a second copy of session credentials into Android native
 - The connector requires a declared, non-exported service extending `PushService` and handling `org.unifiedpush.android.connector.PUSH_EVENT`.
 - `onNewEndpoint` receives `PushEndpoint.url` and nullable `PushEndpoint.pubKeySet`; the key set contains base64url `pubKey` and `auth` values.
 - The app selects or reuses a distributor with `UnifiedPush.tryUseCurrentOrDefaultDistributor(...)`, then calls `UnifiedPush.register(..., vapid)`.
-- A compatible distributor is a device prerequisite. Do not add the optional embedded FCM distributor because ABSHER BI explicitly excludes Firebase/FCM.
+- An external distributor is optional on devices with Google Play Services because the embedded FCM distributor is packaged as the fallback. Devices without Google Play Services still require an external UnifiedPush distributor.
 
 
 ## Implementation status (2026-12-05)
