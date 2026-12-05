@@ -51,7 +51,7 @@ for (const permission of [
   'android.permission.FOREGROUND_SERVICE_LOCATION',
 ]) {
   if (!manifest.includes(permission)) {
-    manifest = manifest.replace('<application', `    <uses-permission android:name="${permission}" />\\n\\n    <application`);
+    manifest = manifest.replace('<application', `    <uses-permission android:name="${permission}" />\n\n    <application`);
   }
 }
 
