@@ -96,7 +96,10 @@ public final class AbsherLocationService extends Service implements LocationList
             if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
                 locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 20_000L, 10f, this, Looper.getMainLooper());
                 Location last = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
-                if (last != null) onLocationChanged(last);
+                if (last != null) {
+                    long ageMs = System.currentTimeMillis() - last.getTime();
+                    if (ageMs >= 0 && ageMs <= 90_000L) onLocationChanged(last);
+                }
                 updatesRequested = true;
             } else {
                 updateNotification("يرجى تشغيل GPS");
