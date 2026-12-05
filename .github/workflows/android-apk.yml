@@ -94,7 +94,7 @@ jobs:
         env:
           APP_ID: ${{ matrix.app_id }}
           APP_NAME: ${{ matrix.app_name }}
-          APP_URL: ${{ matrix.url }}
+          APP_URL: ${{ github.event_name == 'pull_request' && matrix.role == 'driver' && 'https://absher-bi-driver-map-preview.onrender.com' || matrix.url }}
         run: |
           mkdir -p www
           node --input-type=module <<'NODE'

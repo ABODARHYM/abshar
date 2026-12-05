@@ -5,6 +5,13 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { authFetch, clearSession } from '@/lib/auth';
 import { disablePush } from '@/lib/push';
+import DriverLiveMap from '@/components/DriverLiveMap';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+
+const NativeLocationControl = registerPlugin<{
+  stopLocationTracking(): Promise<{ stopped: boolean }>;
+  clearLocationSession(): Promise<{ cleared: boolean }>;
+}>('AbsherPush');
 
 interface DriverProfile {
   userId?: string;
@@ -39,8 +46,8 @@ export default function DriverDashboard() {
   // 🆕 إعادة تحميل عند إشعار WebSocket
   useEffect(() => {
     const handler = () => {
-      // نستخدم reload بسيط لتحديث بيانات الصفحة
-      if (typeof window !== 'undefined') window.location.reload();
+      // حدّث بيانات لوحة المندوب دون إعادة تحميل الصفحة أو قطع جلسة العمل.
+      void loadProfile();
     };
     window.addEventListener('notification:refresh', handler);
     return () => window.removeEventListener('notification:refresh', handler);
@@ -66,24 +73,64 @@ export default function DriverDashboard() {
     const newAvailability = isOnline ? 'offline' : 'online';
 
     try {
+      // لا نسمح بإظهار المندوب Online قبل تسجيل موقع GPS حديث في الخادم.
+      if (newAvailability === 'online') {
+        if (!('geolocation' in navigator)) {
+          alert('جهازك لا يدعم تحديد الموقع، لذلك لا يمكن تفعيل استقبال الطلبات.');
+          return;
+        }
+
+        const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(
+            resolve,
+            reject,
+            { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 },
+          );
+        });
+
+        const locationResponse = await authFetch('/api/v1/driver/location', {
+          method: 'POST',
+          body: JSON.stringify({
+            latitude: Number(position.coords.latitude.toFixed(6)),
+            longitude: Number(position.coords.longitude.toFixed(6)),
+          }),
+        });
+
+        if (!locationResponse.ok) {
+          alert('تعذر حفظ موقعك. لم يتم تفعيل الاتصال حتى لا تفوتك الطلبات.');
+          return;
+        }
+      }
+
       const res = await authFetch('/api/v1/driver/availability', {
         method: 'PATCH',
         body: JSON.stringify({ availability: newAvailability }),
       });
 
       if (res.ok) {
+        if (newAvailability === 'offline' && Capacitor.isNativePlatform()) {
+          await NativeLocationControl.stopLocationTracking().catch(() => undefined);
+        }
         await loadProfile();
       } else {
         const data = await res.json();
         alert(data.message || 'فشل التحديث');
       }
-    } catch {}
-    setToggling(false);
+    } catch (error) {
+      if (newAvailability === 'online') {
+        alert('تعذر تحديد موقعك. فعّل GPS واسمح للتطبيق بالوصول إلى الموقع ثم حاول مجددًا.');
+      }
+    } finally {
+      setToggling(false);
+    }
   };
 
   const logout = async () => {
     if (!confirm('تسجيل الخروج؟')) return;
     await disablePush(authFetch);
+    if (Capacitor.isNativePlatform()) {
+      await NativeLocationControl.clearLocationSession().catch(() => undefined);
+    }
     clearSession();
     router.push('/login');
   };
@@ -188,12 +235,7 @@ export default function DriverDashboard() {
               {isOnline ? 'يتتبع تلقائياً' : 'متوقف'}
             </span>
           </div>
-          <div className="rounded-xl bg-[var(--bg-elevated)] py-8 text-center">
-            <p className="text-3xl mb-2">🗺️</p>
-            <p className="text-xs text-[var(--text-muted)]">
-              سيتم عرض الخريطة هنا
-            </p>
-          </div>
+          <DriverLiveMap />
         </section>
       </main>
 

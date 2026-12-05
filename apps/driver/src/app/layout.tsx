@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import PWARegister from '@/components/PWARegister';
 import NativePushRouteHandler from '@/components/NativePushRouteHandler';
+import DriverLocationTracker from '@/components/DriverLocationTracker';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import NotificationsProvider from '@/components/NotificationsProvider';
 
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <NativePushRouteHandler />
+        <DriverLocationTracker />
         <ThemeProvider>
           <NotificationsProvider>
             {children}

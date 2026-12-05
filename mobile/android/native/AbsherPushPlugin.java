@@ -2,6 +2,7 @@ package com.absherbi.nativepush;
 
 import android.Manifest;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 
@@ -194,6 +195,87 @@ public class AbsherPushPlugin extends Plugin {
         } catch (Exception error) {
             call.reject("Unable to unregister UnifiedPush");
         }
+    }
+
+    @PluginMethod
+    public void startLocationTracking(PluginCall call) {
+        String access = call.getString("accessToken");
+        String refresh = call.getString("refreshToken");
+        String apiBaseUrl = call.getString("apiBaseUrl");
+        boolean hasLocation = ContextCompat.checkSelfPermission(getContext(), Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(getContext(), Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        if (!hasLocation) {
+            call.reject("يجب السماح بصلاحية الموقع أولاً");
+            return;
+        }
+        if (access == null || access.isEmpty() || refresh == null || refresh.isEmpty() ||
+            apiBaseUrl == null || !apiBaseUrl.startsWith("https://")) {
+            call.reject("بيانات جلسة أو عنوان التطبيق غير صالح");
+            return;
+        }
+        Intent service = new Intent(getContext(), AbsherLocationService.class);
+        service.putExtra("accessToken", access);
+        service.putExtra("refreshToken", refresh);
+        service.putExtra("apiBaseUrl", apiBaseUrl);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                getContext().startForegroundService(service);
+            } else {
+                getContext().startService(service);
+            }
+            JSObject result = new JSObject();
+            result.put("started", true);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("تعذر تشغيل خدمة تتبع الموقع");
+        }
+    }
+
+    @PluginMethod
+    public void stopLocationTracking(PluginCall call) {
+        getContext().getSharedPreferences("absher_driver_location", Context.MODE_PRIVATE)
+            .edit().putBoolean("trackingEnabled", false).apply();
+        getContext().stopService(new Intent(getContext(), AbsherLocationService.class));
+        JSObject result = new JSObject();
+        result.put("stopped", true);
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void clearLocationSession(PluginCall call) {
+        android.content.SharedPreferences store = getContext().getSharedPreferences("absher_driver_location", Context.MODE_PRIVATE);
+        store.edit()
+            .putBoolean("trackingEnabled", false)
+            .remove("accessToken").remove("refreshToken").remove("apiBaseUrl")
+            .remove("lastLatitude").remove("lastLongitude").remove("lastLocationTime")
+            .apply();
+        getContext().stopService(new Intent(getContext(), AbsherLocationService.class));
+        JSObject result = new JSObject();
+        result.put("cleared", true);
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void getLocationAuth(PluginCall call) {
+        android.content.SharedPreferences store = getContext().getSharedPreferences("absher_driver_location", Context.MODE_PRIVATE);
+        JSObject result = new JSObject();
+        result.put("accessToken", store.getString("accessToken", ""));
+        result.put("refreshToken", store.getString("refreshToken", ""));
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void getLocationSnapshot(PluginCall call) {
+        android.content.SharedPreferences store = getContext().getSharedPreferences("absher_driver_location", Context.MODE_PRIVATE);
+        JSObject result = new JSObject();
+        String latitude = store.getString("lastLatitude", null);
+        String longitude = store.getString("lastLongitude", null);
+        if (latitude != null && longitude != null) {
+            result.put("latitude", Double.parseDouble(latitude));
+            result.put("longitude", Double.parseDouble(longitude));
+            result.put("timestamp", store.getLong("lastLocationTime", 0L));
+        }
+        call.resolve(result);
     }
 
     @PluginMethod

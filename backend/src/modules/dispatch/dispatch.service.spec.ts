@@ -33,10 +33,12 @@ describe('DispatchService offer notification lifecycle', () => {
       findNearbyAvailableDrivers: jest.fn().mockResolvedValue(availableDrivers),
       createOffer: jest.fn().mockResolvedValue({ id: 'offer-1' }),
       removeOffer: jest.fn().mockResolvedValue(undefined),
+      removeAllOffersForOrder: jest.fn().mockResolvedValue(6),
       expireOffersAndFindReadyOrders: jest.fn().mockResolvedValue({ expiredCount: 0, orders: [] }),
     };
     const notifications = {
       notifyDriverNewTask: jest.fn().mockRejectedValue(new Error('notification unavailable')),
+      removeOrderReadyNotifications: jest.fn().mockResolvedValue(undefined),
     };
     return {
       service: new DispatchService(repo as any, notifications as any),
@@ -73,8 +75,8 @@ describe('DispatchService offer notification lifecycle', () => {
     expect(result.usesBroadcast).toBe(true);
   });
 
-  it('creates offers for all three eligible drivers in one tier', async () => {
-    const drivers = Array.from({ length: 3 }, (_, index) => ({
+  it('creates offers for every eligible driver immediately, not only the first three', async () => {
+    const drivers = Array.from({ length: 7 }, (_, index) => ({
       ...driver,
       user_id: `driver-${index + 1}`,
       distance_km: String(index + 1),
@@ -84,9 +86,10 @@ describe('DispatchService offer notification lifecycle', () => {
 
     const result = await service.dispatchOrder(params);
 
-    expect(result.driversOffered).toBe(3);
-    expect(repo.createOffer).toHaveBeenCalledTimes(3);
-    expect(notifications.notifyDriverNewTask).toHaveBeenCalledTimes(3);
+    expect(result.driversOffered).toBe(7);
+    expect(repo.findNearbyAvailableDrivers).toHaveBeenCalledWith(expect.objectContaining({ limit: 2_147_483_647 }));
+    expect(repo.createOffer).toHaveBeenCalledTimes(7);
+    expect(notifications.notifyDriverNewTask).toHaveBeenCalledTimes(7);
   });
 
   it('broadcasts offers to every eligible driver in the final round', async () => {
@@ -102,7 +105,7 @@ describe('DispatchService offer notification lifecycle', () => {
 
     expect(result.usesBroadcast).toBe(true);
     expect(result.driversOffered).toBe(4);
-    expect(repo.findNearbyAvailableDrivers).toHaveBeenCalledWith(expect.objectContaining({ limit: 20 }));
+    expect(repo.findNearbyAvailableDrivers).toHaveBeenCalledWith(expect.objectContaining({ limit: 2_147_483_647 }));
     expect(repo.createOffer).toHaveBeenCalledTimes(4);
     expect(notifications.notifyDriverNewTask).toHaveBeenCalledTimes(4);
   });
@@ -142,6 +145,26 @@ describe('DispatchService offer notification lifecycle', () => {
     expect(notifications.notifyDriverNewTask).not.toHaveBeenCalled();
     expect(repo.removeOffer).not.toHaveBeenCalled();
     expect(result.driversOffered).toBe(0);
+  });
+
+
+  it('returns an empty result and creates no offers when no eligible drivers exist', async () => {
+    const { service, repo, notifications } = makeService(0, []);
+
+    const result = await service.dispatchOrder(params);
+
+    expect(result.driversOffered).toBe(0);
+    expect(repo.createOffer).not.toHaveBeenCalled();
+    expect(notifications.notifyDriverNewTask).not.toHaveBeenCalled();
+  });
+
+  it('cleans up every remaining offer and ready notification after a driver accepts', async () => {
+    const { service, repo, notifications } = makeService(0);
+
+    await service.onDriverAccepted('order-1', 'driver-accepted');
+
+    expect(notifications.removeOrderReadyNotifications).toHaveBeenCalledWith('order-1');
+    expect(repo.removeAllOffersForOrder).toHaveBeenCalledWith('order-1');
   });
 
 });
