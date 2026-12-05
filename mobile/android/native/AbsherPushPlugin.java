@@ -242,6 +242,20 @@ public class AbsherPushPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void clearLocationSession(PluginCall call) {
+        android.content.SharedPreferences store = getContext().getSharedPreferences("absher_driver_location", Context.MODE_PRIVATE);
+        store.edit()
+            .putBoolean("trackingEnabled", false)
+            .remove("accessToken").remove("refreshToken").remove("apiBaseUrl")
+            .remove("lastLatitude").remove("lastLongitude").remove("lastLocationTime")
+            .apply();
+        getContext().stopService(new Intent(getContext(), AbsherLocationService.class));
+        JSObject result = new JSObject();
+        result.put("cleared", true);
+        call.resolve(result);
+    }
+
+    @PluginMethod
     public void getLocationAuth(PluginCall call) {
         android.content.SharedPreferences store = getContext().getSharedPreferences("absher_driver_location", Context.MODE_PRIVATE);
         JSObject result = new JSObject();
