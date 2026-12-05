@@ -186,6 +186,6 @@ describe('DispatchService location-independent dispatch', () => {
     const result = await service.dispatchOrder({ orderId: 'order-1', orderNumber: 'ORD-1', storeId: 'store-1', deliveryArea: 'حي' });
     expect(result.driversOffered).toBe(1);
     expect(repo.findAvailableDrivers).toHaveBeenCalled();
-    expect(notifications.notifyDriverNewTask).toHaveBeenCalledWith('driver-1', 'ORD-1', 'متجر', 'حي', 0, 30, 'order-1');
+    expect(notifications.notifyDriverNewTask).toHaveBeenCalledWith('driver-1', 'ORD-1', 'متجر', 'حي', null, 30, 'order-1');
   });
 });

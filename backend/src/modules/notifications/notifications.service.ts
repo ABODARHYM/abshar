@@ -453,11 +453,11 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     orderNumber: string,
     storeName: string,
     deliveryArea: string,
-    distanceKm: number,
+    distanceKm: number | null,
     expiresInSeconds: number,
     orderId: string,
   ): Promise<void> {
-    const distanceText = distanceKm < 9000 ? ` | ${distanceKm.toFixed(1)} كم` : '';
+    const distanceText = distanceKm !== null && distanceKm < 9000 ? ` | ${distanceKm.toFixed(1)} كم` : '';
     await this.send({
       userId: driverId,
       type: 'ORDER_READY',

@@ -91,7 +91,7 @@ export class DispatchService implements OnModuleInit, OnModuleDestroy {
           params.orderNumber,
           store.name_ar,
           params.deliveryArea,
-          0,
+          null,
           OFFER_TTL_SECONDS,
           params.orderId,
         );
@@ -169,7 +169,7 @@ export class DispatchService implements OnModuleInit, OnModuleDestroy {
           params.orderNumber,
           'متجر',
           params.deliveryArea,
-          0,
+          null,
           120,
           params.orderId,
         );
