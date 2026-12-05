@@ -44,7 +44,7 @@ public class AbsherPushPlugin extends Plugin {
     }
 
     @PermissionCallback
-    private void notificationPermissionResult(PluginCall call) {
+    public void notificationPermissionResult(PluginCall call) {
         JSObject result = new JSObject();
         result.put("granted", getPermissionState("notifications") == PermissionState.GRANTED);
         call.resolve(result);
