@@ -24,9 +24,8 @@ export default function DriverLocationTracker() {
         const response = await authFetch('/api/v1/driver/location', {
           method: 'POST',
           body: JSON.stringify({
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-            accuracy: position.coords.accuracy,
+            latitude: Number(position.coords.latitude.toFixed(6)),
+            longitude: Number(position.coords.longitude.toFixed(6)),
           }),
         });
         if (!response.ok) throw new Error('تعذر حفظ موقعك في الخادم');
