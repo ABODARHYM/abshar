@@ -3,6 +3,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 interface AbsherNativePush {
   requestPermission(): Promise<{ granted: boolean }>;
   register(options: { vapid: string }): Promise<{ status: string }>;
+  refreshRegistration(options: { vapid: string }): Promise<{ status: string }>;
   pendingSubscription(): Promise<{ subscription: { endpoint: string; keys: { p256dh: string; auth: string } } | null }>;
   activeSubscription(): Promise<{ subscription: { endpoint: string; keys: { p256dh: string; auth: string } } | null }>;
   clearPendingSubscription(): Promise<void>;
@@ -27,16 +28,27 @@ export async function consumeNativePushRoute(): Promise<void> {
 
 async function syncNativeSubscription(fetcher: Fetcher): Promise<PushState> {
   const pending = await NativePush.pendingSubscription();
-  if (pending.subscription) {
+  const active = await NativePush.activeSubscription();
+  const subscription = pending.subscription ?? active.subscription;
+  if (subscription) {
     const response = await fetcher('/api/v1/notifications/push/subscribe', {
       method: 'POST',
-      body: JSON.stringify({ ...pending.subscription, userAgent: 'ABSHER BI Android UnifiedPush' }),
+      body: JSON.stringify({ ...subscription, userAgent: 'ABSHER BI Android UnifiedPush' }),
     });
     if (!response.ok) return 'unavailable';
-    await NativePush.clearPendingSubscription();
+    if (pending.subscription) await NativePush.clearPendingSubscription();
   }
+  return active.subscription || pending.subscription ? 'on' : 'off';
+}
+
+export async function refreshNativePushRegistration(fetcher: Fetcher): Promise<void> {
+  if (!isNativeAndroidPush()) return;
   const active = await NativePush.activeSubscription();
-  return active.subscription ? 'on' : 'off';
+  if (!active.subscription) return;
+  const keyResponse = await fetcher('/api/v1/notifications/push/public-key');
+  if (!keyResponse.ok) return;
+  const { publicKey, enabled } = await keyResponse.json() as { publicKey: string | null; enabled: boolean };
+  if (enabled && publicKey) await NativePush.refreshRegistration({ vapid: publicKey });
 }
 
 export async function getNativePushState(fetcher: Fetcher): Promise<PushState> {
