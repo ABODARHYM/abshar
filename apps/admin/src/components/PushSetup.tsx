@@ -16,7 +16,7 @@ export default function PushSetup() {
   const syncSubscription = useCallback(async () => {
     if (typeof window === 'undefined') return;
     const state = await getPushState(pushFetcher);
-    setPermission(Notification.permission);
+    if ('Notification' in window) setPermission(Notification.permission);
     setSupported(state !== 'unsupported' || (
       'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
     ));
@@ -50,9 +50,10 @@ export default function PushSetup() {
     setLoading(true);
     try {
       const state = await enablePush(pushFetcher);
-      setPermission(Notification.permission);
+      if ('Notification' in window) setPermission(Notification.permission);
       setSubscribed(state === 'on');
-      if (state !== 'on') setError(state === 'denied' ? 'لم يتم السماح بالإشعارات' : 'تعذر تفعيل الإشعارات. حاول مرة أخرى.');
+      if (state === 'pending') setError('تم إرسال طلب التسجيل. انتظر لحظات ثم أعد فتح إعدادات الإشعارات.');
+      else if (state !== 'on') setError(state === 'denied' ? 'لم يتم السماح بالإشعارات' : 'تعذر تفعيل الإشعارات. حاول مرة أخرى.');
     } catch (e) {
       setError('تعذر تفعيل الإشعارات: ' + (e as Error).message);
     } finally {
