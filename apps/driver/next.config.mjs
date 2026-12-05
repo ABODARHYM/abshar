@@ -2,7 +2,7 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   async rewrites() {
-    const backendUrl = process.env.BACKEND_URL?.replace(/\\/+$/, '');
+    const backendUrl = process.env.BACKEND_URL?.replace(/\/+$/, '');
     if (!backendUrl) return [];
     return [
       {
