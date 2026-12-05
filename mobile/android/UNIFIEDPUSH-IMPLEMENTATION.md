@@ -46,3 +46,26 @@ Add native Android push delivery to the four Capacitor WebView shells (customer,
 ## Important limitation
 
 UnifiedPush requires a compatible distributor app/service on the device. This first implementation will not silently install one or promise delivery on devices without a configured distributor. The UI must explain this and provide a clear setup path.
+
+## Authentication-safe endpoint synchronization (required)
+
+The native UnifiedPush service must not receive, persist, or log the app's access token or refresh token. The current apps keep those session tokens in WebView local storage and refresh them through their existing `authFetch` implementation.
+
+Use this lifecycle instead:
+
+1. The signed-in WebView requests the public VAPID key from `GET /api/v1/notifications/push/public-key` using its existing authenticated fetcher.
+2. The WebView invokes the native bridge to start UnifiedPush registration with that public key. The connector stores its own registration state using its supported storage.
+3. The native `PushService` persists a newly issued endpoint and its `pubKeySet.pubKey` / `pubKeySet.auth` in app-private storage as pending synchronization data. Treat the endpoint as a capability URL; do not log it.
+4. While the WebView is active, it retrieves pending endpoint data through the bridge and submits it to the existing authenticated `POST /api/v1/notifications/push/subscribe` route as `{ endpoint, keys: { p256dh, auth }, userAgent }`. The current `authFetch` handles token refresh. Clear the pending data only after a successful response.
+5. If the endpoint changes while the app is not running, keep it pending until the next authenticated app launch. Do not try to make a background HTTP request with a stale token.
+6. The native service handles incoming decrypted messages independently of the WebView and displays the local notification. Notification taps are held as a pending route and consumed by the WebView after launch.
+7. On logout, invoke native unregister and remove the user's pending endpoint data; do not delete or modify unrelated browser subscriptions.
+
+This avoids introducing a second copy of session credentials into Android native storage and reuses the backend's current authenticated subscription contract. The backend DTO accepts the UnifiedPush endpoint and RFC 8291 key pair without a schema change.
+
+## Confirmed UnifiedPush API details
+
+- The connector requires a declared, non-exported service extending `PushService` and handling `org.unifiedpush.android.connector.PUSH_EVENT`.
+- `onNewEndpoint` receives `PushEndpoint.url` and nullable `PushEndpoint.pubKeySet`; the key set contains base64url `pubKey` and `auth` values.
+- The app selects or reuses a distributor with `UnifiedPush.tryUseCurrentOrDefaultDistributor(...)`, then calls `UnifiedPush.register(..., vapid)`.
+- A compatible distributor is a device prerequisite. Do not add the optional embedded FCM distributor because ABSHER BI explicitly excludes Firebase/FCM.
