@@ -39,9 +39,8 @@ export default function DeliveryCoveragePage() {
 
   const selectedCity = useMemo(() => cities.find((city) => city.id === cityId), [cities, cityId]);
   const selectedZone = useMemo(() => zones.find((zone) => zone.id === zoneId), [zones, zoneId]);
-  const selectedZoneIsLegacy = Boolean(selectedZone && (selectedZone.city_source_status !== 'verified'
-    || (selectedZone.district_id && selectedZone.district_source_status !== 'verified'
-      && selectedZone.district_source_status !== 'community_verified')));
+  const selectedZoneIsLegacy = Boolean(selectedZone?.district_id && selectedZone.district_source_status !== 'verified'
+    && selectedZone.district_source_status !== 'community_verified');
 
   const loadData = async () => {
     const [cityResponse, zoneResponse] = await Promise.all([
@@ -221,9 +220,9 @@ export default function DeliveryCoveragePage() {
           <label className="text-sm">اسم منطقة التوصيل بالإنجليزية
             <input className="input w-full mt-1" value={nameEn} onChange={(e) => setNameEn(e.target.value)} minLength={2} maxLength={120} required />
           </label>
-          <button className="btn btn-primary" type="submit" disabled={saving || !cityId || selectedCity?.geographyStatus !== 'verified'}>{saving ? 'جارٍ الحفظ...' : 'إنشاء مسودة منطقة'}</button>
+          <button className="btn btn-primary" type="submit" disabled={saving || !cityId}>{saving ? 'جارٍ الحفظ...' : 'إنشاء مسودة منطقة'}</button>
         </form>
-        <p className="text-xs text-[var(--text-muted)] mt-3">إنشاء المنطقة لا يفعّلها ولا يحدد رسوماً. يجب رسم حدود صحيحة، ثم إعداد شرائح المسافة ومزود الطرق قبل التفعيل.</p>
+        <p className="text-xs text-[var(--text-muted)] mt-3">يمكن إنشاء نطاق تشغيلي على مستوى المدينة دون ربطه بحي إداري غير موثق. لا يفعّل الإنشاء التوصيل؛ يلزم رسم الحدود ومراجعتها وإعداد شرائح المسافة ومزود الطرق.</p>
       </section>
 
       <section className="card p-4 mb-4">
@@ -243,7 +242,7 @@ export default function DeliveryCoveragePage() {
             <input className="input w-full mt-1" value={note} onChange={(e) => setNote(e.target.value)} minLength={8} placeholder="مثال: حدود النطاق راجعها واعتمدها مسؤول التشغيل" />
           </label>
         </div>
-        {selectedZoneIsLegacy && <p className="text-sm text-amber-600 mb-3">هذا النطاق غير موثق جغرافياً. يمكنك حفظ الرسم كمسودة داخل الإدارة، لكن لن يتم اعتماده أو إتاحته للعملاء قبل اكتمال التوثيق.</p>}
+        {selectedZoneIsLegacy && <p className="text-sm text-amber-600 mb-3">هذا النطاق مرتبط بسجل حي غير موثق. يمكن حفظ الرسم كمسودة فقط؛ أنشئ نطاقاً مستقلاً على مستوى المدينة إذا كان التشغيل لا يعتمد على حي إداري.</p>}
         {selectedZone?.is_active && <p className="text-sm text-amber-600 mb-3">أوقف المنطقة من صفحة تعرفة التوصيل أولاً قبل تعديل حدودها. إلغاء الاعتماد يوقفها تلقائياً.</p>}
         <div className="flex flex-wrap gap-2 mb-3">
           <button type="button" className="btn" onClick={() => setPoints((current) => current.slice(0, -1))} disabled={!points.length}>تراجع عن آخر نقطة</button>
