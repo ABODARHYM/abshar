@@ -77,7 +77,13 @@ export default function DriverLocationTracker() {
         { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 },
       );
       heartbeat = setInterval(() => {
-        if (lastPosition.current) void sendPosition(lastPosition.current);
+        const latest = lastPosition.current;
+        if (latest && Date.now() - latest.timestamp <= 90000) {
+          void sendPosition(latest);
+        } else if (!disposed) {
+          setState('error');
+          setMessage('لم يصل تحديث GPS حديث. أبقِ التطبيق مفتوحًا وتأكد من تفعيل الموقع');
+        }
       }, 60000);
     };
 
