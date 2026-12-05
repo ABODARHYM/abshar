@@ -6,6 +6,10 @@ on:
     paths:
       - ".github/workflows/android-apk.yml"
       - "mobile/android/**"
+      - "apps/customer/public/icons/icon-512.png"
+      - "apps/store/public/icons/icon-512.png"
+      - "apps/driver/public/icons/icon-512.png"
+      - "apps/admin/public/icons/icon-512.png"
       - "apps/**/package.json"
       - "apps/**/src/lib/push.ts"
       - "apps/**/src/components/PushSetup.tsx"
