@@ -1,7 +1,7 @@
 # ABSHER BI | أبشر بي
 
 منصة توصيل Multi-Vendor: تطبيق العميل، تطبيق المتجر، تطبيق المندوب، لوحة الإدارة، Backend (NestJS)، قاعدة PostgreSQL.
-**لا Firebase ولا Supabase.** Flutter لا يتصل بقاعدة البيانات أبدًا؛ كل شيء عبر REST API (و WebSocket للأحداث الفورية).
+**لا Firebase كمنصة خلفية أو قاعدة بيانات ولا Supabase؛ FCM مسموح فقط كقناة نقل للإشعارات على Android.** Flutter لا يتصل بقاعدة البيانات أبدًا؛ كل شيء عبر REST API (و WebSocket للأحداث الفورية).
 
 ```
 Flutter ──HTTPS REST──▶ NestJS ──▶ PostgreSQL
