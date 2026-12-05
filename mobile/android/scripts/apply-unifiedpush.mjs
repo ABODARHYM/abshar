@@ -33,8 +33,9 @@ fs.writeFileSync(gradlePath, gradle);
 
 let manifest = fs.readFileSync(manifestPath, 'utf8');
 if (!manifest.includes('android.permission.POST_NOTIFICATIONS')) {
-  manifest = manifest.replace('<application', '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n\n    <application');
+  manifest = manifest.replace('<application', '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\\n\\n    <application');
 }
+manifest = manifest.replace(/<application\\b(?![^>]*android:allowBackup=)/, '<application android:allowBackup="false"');
 if (!manifest.includes('.AbsherPushService')) {
   manifest = manifest.replace('</application>', `        <service
             android:name=".AbsherPushService"
