@@ -5,7 +5,7 @@ interface AbsherNativePush {
   register(options: { vapid: string }): Promise<{ status: string }>;
   refreshRegistration(options: { vapid: string }): Promise<{ status: string }>;
   pendingSubscription(): Promise<{ subscription: { endpoint: string; keys: { p256dh: string; auth: string } } | null }>;
-  activeSubscription(): Promise<{ subscription: { endpoint: string; keys: { p256dh: string; auth: string } } | null; distributorReady: boolean }>;
+  activeSubscription(): Promise<{ subscription: { endpoint: string; keys: { p256dh: string; auth: string } } | null; distributorReady: boolean; notificationsEnabled: boolean }>;
   clearPendingSubscription(): Promise<void>;
   unregister(): Promise<{ status: string }>;
   consumePendingRoute(): Promise<{ route: string | null }>;
@@ -31,6 +31,7 @@ export async function consumeNativePushRoute(): Promise<void> {
 async function syncNativeSubscription(fetcher: Fetcher): Promise<PushState> {
   const pending = await NativePush.pendingSubscription();
   const active = await NativePush.activeSubscription();
+  if (!active.notificationsEnabled) return 'denied';
   const subscription = pending.subscription ?? (active.distributorReady ? active.subscription : null);
   if (subscription) {
     const response = await fetcher('/api/v1/notifications/push/subscribe', {
