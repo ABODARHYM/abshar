@@ -149,6 +149,7 @@ public class AbsherPushPlugin extends Plugin {
         } else {
             result.put("subscription", (Object) null);
         }
+        result.put("distributorReady", UnifiedPush.getAckDistributor(getContext()) != null);
         call.resolve(result);
     }
 
