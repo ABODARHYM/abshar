@@ -17,6 +17,27 @@ export class DispatchRepository {
   constructor(private readonly db: DatabaseService) {}
 
   /**
+   * احصل على جميع المندوبين المتاحين دون الاعتماد على الموقع الجغرافي.
+   */
+  async findAvailableDrivers(params: { excludeDriverIds?: string[]; limit: number }): Promise<DriverNearbyRow[]> {
+    if (!Number.isInteger(params.limit) || params.limit < 1) return [];
+    const excluded = params.excludeDriverIds ?? [];
+    const r = await this.db.query<DriverNearbyRow>(
+      `
+      SELECT d.user_id, u.full_name, d.last_latitude AS latitude, d.last_longitude AS longitude,
+        '0'::text AS distance_km, d.rating_avg, d.availability
+      FROM drivers d JOIN users u ON u.id = d.user_id
+      WHERE d.status = 'active' AND d.availability = 'online' AND u.deleted_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM orders active_order WHERE active_order.driver_id = d.user_id
+          AND active_order.status IN ('driverAssigned','driverGoingToStore','driverArrivedStore','pickedUp','driverGoingToCustomer','driverArrivedCustomer'))
+        AND ($2::uuid[] IS NULL OR d.user_id <> ALL($2::uuid[]))
+      ORDER BY d.rating_avg DESC, u.full_name ASC LIMIT $1
+      `, [params.limit, excluded.length ? excluded : null],
+    );
+    return r.rows;
+  }
+
+  /**
    * احصل على أقرب المندوبين المتاحين للمتجر
    * - يحسب المسافة بالكيلومتر عبر haversine
    * - يرتب حسب: online > busy، ثم المسافة
@@ -121,9 +142,14 @@ export class DispatchRepository {
         [params.orderId],
       );
       const current = order.rows[0];
-      if (!current || current.status !== 'ready' || current.driver_id !== null) {
-        return null;
-      }
+      if (!current || current.status !== 'ready' || current.driver_id !== null) return null;
+      const driver = await client.query<{ status: string; availability: string; has_active_order: boolean }>(
+        `SELECT status, availability,
+          EXISTS (SELECT 1 FROM orders active_order WHERE active_order.driver_id = drivers.user_id
+            AND active_order.status IN ('driverAssigned','driverGoingToStore','driverArrivedStore','pickedUp','driverGoingToCustomer','driverArrivedCustomer')) AS has_active_order
+         FROM drivers WHERE user_id = $1 FOR UPDATE`, [params.driverId],
+      );
+      if (!driver.rows[0] || driver.rows[0].status !== 'active' || driver.rows[0].availability !== 'online' || driver.rows[0].has_active_order) return null;
 
       const r = await client.query<{ id: string }>(
         `
@@ -177,11 +203,11 @@ export class DispatchRepository {
   }
 
   /**
-   * احصل على كل المندوبين الذين عُرض عليهم الطلب
+   * احصل على المندوبين الذين رفضوا الطلب لاستبعادهم من الجولات التالية
    */
   async getOfferedDriverIds(orderId: string): Promise<string[]> {
     const r = await this.db.query<{ driver_id: string }>(
-      `SELECT DISTINCT driver_id FROM driver_assignments WHERE order_id = $1`,
+      `SELECT DISTINCT driver_id FROM driver_assignments WHERE order_id = $1 AND status = 'rejected'`,
       [orderId],
     );
     return r.rows.map((row) => row.driver_id);

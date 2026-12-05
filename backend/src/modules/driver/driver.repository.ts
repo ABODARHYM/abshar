@@ -101,7 +101,10 @@ export class DriverRepository {
     availability: string,
   ): Promise<DriverRow | null> {
     await this.db.query(
-      `UPDATE drivers SET availability = $1 WHERE user_id = $2`,
+      `UPDATE drivers d SET availability = CASE
+        WHEN EXISTS (SELECT 1 FROM orders o WHERE o.driver_id = d.user_id
+          AND o.status IN ('driverAssigned','driverGoingToStore','driverArrivedStore','pickedUp','driverGoingToCustomer','driverArrivedCustomer'))
+        THEN 'busy' ELSE $1 END WHERE d.user_id = $2`,
       [availability, userId],
     );
     return this.findDriverByUserId(userId);
@@ -299,6 +302,9 @@ export class DriverRepository {
     const where: string[] = [
       "o.status = 'ready'",
       'o.driver_id IS NULL',
+      `EXISTS (SELECT 1 FROM drivers active_driver WHERE active_driver.user_id = $1 AND active_driver.status = 'active' AND active_driver.availability = 'online')`,
+      `NOT EXISTS (SELECT 1 FROM orders active_order WHERE active_order.driver_id = $1
+        AND active_order.status IN ('driverAssigned','driverGoingToStore','driverArrivedStore','pickedUp','driverGoingToCustomer','driverArrivedCustomer'))`,
       `
       NOT EXISTS (
         SELECT 1
@@ -527,7 +533,7 @@ export class DriverRepository {
 
   /**
    * قبول مهمة: يشترط أن الطلب status='ready' و driver_id IS NULL
-   * و driver status='active' و availability في ('online','busy')
+   * و driver status='active' و availability='online' ولا يملك مهمة نشطة
    * داخل transaction مع FOR UPDATE لمنع التزامن.
    */
   async acceptOrder(
@@ -545,11 +551,13 @@ export class DriverRepository {
       if (order.status !== 'ready' || order.driver_id !== null) return null;
 
       // 2) اقفل السائق
-      const drv = await client.query<{ status: string }>(
-        `SELECT status FROM drivers WHERE user_id = $1 FOR UPDATE`,
-        [driverId],
+      const drv = await client.query<{ status: string; availability: string; has_active_order: boolean }>(
+        `SELECT status, availability,
+          EXISTS (SELECT 1 FROM orders active_order WHERE active_order.driver_id = drivers.user_id
+            AND active_order.status IN ('driverAssigned','driverGoingToStore','driverArrivedStore','pickedUp','driverGoingToCustomer','driverArrivedCustomer')) AS has_active_order
+         FROM drivers WHERE user_id = $1 FOR UPDATE`, [driverId],
       );
-      if (!drv.rows[0] || drv.rows[0].status !== 'active') return null;
+      if (!drv.rows[0] || drv.rows[0].status !== 'active' || drv.rows[0].availability !== 'online' || drv.rows[0].has_active_order) return null;
 
       // 3) حدّث الطلب
       const upd = await client.query<DriverOrderRow>(
