@@ -9,11 +9,11 @@ export default function NativePushRouteHandler() {
   const pathname = usePathname();
   useEffect(() => {
     const sync = () => {
+      void consumeNativePushRoute();
       if (localStorage.getItem('accessToken') || localStorage.getItem('refreshToken')) {
         void getNativePushState(authFetch).catch(() => undefined);
       }
     };
-    sync();
     if (localStorage.getItem('accessToken') || localStorage.getItem('refreshToken')) {
       void getNativePushState(authFetch)
         .then(() => refreshNativePushRegistration(authFetch))
