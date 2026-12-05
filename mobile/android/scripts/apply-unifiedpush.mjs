@@ -18,7 +18,7 @@ if (!fs.existsSync(manifestPath) || !fs.existsSync(gradlePath)) {
 const packagePath = appId.replaceAll('.', '/');
 const javaDir = path.join(appDir, 'src/main/java', packagePath);
 fs.mkdirSync(javaDir, { recursive: true });
-for (const name of ['AbsherPushPlugin.java', 'AbsherPushService.java', 'AbsherRaiseService.java']) {
+for (const name of ['AbsherPushPlugin.java', 'AbsherPushService.java', 'AbsherRaiseService.java', 'AbsherLocationService.java']) {
   const source = fs.readFileSync(path.join(nativeDir, name), 'utf8')
     .replace(/^package com\.absherbi\.nativepush;$/m, `package ${appId};`);
   if (!source.startsWith(`package ${appId};`)) {
@@ -44,8 +44,26 @@ for (const dependency of [
 fs.writeFileSync(gradlePath, gradle);
 
 let manifest = fs.readFileSync(manifestPath, 'utf8');
+if (appId === 'com.absherbi.driver') {
+  for (const permission of [
+    'android.permission.ACCESS_COARSE_LOCATION',
+    'android.permission.ACCESS_FINE_LOCATION',
+    'android.permission.FOREGROUND_SERVICE',
+    'android.permission.FOREGROUND_SERVICE_LOCATION',
+  ]) {
+    if (!manifest.includes(permission)) {
+      manifest = manifest.replace('<application', `    <uses-permission android:name="${permission}" />
+  
+      <application`);
+    }
+  }
+}
+
+
 if (!manifest.includes('android.permission.POST_NOTIFICATIONS')) {
-  manifest = manifest.replace('<application', '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n\n    <application');
+  manifest = manifest.replace('<application', `    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application`);
 }
 if (/android:allowBackup\s*=\s*"[^"]*"/.test(manifest)) {
   manifest = manifest.replace(/android:allowBackup\s*=\s*"[^"]*"/, 'android:allowBackup="false"');
@@ -60,6 +78,13 @@ if (!manifest.includes('.AbsherRaiseService')) {
                 <action android:name="org.unifiedpush.android.connector.RAISE_TO_FOREGROUND" />
             </intent-filter>
         </service>
+    </application>`);
+}
+if (appId === 'com.absherbi.driver' && !manifest.includes('.AbsherLocationService')) {
+  manifest = manifest.replace('</application>', `        <service
+            android:name=".AbsherLocationService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
     </application>`);
 }
 if (!manifest.includes('.AbsherPushService')) {

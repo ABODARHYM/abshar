@@ -5,6 +5,13 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { authFetch, clearSession } from '@/lib/auth';
 import { disablePush } from '@/lib/push';
+import DriverLiveMap from '@/components/DriverLiveMap';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+
+const NativeLocationControl = registerPlugin<{
+  stopLocationTracking(): Promise<{ stopped: boolean }>;
+  clearLocationSession(): Promise<{ cleared: boolean }>;
+}>('AbsherPush');
 
 interface DriverProfile {
   userId?: string;
@@ -101,6 +108,9 @@ export default function DriverDashboard() {
       });
 
       if (res.ok) {
+        if (newAvailability === 'offline' && Capacitor.isNativePlatform()) {
+          await NativeLocationControl.stopLocationTracking().catch(() => undefined);
+        }
         await loadProfile();
       } else {
         const data = await res.json();
@@ -118,6 +128,9 @@ export default function DriverDashboard() {
   const logout = async () => {
     if (!confirm('تسجيل الخروج؟')) return;
     await disablePush(authFetch);
+    if (Capacitor.isNativePlatform()) {
+      await NativeLocationControl.clearLocationSession().catch(() => undefined);
+    }
     clearSession();
     router.push('/login');
   };
@@ -222,12 +235,7 @@ export default function DriverDashboard() {
               {isOnline ? 'يتتبع تلقائياً' : 'متوقف'}
             </span>
           </div>
-          <div className="rounded-xl bg-[var(--bg-elevated)] py-8 text-center">
-            <p className="text-3xl mb-2">🗺️</p>
-            <p className="text-xs text-[var(--text-muted)]">
-              سيتم عرض الخريطة هنا
-            </p>
-          </div>
+          <DriverLiveMap />
         </section>
       </main>
 
