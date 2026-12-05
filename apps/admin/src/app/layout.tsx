@@ -3,6 +3,7 @@ import './globals.css';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import NotificationsProvider from '@/components/NotificationsProvider';
 import AdminShell from '@/components/AdminShell';
+import NativePushRouteHandler from '@/components/NativePushRouteHandler';
 
 export const metadata: Metadata = {
   title: 'ABSHER BI — لوحة الإدارة',
