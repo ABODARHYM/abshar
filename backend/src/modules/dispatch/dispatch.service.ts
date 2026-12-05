@@ -32,8 +32,8 @@ export class DispatchService implements OnModuleInit, OnModuleDestroy {
    * 🎯 Smart Dispatch — يستدعيه StoreOwner عند markReady
    *
    * 1. يحسب الجولة الحالية
-   * 2. إذا الجولة < MAX_ROUNDS → أرسل لـ 3 مندوبين فقط
-   * 3. إذا استُنفدت الجولات → Broadcast لكل المتاحين
+   * 2. يرسل العرض فورًا إلى جميع المندوبين المؤهلين في نطاق المتجر
+   * 3. بعد استنفاد الجولات، يستمر التوزيع عبر Broadcast للمؤهلين الجدد
    */
   async dispatchOrder(params: {
     orderId: string;
