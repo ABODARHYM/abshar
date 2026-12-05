@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { useNotifications } from '@/hooks/useNotifications';
 
 interface Props {
@@ -8,31 +9,46 @@ interface Props {
 }
 
 export default function NotificationsProvider({ children }: Props) {
+  const pathname = usePathname();
   const [userId, setUserId] = useState<string>('');
   const [token, setToken] = useState<string>('');
 
   useEffect(() => {
-    const t = localStorage.getItem('accessToken');
-    const rawUser = localStorage.getItem('user');
-    if (!t) return;
-    setToken(t);
+    const syncAuth = () => {
+      const currentToken = localStorage.getItem('accessToken') || '';
+      const rawUser = localStorage.getItem('user');
+      if (!currentToken) {
+        setToken('');
+        setUserId('');
+        return;
+      }
 
-    let uid = '';
-    if (rawUser) {
-      try {
-        const u = JSON.parse(rawUser);
-        uid = u.id || u.userId || u.user_id || '';
-      } catch {}
-    }
-    if (!uid) {
-      try {
-        const payload = JSON.parse(atob(t.split('.')[1]));
-        uid = payload.sub || payload.userId || payload.id || '';
-      } catch {}
-    }
-    if (uid) setUserId(uid);
-    else console.warn('[Notifications] userId غير موجود — WS لن يتصل');
-  }, []);
+      let uid = '';
+      if (rawUser) {
+        try {
+          const u = JSON.parse(rawUser);
+          uid = u.id || u.userId || u.user_id || '';
+        } catch {}
+      }
+      if (!uid) {
+        try {
+          const payload = JSON.parse(atob(currentToken.split('.')[1]));
+          uid = payload.sub || payload.userId || payload.id || '';
+        } catch {}
+      }
+      setToken(currentToken);
+      setUserId(uid);
+      if (!uid) console.warn('[Notifications] userId غير موجود — WS لن يتصل');
+    };
+
+    syncAuth();
+    window.addEventListener('absher:auth-changed', syncAuth);
+    window.addEventListener('storage', syncAuth);
+    return () => {
+      window.removeEventListener('absher:auth-changed', syncAuth);
+      window.removeEventListener('storage', syncAuth);
+    };
+  }, [pathname]);
 
   useNotifications({
     userId,
@@ -46,17 +62,11 @@ export default function NotificationsProvider({ children }: Props) {
           window.dispatchEvent(new CustomEvent('notification:new-order', { detail: d }));
         }
       },
-      DRIVER_ASSIGNED: (d) => {
-        console.log('🛵 مندوب في الطريق:', d?.orderNumber);
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('notification:refresh'));
-        }
+      DRIVER_ASSIGNED: () => {
+        if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('notification:refresh'));
       },
-      ORDER_CANCELLED: (d) => {
-        console.log('❌ طلب ملغي:', d?.orderNumber);
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('notification:refresh'));
-        }
+      ORDER_CANCELLED: () => {
+        if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('notification:refresh'));
       },
       onAny: (n) => console.log('🔔 إشعار:', n.type, n.body),
     },
