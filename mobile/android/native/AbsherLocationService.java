@@ -87,13 +87,14 @@ public final class AbsherLocationService extends Service implements LocationList
 
     private void beginLocationUpdates() {
         if (updatesRequested) return;
-        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
-            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+        boolean fineGranted = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        boolean coarseGranted = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        if (!fineGranted && !coarseGranted) {
             updateNotification("يرجى السماح بالوصول إلى الموقع");
             return;
         }
         try {
-            if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            if (fineGranted && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
                 locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 20_000L, 10f, this, Looper.getMainLooper());
                 Location last = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
                 if (last != null) {
@@ -102,9 +103,7 @@ public final class AbsherLocationService extends Service implements LocationList
                 }
                 updatesRequested = true;
             } else {
-                updateNotification("يرجى تشغيل GPS");
-            }
-            if (!updatesRequested) {
+                updateNotification("جارٍ استخدام تحديد الموقع عبر الشبكة؛ فعّل GPS لدقة أعلى");
                 locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 30_000L, 25f, this, Looper.getMainLooper());
                 updatesRequested = true;
             }
