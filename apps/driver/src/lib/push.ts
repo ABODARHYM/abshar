@@ -1,3 +1,73 @@
+import { Capacitor, registerPlugin } from '@capacitor/core';
+
+interface AbsherNativePush {
+  requestPermission(): Promise<{ granted: boolean }>;
+  register(options: { vapid: string }): Promise<{ status: string }>;
+  pendingSubscription(): Promise<{ subscription: { endpoint: string; keys: { p256dh: string; auth: string } } | null }>;
+  activeSubscription(): Promise<{ subscription: { endpoint: string; keys: { p256dh: string; auth: string } } | null }>;
+  clearPendingSubscription(): Promise<void>;
+  unregister(): Promise<{ status: string }>;
+  consumePendingRoute(): Promise<{ route: string | null }>;
+}
+
+const NativePush = registerPlugin<AbsherNativePush>('AbsherPush');
+
+export function isNativeAndroidPush(): boolean {
+  return typeof window !== 'undefined' && Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+}
+
+async function syncNativeSubscription(fetcher: Fetcher): Promise<PushState> {
+  const pending = await NativePush.pendingSubscription();
+  if (pending.subscription) {
+    const response = await fetcher('/api/v1/notifications/push/subscribe', {
+      method: 'POST',
+      body: JSON.stringify({ ...pending.subscription, userAgent: 'ABSHER BI Android UnifiedPush' }),
+    });
+    if (!response.ok) return 'unavailable';
+    await NativePush.clearPendingSubscription();
+  }
+  const routeResult = await NativePush.consumePendingRoute();
+  if (routeResult.route && routeResult.route !== '/' && routeResult.route.startsWith('/') && !routeResult.route.startsWith('//')) {
+    window.location.assign(routeResult.route);
+  }
+  const active = await NativePush.activeSubscription();
+  return active.subscription ? 'on' : 'off';
+}
+
+export async function getNativePushState(fetcher: Fetcher): Promise<PushState> {
+  if (!isNativeAndroidPush()) return 'unsupported';
+  return syncNativeSubscription(fetcher);
+}
+
+export async function enableNativePush(fetcher: Fetcher): Promise<PushState> {
+  const permission = await NativePush.requestPermission();
+  if (!permission.granted) return 'denied';
+  const keyResponse = await fetcher('/api/v1/notifications/push/public-key');
+  if (!keyResponse.ok) return 'unavailable';
+  const { publicKey, enabled } = await keyResponse.json() as { publicKey: string | null; enabled: boolean };
+  if (!enabled || !publicKey) return 'unavailable';
+  await NativePush.register({ vapid: publicKey });
+  for (let attempt = 0; attempt < 15; attempt++) {
+    const state = await syncNativeSubscription(fetcher);
+    if (state === 'on') return 'on';
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+  return 'pending';
+}
+
+export async function disableNativePush(fetcher: Fetcher): Promise<PushState> {
+  const active = await NativePush.activeSubscription();
+  if (active.subscription) {
+    const response = await fetcher('/api/v1/notifications/push/unsubscribe', {
+      method: 'DELETE',
+      body: JSON.stringify({ endpoint: active.subscription.endpoint }),
+    });
+    if (!response.ok) throw new Error('unsubscribe-failed');
+  }
+  await NativePush.unregister();
+  return 'off';
+}
+
 /**
  * Web Push (VAPID) من جهة المتصفح.
  * التدفق: الإذن → المفتاح العام من الـ backend → pushManager.subscribe → حفظ الاشتراك في الخادم.
@@ -5,7 +75,7 @@
  */
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
-export type PushState = 'checking' | 'unsupported' | 'unavailable' | 'denied' | 'off' | 'on';
+export type PushState = 'checking' | 'unsupported' | 'unavailable' | 'denied' | 'off' | 'on' | 'pending';
 
 const BASE = '/api/v1/notifications/push';
 
