@@ -100,6 +100,23 @@ class AbsherPushPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun activeSubscription(call: PluginCall) {
+        val store = prefs()
+        val endpoint = store.getString("active_endpoint", null)
+        val p256dh = store.getString("active_p256dh", null)
+        val auth = store.getString("active_auth", null)
+        val result = JSObject()
+        if (!endpoint.isNullOrBlank() && !p256dh.isNullOrBlank() && !auth.isNullOrBlank()) {
+            val keys = JSObject().apply { put("p256dh", p256dh); put("auth", auth) }
+            val subscription = JSObject().apply { put("endpoint", endpoint); put("keys", keys) }
+            result.put("subscription", subscription)
+        } else {
+            result.put("subscription", null)
+        }
+        call.resolve(result)
+    }
+
+    @PluginMethod
     fun clearPendingSubscription(call: PluginCall) {
         prefs().edit()
             .remove("pending_endpoint")
@@ -117,6 +134,9 @@ class AbsherPushPlugin : Plugin() {
                 .remove("pending_endpoint")
                 .remove("pending_p256dh")
                 .remove("pending_auth")
+                .remove("active_endpoint")
+                .remove("active_p256dh")
+                .remove("active_auth")
                 .apply()
             call.resolve(JSObject().apply { put("status", "unregistered") })
         } catch (error: Exception) {
