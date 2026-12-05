@@ -76,7 +76,7 @@ public class AbsherPushService extends PushService {
             ? new Notification.Builder(this, CHANNEL_ID)
             : new Notification.Builder(this);
         Notification notification = builder
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_stat_absher)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(new Notification.BigTextStyle().bigText(body))

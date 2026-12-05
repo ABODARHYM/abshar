@@ -3,6 +3,7 @@ import path from 'node:path';
 
 const androidRoot = path.resolve('android');
 const appDir = path.join(androidRoot, 'app');
+
 const manifestPath = path.join(appDir, 'src/main/AndroidManifest.xml');
 const gradlePath = path.join(appDir, 'build.gradle');
 const nativeDir = path.resolve('native');
@@ -14,6 +15,30 @@ if (!appId || !/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.test(appId)) 
 if (!fs.existsSync(manifestPath) || !fs.existsSync(gradlePath)) {
   throw new Error('Capacitor Android project was not generated');
 }
+
+const drawableDir = path.join(appDir, 'src/main/res/drawable');
+fs.mkdirSync(drawableDir, { recursive: true });
+const role = appId.endsWith('.customer') ? 'customer'
+  : appId.endsWith('.store') ? 'store'
+  : appId.endsWith('.driver') ? 'driver'
+  : appId.endsWith('.admin') ? 'admin' : 'default';
+const roleMark = {
+  customer: 'M420 52 C376 52 340 88 340 132 C340 190 420 258 420 258 C420 258 500 190 500 132 C500 88 464 52 420 52 Z M420 104 A28 28 0 1 0 420 160 A28 28 0 1 0 420 104',
+  store: 'M350 76 L490 76 L474 130 L366 130 Z M366 142 L474 142 L474 236 L366 236 Z M394 164 L446 164 L446 236 L394 236 Z',
+  driver: 'M354 132 C354 72 402 42 448 60 C482 74 500 104 500 140 L470 140 C470 104 450 88 422 88 C394 88 382 108 382 132 Z M374 148 L498 148 L498 174 L374 174 Z',
+  admin: 'M420 52 L500 82 L488 172 C478 218 448 248 420 266 C392 248 362 218 352 172 L340 82 Z M390 146 L412 168 L454 118 L472 134 L412 204 L372 164 Z',
+  default: 'M420 52 L500 82 L488 172 C478 218 448 248 420 266 C392 248 362 218 352 172 L340 82 Z'
+}[role];
+const smallIcon = `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="512" android:viewportHeight="512">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M96,376 A56,56 0,1 0 208,376 A56,56 0,1 0 96,376 M304,376 A56,56 0,1 0 416,376 A56,56 0,1 0 304,376 M152,376 L226,258 L314,258 L360,376 L332,376 L296,292 L242,292 L190,376 Z M218,258 L184,202 L214,202 L248,246 L300,246 L322,218 L350,218 L314,278 L226,278 Z M244,188 C244,146 276,116 318,116 C350,116 374,136 386,166 L356,176 C348,158 336,148 318,148 C294,148 276,164 276,188 Z M206,230 L246,230 L266,258 L230,258 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="${roleMark}" />
+</vector>`;
+fs.writeFileSync(path.join(drawableDir, 'ic_stat_absher.xml'), smallIcon);
+
 
 const packagePath = appId.replaceAll('.', '/');
 const javaDir = path.join(appDir, 'src/main/java', packagePath);
