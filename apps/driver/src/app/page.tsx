@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { authFetch, clearSession } from '@/lib/auth';
 import { disablePush } from '@/lib/push';
+import DriverLiveMap from '@/components/DriverLiveMap';
 
 interface DriverProfile {
   userId?: string;
@@ -222,12 +223,7 @@ export default function DriverDashboard() {
               {isOnline ? 'يتتبع تلقائياً' : 'متوقف'}
             </span>
           </div>
-          <div className="rounded-xl bg-[var(--bg-elevated)] py-8 text-center">
-            <p className="text-3xl mb-2">🗺️</p>
-            <p className="text-xs text-[var(--text-muted)]">
-              سيتم عرض الخريطة هنا
-            </p>
-          </div>
+          <DriverLiveMap />
         </section>
       </main>
 
