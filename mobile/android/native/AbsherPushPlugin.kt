@@ -9,9 +9,9 @@ import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
-import com.getcapacitor.PermissionCallback
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
+import com.getcapacitor.annotation.PermissionCallback
 import org.json.JSONObject
 import org.unifiedpush.android.connector.UnifiedPush
 
@@ -27,11 +27,11 @@ class AbsherPushPlugin : Plugin() {
     @PluginMethod
     fun requestPermission(call: PluginCall) {
         if (Build.VERSION.SDK_INT < 33) {
-            call.resolve(JSObject().put("granted", true))
+            call.resolve(JSObject().apply { put("granted", true) })
             return
         }
         if (getPermissionState("notifications") == com.getcapacitor.PermissionState.GRANTED) {
-            call.resolve(JSObject().put("granted", true))
+            call.resolve(JSObject().apply { put("granted", true) })
         } else {
             requestPermissionForAlias("notifications", call, "notificationPermissionResult")
         }
@@ -72,7 +72,7 @@ class AbsherPushPlugin : Plugin() {
                             messageForDistributor = "ABSHER BI notifications",
                             vapid = vapid
                         )
-                        call.resolve(JSObject().put("status", "registration_requested"))
+                        call.resolve(JSObject().apply { put("status", "registration_requested") })
                     } catch (error: Exception) {
                         call.reject("UnifiedPush registration failed")
                     }
@@ -90,9 +90,9 @@ class AbsherPushPlugin : Plugin() {
         val p256dh = prefs().getString("pending_p256dh", null)
         val auth = prefs().getString("pending_auth", null)
         if (!endpoint.isNullOrBlank() && !p256dh.isNullOrBlank() && !auth.isNullOrBlank()) {
-            result.put("subscription", JSObject()
-                .put("endpoint", endpoint)
-                .put("keys", JSObject().put("p256dh", p256dh).put("auth", auth)))
+            val keys = JSObject().apply { put("p256dh", p256dh); put("auth", auth) }
+            val subscription = JSObject().apply { put("endpoint", endpoint); put("keys", keys) }
+            result.put("subscription", subscription)
         } else {
             result.put("subscription", null)
         }
@@ -118,7 +118,7 @@ class AbsherPushPlugin : Plugin() {
                 .remove("pending_p256dh")
                 .remove("pending_auth")
                 .apply()
-            call.resolve(JSObject().put("status", "unregistered"))
+            call.resolve(JSObject().apply { put("status", "unregistered") })
         } catch (error: Exception) {
             call.reject("Unable to unregister UnifiedPush")
         }
@@ -128,6 +128,6 @@ class AbsherPushPlugin : Plugin() {
     fun consumePendingRoute(call: PluginCall) {
         val route = prefs().getString("pending_route", null)
         prefs().edit().remove("pending_route").apply()
-        call.resolve(JSObject().put("route", route))
+        call.resolve(JSObject().apply { put("route", route) })
     }
 }
