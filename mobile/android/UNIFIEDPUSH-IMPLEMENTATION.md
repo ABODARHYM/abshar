@@ -2,7 +2,7 @@
 
 ## Goal
 
-Add native Android push delivery to the four Capacitor WebView shells (customer, store, driver, admin) without Firebase services and without replacing the existing browser Web Push implementation.
+Add native Android push delivery to the four Capacitor WebView shells (customer, store, driver, admin) without Firebase backend services, using embedded FCM only as an Android notification transport fallback, and without replacing the existing browser Web Push implementation.
 
 ## Confirmed repository contracts
 
