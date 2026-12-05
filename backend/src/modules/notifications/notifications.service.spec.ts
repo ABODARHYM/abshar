@@ -90,6 +90,20 @@ describe('NotificationsService durable push delivery', () => {
     expect(repo.markPushOutboxSent).not.toHaveBeenCalled();
   });
 
+  it('routes new driver order offers to the available-orders screen', async () => {
+    const { service, repo } = makeService();
+    await service.notifyDriverNewTask('driver-1', 'AB123', 'متجر', 'شارع الجامعة', 2.4, 30, 'order-1');
+    expect(repo.createWithPushOutbox).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'driver-1',
+        type: 'ORDER_READY',
+        actionUrl: '/available',
+        metadata: expect.objectContaining({ orderId: 'order-1', action: 'available' }),
+      }),
+      expect.any(Object),
+    );
+  });
+
   it('routes driver-arrival notifications to the store owner account', async () => {
     const { service, repo } = makeService();
     await service.notifyDriverComing('store-1', 'AB123', 'المندوب');
