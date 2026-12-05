@@ -69,8 +69,11 @@ public class AbsherPushPlugin extends Plugin {
             call.reject("App activity is unavailable");
             return;
         }
+        call.setKeepAlive(true);
+        getBridge().saveCall(call);
         try {
             UnifiedPush.tryUseCurrentOrDefaultDistributor(getActivity(), selected -> {
+                call.setKeepAlive(false);
                 if (!Boolean.TRUE.equals(selected)) {
                     call.reject("لم يتم العثور على موزّع إشعارات متوافق. ثبّت تطبيق UnifiedPush Distributor ثم أعد المحاولة.");
                 } else {
@@ -86,6 +89,7 @@ public class AbsherPushPlugin extends Plugin {
                 return kotlin.Unit.INSTANCE;
             });
         } catch (Exception error) {
+            call.setKeepAlive(false);
             call.reject("Unable to open UnifiedPush distributor selection");
         }
     }
@@ -101,8 +105,11 @@ public class AbsherPushPlugin extends Plugin {
             call.reject("App activity is unavailable");
             return;
         }
+        call.setKeepAlive(true);
+        getBridge().saveCall(call);
         try {
             UnifiedPush.tryUseCurrentOrDefaultDistributor(getActivity(), selected -> {
+                call.setKeepAlive(false);
                 if (!Boolean.TRUE.equals(selected)) {
                     call.reject("لم يتم العثور على موزّع إشعارات متوافق. ثبّت تطبيق UnifiedPush Distributor ثم أعد المحاولة.");
                 } else {
@@ -118,6 +125,7 @@ public class AbsherPushPlugin extends Plugin {
                 return kotlin.Unit.INSTANCE;
             });
         } catch (Exception error) {
+            call.setKeepAlive(false);
             call.reject("Unable to open UnifiedPush distributor selection");
         }
     }
