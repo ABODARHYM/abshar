@@ -29,6 +29,9 @@ export default function NativePushRouteHandler() {
 
   useEffect(() => {
     void consumeNativePushRoute();
+    if (localStorage.getItem('accessToken') || localStorage.getItem('refreshToken')) {
+      void getNativePushState(authFetch).catch(() => undefined);
+    }
   }, [pathname]);
   return null;
 }
