@@ -5,10 +5,9 @@ import { DispatchResultDto, NearbyDriverDto } from './dto/smart-dispatch.dto';
 
 // ═══════════════ Constants ═══════════════
 
-const TIER_SIZE = 3;              // 3 مندوبين في كل جولة
+const ALL_ELIGIBLE_DRIVERS_LIMIT = 2_147_483_647; // PostgreSQL LIMIT max; effectively unbounded
 const OFFER_TTL_SECONDS = 30;     // 30 ثانية للعرض
 const MAX_ROUNDS = 3;             // 3 جولات قبل الـ broadcast
-const BROADCAST_LIMIT = 20;       // أقصى عدد في الـ broadcast
 
 @Injectable()
 export class DispatchService implements OnModuleInit, OnModuleDestroy {
@@ -76,12 +75,12 @@ export class DispatchService implements OnModuleInit, OnModuleDestroy {
       });
     }
 
-    // 5) احصل على أقرب 3 مندوبين
+    // 5) احصل على جميع المندوبين المؤهلين في نطاق المتجر
     const drivers = await this.repo.findNearbyAvailableDrivers({
       storeLat: Number(store.latitude),
       storeLng: Number(store.longitude),
       excludeDriverIds: offeredIds,
-      limit: TIER_SIZE,
+      limit: ALL_ELIGIBLE_DRIVERS_LIMIT,
     });
 
     if (drivers.length === 0) {
@@ -167,7 +166,7 @@ export class DispatchService implements OnModuleInit, OnModuleDestroy {
       storeLat: params.storeLat,
       storeLng: params.storeLng,
       excludeDriverIds: params.excludedDriverIds,
-      limit: BROADCAST_LIMIT,
+      limit: ALL_ELIGIBLE_DRIVERS_LIMIT,
     });
 
     if (drivers.length === 0) {
