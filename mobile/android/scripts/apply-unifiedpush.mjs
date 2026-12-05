@@ -58,9 +58,9 @@ for (const permission of [
 }
 
 if (!manifest.includes('android.permission.POST_NOTIFICATIONS')) {
-  manifest = manifest.replace('<application', '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  manifest = manifest.replace('<application', `    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <application');
+    <application`);
 }
 if (/android:allowBackup\s*=\s*"[^"]*"/.test(manifest)) {
   manifest = manifest.replace(/android:allowBackup\s*=\s*"[^"]*"/, 'android:allowBackup="false"');
