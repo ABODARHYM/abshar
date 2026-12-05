@@ -18,7 +18,7 @@ if (!fs.existsSync(manifestPath) || !fs.existsSync(gradlePath)) {
 const packagePath = appId.replaceAll('.', '/');
 const javaDir = path.join(appDir, 'src/main/java', packagePath);
 fs.mkdirSync(javaDir, { recursive: true });
-for (const name of ['AbsherPushPlugin.kt', 'AbsherPushService.kt']) {
+for (const name of ['AbsherPushPlugin.java', 'AbsherPushService.java']) {
   const source = fs.readFileSync(path.join(nativeDir, name), 'utf8')
     .replace(/^package com\.absherbi\.nativepush$/m, `package ${appId}`);
   fs.writeFileSync(path.join(javaDir, name), source);
@@ -48,8 +48,7 @@ if (!manifest.includes('.AbsherPushService')) {
 fs.writeFileSync(manifestPath, manifest);
 
 const mainActivity = path.join(javaDir, 'MainActivity.java');
-const kotlinActivity = path.join(javaDir, 'MainActivity.kt');
-const activityPath = fs.existsSync(mainActivity) ? mainActivity : kotlinActivity;
+const activityPath = mainActivity;
 if (!fs.existsSync(activityPath)) {
   throw new Error('Capacitor MainActivity source was not found');
 }
