@@ -7,6 +7,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import androidx.core.app.NotificationManagerCompat;
 import android.content.Intent;
 import android.os.Build;
 
@@ -39,6 +40,7 @@ public class AbsherPushService extends PushService {
     @Override
     public void onMessage(PushMessage message, String instance) {
         if (!message.getDecrypted()) return;
+        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) return;
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return;
         final JSONObject payload;
         try {
