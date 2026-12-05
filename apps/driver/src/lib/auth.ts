@@ -58,8 +58,8 @@ export async function authFetch(url: string, options: RequestInit = {}): Promise
     const newToken = await refreshToken();
     if (newToken) {
       res = await fetch(url, { ...options, headers: build(newToken) });
-    } else if (typeof window !== 'undefined') {
-      window.location.href = '/login';
+    } else if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+      window.location.replace('/login');
     }
   }
 
