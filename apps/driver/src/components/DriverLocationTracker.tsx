@@ -120,6 +120,15 @@ export default function DriverLocationTracker() {
     };
 
     const checkAvailability = async () => {
+      // لا تستدعِ API المحمي قبل تسجيل الدخول؛ هذا يمنع 401 المتكرر على صفحة الدخول.
+      if (!localStorage.getItem('accessToken')) {
+        stopTracking();
+        if (!disposed) {
+          setState('offline');
+          setMessage('سجّل الدخول لتفعيل تتبع الموقع');
+        }
+        return;
+      }
       try {
         const response = await authFetch('/api/v1/driver/profile');
         if (!response.ok) return;
