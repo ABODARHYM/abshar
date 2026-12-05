@@ -35,6 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
+        <NativePushRouteHandler />
         <ThemeProvider>
           <AdminShell><NotificationsProvider>{children}</NotificationsProvider></AdminShell>
         </ThemeProvider>
