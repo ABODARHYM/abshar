@@ -1,7 +1,7 @@
 import { PricingRepository } from './pricing.repository';
 
 describe('PricingRepository delivery geography and pricing audit boundaries', () => {
-  it('requires a sourced governorate and city plus an optional locality belonging to that city', async () => {
+  it('allows a city-level operational draft while retaining verified locality checks', async () => {
     const clientQuery = jest.fn()
       .mockResolvedValueOnce({ rows: [{ id: 'zone-1', city_id: 'city-1', district_id: 'district-1', is_active: false }] })
       .mockResolvedValueOnce({ rows: [] });
@@ -14,8 +14,8 @@ describe('PricingRepository delivery geography and pricing audit boundaries', ()
 
     const [insertSql, insertParams] = clientQuery.mock.calls[0];
     expect(insertSql).toContain('JOIN governorates g ON g.id = c.governorate_id');
-    expect(insertSql).toContain('c.source_updated_at IS NOT NULL');
-    expect(insertSql).toContain('g.source_updated_at IS NOT NULL');
+    expect(insertSql).not.toContain('c.source_updated_at IS NOT NULL');
+    expect(insertSql).not.toContain('g.source_updated_at IS NOT NULL');
     expect(insertSql).toContain('d.city_id = c.id');
     expect(insertSql).toContain("COALESCE(to_jsonb(d)->>'source_status'");
     expect(insertParams).toEqual(['city-1', 'district-1', 'نطاق', 'Zone']);
@@ -25,15 +25,15 @@ describe('PricingRepository delivery geography and pricing audit boundaries', ()
     expect(transaction).toHaveBeenCalledTimes(1);
   });
 
-  it('requires sourced and active ancestry before marking a zone geography-eligible', async () => {
+  it('requires active city ancestry and a sourced locality only when a locality is attached', async () => {
     const query = jest.fn().mockResolvedValue({ rows: [{ eligible: true }] });
     const repository = new PricingRepository({ query } as any);
     await expect(repository.isZoneGeographyVerified('zone-1')).resolves.toBe(true);
     const [sql, params] = query.mock.calls[0];
     expect(sql).toContain('JOIN cities c');
     expect(sql).toContain('JOIN governorates g');
-    expect(sql).toContain('c.source_url');
-    expect(sql).toContain('g.source_url');
+    expect(sql).not.toContain('c.source_url');
+    expect(sql).not.toContain('g.source_url');
     expect(sql).toContain('d.source_updated_at');
     expect(params).toEqual(['zone-1']);
   });
