@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { authFetch, clearSession } from '@/lib/auth';
-import { disablePush } from '@/lib/push';
+import { disablePush, enablePush, getPushState } from '@/lib/push';
 import DriverLiveMap from '@/components/DriverLiveMap';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
@@ -73,6 +73,19 @@ export default function DriverDashboard() {
     const newAvailability = isOnline ? 'offline' : 'online';
 
     try {
+      let pushWarning = '';
+      if (newAvailability === 'online') {
+        try {
+          let pushState = await getPushState(authFetch);
+          if (pushState !== 'on') pushState = await enablePush(authFetch);
+          if (pushState !== 'on') {
+            pushWarning = 'تم تفعيل الاتصال، لكن إشعارات الخلفية لم تكتمل. افتح الملف الشخصي ثم الإشعارات وأكمل التفعيل حتى تصلك الطلبات عند إغلاق التطبيق.';
+          }
+        } catch {
+          pushWarning = 'تعذر إكمال إعداد إشعارات الخلفية. افتح الملف الشخصي ثم الإشعارات لإعادة المحاولة.';
+        }
+      }
+
       // لا نسمح بإظهار المندوب Online قبل تسجيل موقع GPS حديث في الخادم.
       if (newAvailability === 'online') {
         if (!('geolocation' in navigator)) {
@@ -112,6 +125,7 @@ export default function DriverDashboard() {
           await NativeLocationControl.stopLocationTracking().catch(() => undefined);
         }
         await loadProfile();
+        if (pushWarning) alert(pushWarning);
       } else {
         const data = await res.json();
         alert(data.message || 'فشل التحديث');
