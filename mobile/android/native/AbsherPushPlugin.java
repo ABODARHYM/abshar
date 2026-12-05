@@ -88,6 +88,29 @@ public class AbsherPushPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void refreshRegistration(PluginCall call) {
+        String vapid = call.getString("vapid");
+        if (vapid == null || vapid.trim().isEmpty()) {
+            call.reject("Missing VAPID public key");
+            return;
+        }
+        if (UnifiedPush.getAckDistributor(getContext()) == null) {
+            JSObject result = new JSObject();
+            result.put("status", "no_distributor");
+            call.resolve(result);
+            return;
+        }
+        try {
+            UnifiedPush.register(getContext(), INSTANCE_DEFAULT, "ABSHER BI notifications", vapid);
+            JSObject result = new JSObject();
+            result.put("status", "registration_refreshed");
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("UnifiedPush re-registration failed");
+        }
+    }
+
+    @PluginMethod
     public void pendingSubscription(PluginCall call) {
         android.content.SharedPreferences store = prefs();
         String endpoint = store.getString("pending_endpoint", null);
