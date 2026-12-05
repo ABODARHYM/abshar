@@ -20,6 +20,10 @@ class AbsherPushService : PushService() {
             .putString("pending_endpoint", endpoint.url)
             .putString("pending_p256dh", keys.pubKey)
             .putString("pending_auth", keys.auth)
+            .putString("active_endpoint", endpoint.url)
+            .putString("active_p256dh", keys.pubKey)
+            .putString("active_auth", keys.auth)
+            .remove("registration_error")
             .apply()
     }
 
@@ -83,6 +87,9 @@ class AbsherPushService : PushService() {
             .remove("pending_endpoint")
             .remove("pending_p256dh")
             .remove("pending_auth")
+            .remove("active_endpoint")
+            .remove("active_p256dh")
+            .remove("active_auth")
             .apply()
     }
 
