@@ -8,7 +8,10 @@ import { disablePush } from '@/lib/push';
 import DriverLiveMap from '@/components/DriverLiveMap';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
-const NativeLocationControl = registerPlugin<{ stopLocationTracking(): Promise<{ stopped: boolean }> }>('AbsherPush');
+const NativeLocationControl = registerPlugin<{
+  stopLocationTracking(): Promise<{ stopped: boolean }>;
+  clearLocationSession(): Promise<{ cleared: boolean }>;
+}>('AbsherPush');
 
 interface DriverProfile {
   userId?: string;
@@ -126,7 +129,7 @@ export default function DriverDashboard() {
     if (!confirm('تسجيل الخروج؟')) return;
     await disablePush(authFetch);
     if (Capacitor.isNativePlatform()) {
-      await NativeLocationControl.stopLocationTracking().catch(() => undefined);
+      await NativeLocationControl.clearLocationSession().catch(() => undefined);
     }
     clearSession();
     router.push('/login');
