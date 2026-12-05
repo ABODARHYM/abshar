@@ -66,6 +66,36 @@ export default function DriverDashboard() {
     const newAvailability = isOnline ? 'offline' : 'online';
 
     try {
+      // لا نسمح بإظهار المندوب Online قبل تسجيل موقع GPS حديث في الخادم.
+      if (newAvailability === 'online') {
+        if (!('geolocation' in navigator)) {
+          alert('جهازك لا يدعم تحديد الموقع، لذلك لا يمكن تفعيل استقبال الطلبات.');
+          return;
+        }
+
+        const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(
+            resolve,
+            reject,
+            { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 },
+          );
+        });
+
+        const locationResponse = await authFetch('/api/v1/driver/location', {
+          method: 'POST',
+          body: JSON.stringify({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+            accuracy: position.coords.accuracy,
+          }),
+        });
+
+        if (!locationResponse.ok) {
+          alert('تعذر حفظ موقعك. لم يتم تفعيل الاتصال حتى لا تفوتك الطلبات.');
+          return;
+        }
+      }
+
       const res = await authFetch('/api/v1/driver/availability', {
         method: 'PATCH',
         body: JSON.stringify({ availability: newAvailability }),
@@ -77,8 +107,13 @@ export default function DriverDashboard() {
         const data = await res.json();
         alert(data.message || 'فشل التحديث');
       }
-    } catch {}
-    setToggling(false);
+    } catch (error) {
+      if (newAvailability === 'online') {
+        alert('تعذر تحديد موقعك. فعّل GPS واسمح للتطبيق بالوصول إلى الموقع ثم حاول مجددًا.');
+      }
+    } finally {
+      setToggling(false);
+    }
   };
 
   const logout = async () => {
