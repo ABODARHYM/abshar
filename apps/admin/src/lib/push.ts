@@ -140,6 +140,7 @@ async function saveSubscription(fetcher: Fetcher, sub: PushSubscription): Promis
 
 /** الحالة الحالية مع مزامنة الاشتراك تلقائيًا عند تدوير مفتاح VAPID، دون طلب إذن جديد. */
 export async function getPushState(fetcher: Fetcher = plainFetch): Promise<PushState> {
+  if (isNativeAndroidPush()) return getNativePushState(fetcher);
   if (!pushSupported()) return 'unsupported';
   if (Notification.permission === 'denied') return 'denied';
   try {
@@ -172,6 +173,7 @@ export async function getPushState(fetcher: Fetcher = plainFetch): Promise<PushS
 }
 
 export async function enablePush(fetcher: Fetcher = plainFetch): Promise<PushState> {
+  if (isNativeAndroidPush()) return enableNativePush(fetcher);
   if (!pushSupported()) return 'unsupported';
   const permission = await Notification.requestPermission();
   if (permission === 'denied') return 'denied';
@@ -195,6 +197,7 @@ export async function enablePush(fetcher: Fetcher = plainFetch): Promise<PushSta
 }
 
 export async function disablePush(fetcher: Fetcher = plainFetch): Promise<PushState> {
+  if (isNativeAndroidPush()) return disableNativePush(fetcher);
   if (!pushSupported()) return 'unsupported';
   try {
     const reg = await readyRegistration(2500);
