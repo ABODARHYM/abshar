@@ -28,9 +28,18 @@ for (const name of ['AbsherPushPlugin.java', 'AbsherPushService.java', 'AbsherRa
 }
 
 let gradle = fs.readFileSync(gradlePath, 'utf8');
-if (!gradle.includes('org.unifiedpush.android:connector:3.3.5')) {
-  gradle = gradle.replace(/dependencies\s*\{/, match =>
-    `${match}\n    implementation 'org.unifiedpush.android:connector:3.3.5'`);
+for (const dependency of [
+  "implementation 'org.unifiedpush.android:connector:3.3.5'",
+  // Uses the app's existing VAPID Web Push sender as an embedded FCM fallback.
+  "implementation 'org.unifiedpush.android:embedded-fcm-distributor:3.1.0'",
+]) {
+  const coordinate = dependency.match(/'([^']+)'/)?.[1];
+  if (coordinate && !gradle.includes(coordinate)) {
+    if (!/dependencies\s*\{/.test(gradle)) {
+      throw new Error('Gradle dependencies block was not found');
+    }
+    gradle = gradle.replace(/dependencies\s*\{/, match => `${match}\n    ${dependency}`);
+  }
 }
 fs.writeFileSync(gradlePath, gradle);
 
