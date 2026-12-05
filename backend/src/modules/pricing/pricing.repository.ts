@@ -101,8 +101,6 @@ export class PricingRepository {
        JOIN governorates g ON g.id = c.governorate_id AND g.is_active = true
        LEFT JOIN districts d ON d.id = z.district_id AND d.city_id = c.id
        WHERE z.is_active = true AND z.coverage_status = 'verified'
-         AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
-         AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
          AND (z.district_id IS NULL OR (d.id IS NOT NULL AND d.is_active = true
            AND COALESCE(to_jsonb(d)->>'source_status','legacy_unverified') IN ('verified','community_verified')
            AND NULLIF(BTRIM(d.source_name),'') IS NOT NULL AND NULLIF(BTRIM(d.source_url),'') IS NOT NULL AND d.source_updated_at IS NOT NULL))
@@ -154,8 +152,6 @@ export class PricingRepository {
          JOIN governorates g ON g.id = c.governorate_id AND g.is_active = true
          LEFT JOIN districts d ON d.id = z.district_id AND d.city_id = c.id
          WHERE z.id = $1
-           AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
-           AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
            AND (z.district_id IS NULL OR (d.id IS NOT NULL AND d.is_active = true
              AND COALESCE(to_jsonb(d)->>'source_status','legacy_unverified') IN ('verified','community_verified')
              AND NULLIF(BTRIM(d.source_name),'') IS NOT NULL AND NULLIF(BTRIM(d.source_url),'') IS NOT NULL AND d.source_updated_at IS NOT NULL))
@@ -174,8 +170,6 @@ export class PricingRepository {
          WHERE z.id = $1 AND z.coverage_status = 'verified' AND z.coverage_geojson IS NOT NULL
            AND z.coverage_verified_at IS NOT NULL AND z.coverage_verified_by IS NOT NULL
            AND length(trim(coalesce(z.coverage_verification_note, ''))) >= 8
-           AND NULLIF(BTRIM(c.source_name), '') IS NOT NULL AND NULLIF(BTRIM(c.source_url), '') IS NOT NULL AND c.source_updated_at IS NOT NULL
-           AND NULLIF(BTRIM(g.source_name), '') IS NOT NULL AND NULLIF(BTRIM(g.source_url), '') IS NOT NULL AND g.source_updated_at IS NOT NULL
            AND (z.district_id IS NULL OR (d.id IS NOT NULL AND d.is_active = true
              AND COALESCE(to_jsonb(d)->>'source_status', 'legacy_unverified') IN ('verified', 'community_verified')
              AND NULLIF(BTRIM(d.source_name), '') IS NOT NULL AND NULLIF(BTRIM(d.source_url), '') IS NOT NULL AND d.source_updated_at IS NOT NULL))
@@ -337,12 +331,9 @@ export class PricingRepository {
               z.is_active, z.coverage_status, z.coverage_verified_at,
               d.source_status AS district_source_status, d.name_ar AS district_name_ar,
               CASE WHEN c.id IS NOT NULL AND c.is_active = true AND g.is_active = true
-                AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
-                AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
                 THEN 'verified' ELSE 'legacy_unverified' END AS city_source_status,
               g.name_ar AS governorate_name_ar,
               CASE WHEN g.id IS NOT NULL AND g.is_active = true
-                AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
                 THEN 'verified' ELSE 'legacy_unverified' END AS governorate_source_status
        FROM delivery_zones z
        LEFT JOIN cities c ON c.id = z.city_id
@@ -365,8 +356,6 @@ export class PricingRepository {
          FROM cities c JOIN governorates g ON g.id = c.governorate_id
          LEFT JOIN districts d ON d.id = $2::uuid AND d.city_id = c.id
          WHERE c.id = $1 AND c.is_active = true AND g.is_active = true
-           AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
-           AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
            AND ($2::uuid IS NULL OR (d.id IS NOT NULL AND d.is_active = true
              AND COALESCE(to_jsonb(d)->>'source_status','legacy_unverified') IN ('verified','community_verified')
              AND NULLIF(BTRIM(d.source_name),'') IS NOT NULL AND NULLIF(BTRIM(d.source_url),'') IS NOT NULL AND d.source_updated_at IS NOT NULL))
@@ -418,8 +407,6 @@ export class PricingRepository {
        JOIN governorates g ON g.id = c.governorate_id AND g.is_active = true
        LEFT JOIN districts d ON d.id = z.district_id AND d.city_id = c.id
        WHERE z.id = $1 AND z.is_active = true AND z.coverage_status = 'verified'
-         AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
-         AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
          AND (z.district_id IS NULL OR (d.id IS NOT NULL AND d.is_active = true
            AND COALESCE(to_jsonb(d)->>'source_status','legacy_unverified') IN ('verified','community_verified')
            AND NULLIF(BTRIM(d.source_name),'') IS NOT NULL AND NULLIF(BTRIM(d.source_url),'') IS NOT NULL AND d.source_updated_at IS NOT NULL))
@@ -444,8 +431,6 @@ export class PricingRepository {
       JOIN governorates g ON g.id = c.governorate_id AND g.is_active = true
       LEFT JOIN districts d ON d.id = z.district_id AND d.city_id = c.id
       WHERE z.is_active = true AND z.coverage_status = 'verified'
-        AND NULLIF(BTRIM(c.source_name),'') IS NOT NULL AND NULLIF(BTRIM(c.source_url),'') IS NOT NULL AND c.source_updated_at IS NOT NULL
-        AND NULLIF(BTRIM(g.source_name),'') IS NOT NULL AND NULLIF(BTRIM(g.source_url),'') IS NOT NULL AND g.source_updated_at IS NOT NULL
         AND (z.district_id IS NULL OR (d.id IS NOT NULL AND d.is_active = true
           AND COALESCE(to_jsonb(d)->>'source_status','legacy_unverified') IN ('verified','community_verified')
           AND NULLIF(BTRIM(d.source_name),'') IS NOT NULL AND NULLIF(BTRIM(d.source_url),'') IS NOT NULL AND d.source_updated_at IS NOT NULL))
