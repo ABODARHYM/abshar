@@ -24,12 +24,13 @@ describe('PricingController public and administrative access', () => {
     currency: 'YER',
   };
   const quoteResult = { deliveryFee: 250, distanceKm: 3.2, total: 1250 } as any;
-  let service: jest.Mocked<Pick<PricingService, 'getStoreQuoteDetails' | 'quote' | 'testRoutingProvider'>>;
+  let service: jest.Mocked<Pick<PricingService, 'getStoreQuoteDetails' | 'getAddressForQuote' | 'quote' | 'testRoutingProvider'>>;
   let controller: PricingController;
 
   beforeEach(() => {
     service = {
       getStoreQuoteDetails: jest.fn().mockResolvedValue(store),
+      getAddressForQuote: jest.fn().mockResolvedValue({ zoneId: 'zone-1', addressLat: 15.31, addressLng: 44.21 }),
       quote: jest.fn().mockResolvedValue(quoteResult),
       testRoutingProvider: jest.fn().mockResolvedValue({
         provider: 'openrouteservice', configured: true, success: true,
@@ -39,17 +40,17 @@ describe('PricingController public and administrative access', () => {
     controller = new PricingController(service as unknown as PricingService);
   });
 
-  it('serves a coordinate-based quote without authentication metadata', async () => {
+  it('serves a quote using the authenticated user saved address', async () => {
+    const user = { id: 'customer-1', roles: ['customer'] } as any;
     const query = {
       storeId: 'store-1',
-      zoneId: 'zone-1',
-      addressLat: 15.31,
-      addressLng: 44.21,
+      addressId: 'address-1',
       subtotal: 1000,
     };
 
-    await expect(controller.quote(query as any)).resolves.toBe(quoteResult);
+    await expect(controller.quote(user, query as any)).resolves.toBe(quoteResult);
     expect(service.getStoreQuoteDetails).toHaveBeenCalledWith('store-1');
+    expect(service.getAddressForQuote).toHaveBeenCalledWith('address-1', 'customer-1');
     expect(service.quote).toHaveBeenCalledWith({
       ...store,
       zoneId: 'zone-1',
@@ -57,17 +58,11 @@ describe('PricingController public and administrative access', () => {
       addressLng: 44.21,
       subtotal: 1000,
     });
-    expect(Reflect.getMetadata(GUARDS_METADATA, PricingController)).toBeUndefined();
-    expect(Reflect.getMetadata(GUARDS_METADATA, PricingController.prototype.quote)).toBeUndefined();
-  });
-
-  it('rejects incomplete public quote coordinates before reading store data', async () => {
-    await expect(controller.quote({
-      storeId: 'store-1',
-      zoneId: 'zone-1',
-      addressLat: 15.31,
-    } as any)).rejects.toBeInstanceOf(BadRequestException);
-    expect(service.getStoreQuoteDetails).not.toHaveBeenCalled();
+    expect(Reflect.getMetadata(GUARDS_METADATA, PricingController.prototype.quote)).toEqual([
+      JwtAuthGuard,
+      PermissionsGuard,
+    ]);
+    expect(Reflect.getMetadata(PERMISSIONS_KEY, PricingController.prototype.quote)).toEqual(['orders.create']);
   });
 
   it('keeps public zone reads unauthenticated', () => {
