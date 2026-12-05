@@ -6,6 +6,7 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 
 import androidx.core.content.ContextCompat;
+import androidx.core.app.NotificationManagerCompat;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -33,10 +34,11 @@ public class AbsherPushPlugin extends Plugin {
 
     @PluginMethod
     public void requestPermission(PluginCall call) {
-        if (Build.VERSION.SDK_INT < 33 ||
-            ContextCompat.checkSelfPermission(getContext(), Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+        boolean permissionGranted = Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(getContext(), Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+        if (permissionGranted) {
             JSObject result = new JSObject();
-            result.put("granted", true);
+            result.put("granted", NotificationManagerCompat.from(getContext()).areNotificationsEnabled());
             call.resolve(result);
             return;
         }
@@ -46,7 +48,8 @@ public class AbsherPushPlugin extends Plugin {
     @PermissionCallback
     public void notificationPermissionResult(PluginCall call) {
         JSObject result = new JSObject();
-        result.put("granted", getPermissionState("notifications") == PermissionState.GRANTED);
+        result.put("granted", getPermissionState("notifications") == PermissionState.GRANTED &&
+            NotificationManagerCompat.from(getContext()).areNotificationsEnabled());
         call.resolve(result);
     }
 
@@ -159,6 +162,7 @@ public class AbsherPushPlugin extends Plugin {
             result.put("subscription", (Object) null);
         }
         result.put("distributorReady", UnifiedPush.getAckDistributor(getContext()) != null);
+        result.put("notificationsEnabled", NotificationManagerCompat.from(getContext()).areNotificationsEnabled());
         call.resolve(result);
     }
 
