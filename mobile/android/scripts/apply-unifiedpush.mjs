@@ -3,6 +3,19 @@ import path from 'node:path';
 
 const androidRoot = path.resolve('android');
 const appDir = path.join(androidRoot, 'app');
+
+const manifestPath = path.join(appDir, 'src/main/AndroidManifest.xml');
+const gradlePath = path.join(appDir, 'build.gradle');
+const nativeDir = path.resolve('native');
+const appId = process.env.APP_ID;
+
+if (!appId || !/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.test(appId)) {
+  throw new Error('APP_ID is missing or invalid');
+}
+if (!fs.existsSync(manifestPath) || !fs.existsSync(gradlePath)) {
+  throw new Error('Capacitor Android project was not generated');
+}
+
 const drawableDir = path.join(appDir, 'src/main/res/drawable');
 fs.mkdirSync(drawableDir, { recursive: true });
 const role = appId.endsWith('.customer') ? 'customer'
@@ -26,17 +39,6 @@ const smallIcon = `<?xml version="1.0" encoding="utf-8"?>
 </vector>`;
 fs.writeFileSync(path.join(drawableDir, 'ic_stat_absher.xml'), smallIcon);
 
-const manifestPath = path.join(appDir, 'src/main/AndroidManifest.xml');
-const gradlePath = path.join(appDir, 'build.gradle');
-const nativeDir = path.resolve('native');
-const appId = process.env.APP_ID;
-
-if (!appId || !/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.test(appId)) {
-  throw new Error('APP_ID is missing or invalid');
-}
-if (!fs.existsSync(manifestPath) || !fs.existsSync(gradlePath)) {
-  throw new Error('Capacitor Android project was not generated');
-}
 
 const packagePath = appId.replaceAll('.', '/');
 const javaDir = path.join(appDir, 'src/main/java', packagePath);
