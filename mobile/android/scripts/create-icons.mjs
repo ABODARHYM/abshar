@@ -7,12 +7,12 @@ const allowed = new Set(['customer', 'store', 'driver', 'admin']);
 if (!allowed.has(role)) throw new Error('APP_ROLE must be customer, store, driver, or admin');
 
 const root = process.cwd();
-const source = path.resolve(root, `../../apps/${role}/public/icons/icon.svg`);
-if (!fs.existsSync(source)) throw new Error(`App SVG icon not found: ${source}`);
+const source = path.resolve(root, `../../apps/${role}/public/icons/icon-512.png`);
+if (!fs.existsSync(source)) throw new Error(`App PNG icon not found: ${source}`);
 
 const metadata = await sharp(source).metadata();
-if (metadata.format !== 'svg' || metadata.width !== 512 || metadata.height !== 512) {
-  throw new Error(`Expected a valid 512x512 SVG launcher icon for ${role}; got ${metadata.format} ${metadata.width}x${metadata.height}`);
+if (metadata.format !== 'png' || metadata.width !== 512 || metadata.height !== 512) {
+  throw new Error(`Expected a valid 512x512 PNG launcher icon for ${role}; got ${metadata.format} ${metadata.width}x${metadata.height}`);
 }
 
 const res = path.resolve(root, 'android/app/src/main/res');
@@ -36,4 +36,4 @@ for (const file of ['ic_launcher.xml', 'ic_launcher_round.xml']) {
   const adaptive = path.join(res, 'mipmap-anydpi-v26', file);
   if (fs.existsSync(adaptive)) fs.unlinkSync(adaptive);
 }
-console.log(`Applied ${role} launcher icon from ${source}`);
+console.log(`Applied ${role} launcher icon from original approved PNG ${source}`);
