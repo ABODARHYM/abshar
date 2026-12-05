@@ -9,6 +9,8 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -221,7 +223,10 @@ public final class AbsherLocationService extends Service implements LocationList
         PendingIntent pending = launch == null ? null : PendingIntent.getActivity(
             this, 7301, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(getApplicationInfo().icon)
+            .setSmallIcon(R.drawable.ic_stat_absher)
+            .setLargeIcon(BitmapFactory.decodeResource(getResources(), R.mipmap.ic_launcher))
+            .setColor(Color.rgb(245, 158, 11))
+            .setSubText("أبشر بي")
             .setContentTitle("أبشر بي — تتبع موقع المندوب")
             .setContentText("موقعك يتحدث تلقائيًا أثناء الاتصال")
             .setOngoing(true)
@@ -234,7 +239,10 @@ public final class AbsherLocationService extends Service implements LocationList
 
     private void updateNotification(String message) {
         Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(getApplicationInfo().icon)
+            .setSmallIcon(R.drawable.ic_stat_absher)
+            .setLargeIcon(BitmapFactory.decodeResource(getResources(), R.mipmap.ic_launcher))
+            .setColor(Color.rgb(245, 158, 11))
+            .setSubText("أبشر بي")
             .setContentTitle("أبشر بي — تتبع موقع المندوب")
             .setContentText(message)
             .setOngoing(true)
