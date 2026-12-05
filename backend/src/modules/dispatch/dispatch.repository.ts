@@ -79,11 +79,6 @@ export class DispatchRepository {
           AND d.last_longitude IS NOT NULL
           AND d.last_location_at IS NOT NULL
           AND d.last_location_at >= now() - interval '15 minutes'
-          AND EXISTS (
-            SELECT 1 FROM push_subscriptions ps
-            WHERE ps.user_id = d.user_id
-              AND ps.is_active = true
-          )
           AND d.last_latitude BETWEEN -90 AND 90
           AND d.last_longitude BETWEEN -180 AND 180
           ${excludeClause}
