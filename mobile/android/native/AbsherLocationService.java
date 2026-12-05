@@ -115,6 +115,11 @@ public final class AbsherLocationService extends Service implements LocationList
     @Override public void onLocationChanged(Location location) {
         if (location == null) return;
         lastLocation = new Location(location);
+        prefs().edit()
+            .putString("lastLatitude", String.valueOf(location.getLatitude()))
+            .putString("lastLongitude", String.valueOf(location.getLongitude()))
+            .putLong("lastLocationTime", location.getTime())
+            .apply();
         updateNotification("موقعك قيد التحديث تلقائيًا");
         sendLocation(lastLocation);
     }
