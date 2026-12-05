@@ -24,7 +24,8 @@ export default function DriverLiveMap() {
       if (!map.current || !leaflet) return;
       const point = leaflet.latLng(lat, lng);
       if (!marker.current) {
-        marker.current = leaflet.marker(point).addTo(map.current).bindPopup('موقع المندوب الحالي');
+        const pin = leaflet.divIcon({ html: '<div style="width:22px;height:22px;border:4px solid #fff;border-radius:50%;background:#16a34a;box-shadow:0 2px 10px #0008"></div>', className: '', iconSize: [22, 22], iconAnchor: [11, 11] });
+        marker.current = leaflet.marker(point, { icon: pin }).addTo(map.current).bindPopup('موقع المندوب الحالي');
         map.current.setView(point, 16);
       } else {
         marker.current.setLatLng(point);
