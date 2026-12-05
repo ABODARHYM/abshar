@@ -125,7 +125,7 @@ export default function DriverLocationTracker() {
         if (!response.ok) return;
         const profile = await response.json();
         if (disposed) return;
-        if (profile.availability === 'online') {
+        if (profile.availability === 'online' || profile.availability === 'busy') {
           void startTracking();
         } else {
           stopTracking();
