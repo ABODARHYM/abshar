@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { authFetch } from '@/lib/auth';
-import { disablePush, enablePush, Fetcher, getPushState } from '@/lib/push';
+import { disablePush, enablePush, Fetcher, getPushState, isNativeAndroidPush } from '@/lib/push';
 
 const pushFetcher: Fetcher = (url, init) => authFetch(url, init);
 
@@ -30,7 +30,7 @@ export default function PushSetup() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    setSupported('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
+    setSupported(isNativeAndroidPush() || ('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window));
     void syncSubscription();
     const onResume = () => {
       if (document.visibilityState === 'visible') void syncSubscription();
