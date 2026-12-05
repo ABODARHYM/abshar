@@ -5,7 +5,7 @@ interface AbsherNativePush {
   register(options: { vapid: string }): Promise<{ status: string }>;
   refreshRegistration(options: { vapid: string }): Promise<{ status: string }>;
   pendingSubscription(): Promise<{ subscription: { endpoint: string; keys: { p256dh: string; auth: string } } | null }>;
-  activeSubscription(): Promise<{ subscription: { endpoint: string; keys: { p256dh: string; auth: string } } | null }>;
+  activeSubscription(): Promise<{ subscription: { endpoint: string; keys: { p256dh: string; auth: string } } | null; distributorReady: boolean }>;
   clearPendingSubscription(): Promise<void>;
   unregister(): Promise<{ status: string }>;
   consumePendingRoute(): Promise<{ route: string | null }>;
@@ -40,13 +40,13 @@ async function syncNativeSubscription(fetcher: Fetcher): Promise<PushState> {
     if (!response.ok) return 'unavailable';
     if (pending.subscription) await NativePush.clearPendingSubscription();
   }
-  return active.subscription || pending.subscription ? 'on' : 'off';
+  return active.subscription && active.distributorReady ? 'on' : 'off';
 }
 
 export async function refreshNativePushRegistration(fetcher: Fetcher): Promise<void> {
   if (!isNativeAndroidPush()) return;
   const active = await NativePush.activeSubscription();
-  if (!active.subscription) return;
+  if (!active.subscription || !active.distributorReady) return;
   const keyResponse = await fetcher('/api/v1/notifications/push/public-key');
   if (!keyResponse.ok) return;
   const { publicKey, enabled } = await keyResponse.json() as { publicKey: string | null; enabled: boolean };
