@@ -8,21 +8,27 @@ import { consumeNativePushRoute, getNativePushState, refreshNativePushRegistrati
 export default function NativePushRouteHandler() {
   const pathname = usePathname();
   useEffect(() => {
-    const consume = () => {
-      void consumeNativePushRoute();
+    const sync = () => {
       if (localStorage.getItem('accessToken') || localStorage.getItem('refreshToken')) {
-        void getNativePushState(authFetch)
-          .then(() => refreshNativePushRegistration(authFetch))
-          .catch(() => undefined);
+        void getNativePushState(authFetch).catch(() => undefined);
       }
     };
-    consume();
-    window.addEventListener('focus', consume);
-    window.addEventListener('pageshow', consume);
+    sync();
+    if (localStorage.getItem('accessToken') || localStorage.getItem('refreshToken')) {
+      void getNativePushState(authFetch)
+        .then(() => refreshNativePushRegistration(authFetch))
+        .catch(() => undefined);
+    }
+    window.addEventListener('focus', sync);
+    window.addEventListener('pageshow', sync);
     return () => {
-      window.removeEventListener('focus', consume);
-      window.removeEventListener('pageshow', consume);
+      window.removeEventListener('focus', sync);
+      window.removeEventListener('pageshow', sync);
     };
+  }, []);
+
+  useEffect(() => {
+    void consumeNativePushRoute();
   }, [pathname]);
   return null;
 }
