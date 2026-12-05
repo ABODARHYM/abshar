@@ -2,6 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { authFetch } from '@/lib/auth';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+
+type NativeLocationPlugin = {
+  startLocationTracking(options: { accessToken: string; refreshToken: string; apiBaseUrl: string }): Promise<{ started: boolean }>;
+  stopLocationTracking(): Promise<{ stopped: boolean }>;
+  getLocationAuth(): Promise<{ accessToken: string; refreshToken: string }>;
+};
+const NativeLocation = registerPlugin<NativeLocationPlugin>('AbsherPush');
 
 type LocationState = 'checking' | 'tracking' | 'permission' | 'offline' | 'error';
 
@@ -44,13 +52,37 @@ export default function DriverLocationTracker() {
     };
 
     const stopTracking = () => {
+      if (Capacitor.isNativePlatform()) {
+        void NativeLocation.stopLocationTracking().catch(() => undefined);
+      }
       if (watchId !== null) navigator.geolocation.clearWatch(watchId);
       watchId = null;
       if (heartbeat) clearInterval(heartbeat);
       heartbeat = null;
     };
 
-    const startTracking = () => {
+    const startTracking = async () => {
+      if (Capacitor.isNativePlatform()) {
+        try {
+          const accessToken = localStorage.getItem('accessToken') || '';
+          const refreshToken = localStorage.getItem('refreshToken') || '';
+          await NativeLocation.startLocationTracking({
+            accessToken,
+            refreshToken,
+            apiBaseUrl: window.location.origin,
+          });
+          if (!disposed) {
+            setState('tracking');
+            setMessage('خدمة Android تحدث موقعك تلقائيًا حتى عند تصغير التطبيق');
+          }
+        } catch {
+          if (!disposed) {
+            setState('error');
+            setMessage('تعذر تشغيل التتبع بالخلفية. تحقق من إذن الموقع');
+          }
+        }
+        return;
+      }
       if (!('geolocation' in navigator)) {
         setState('error');
         setMessage('جهازك لا يدعم تحديد الموقع');
@@ -94,7 +126,7 @@ export default function DriverLocationTracker() {
         const profile = await response.json();
         if (disposed) return;
         if (profile.availability === 'online') {
-          startTracking();
+          void startTracking();
         } else {
           stopTracking();
           setState('offline');
@@ -108,6 +140,23 @@ export default function DriverLocationTracker() {
       }
     };
 
+
+    const syncNativeTokens = async () => {
+      if (!Capacitor.isNativePlatform()) return;
+      try {
+        const tokens = await NativeLocation.getLocationAuth();
+        if (tokens.accessToken) localStorage.setItem('accessToken', tokens.accessToken);
+        if (tokens.refreshToken) localStorage.setItem('refreshToken', tokens.refreshToken);
+      } catch {
+        // The native bridge may be unavailable during WebView startup.
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void syncNativeTokens();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('focus', syncNativeTokens);
+
     void checkAvailability();
     profilePoll = setInterval(() => void checkAvailability(), 30000);
 
@@ -115,6 +164,8 @@ export default function DriverLocationTracker() {
       disposed = true;
       stopTracking();
       if (profilePoll) clearInterval(profilePoll);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('focus', syncNativeTokens);
     };
   }, []);
 
