@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { authFetch } from '@/lib/auth';
 import { consumeNativePushRoute, getNativePushState, refreshNativePushRegistration } from '@/lib/push';
 
 export default function NativePushRouteHandler() {
+  const pathname = usePathname();
   useEffect(() => {
     const consume = () => {
       void consumeNativePushRoute();
@@ -21,6 +23,6 @@ export default function NativePushRouteHandler() {
       window.removeEventListener('focus', consume);
       window.removeEventListener('pageshow', consume);
     };
-  }, []);
+  }, [pathname]);
   return null;
 }
