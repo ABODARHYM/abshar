@@ -75,7 +75,7 @@ This avoids introducing a second copy of session credentials into Android native
 
 ### Implemented in this branch
 
-- Added Java Capacitor plugin `AbsherPushPlugin`, UnifiedPush message service `AbsherPushService`, and the required `RAISE_TO_FOREGROUND` bind service `AbsherRaiseService`.
+- Added Java Capacitor plugin `AbsherPushPlugin`, UnifiedPush message service `AbsherPushService`.
 - Added generated-project injection script `scripts/apply-unifiedpush.mjs`; it installs connector 3.3.5, declares the non-exported push service, adds POST_NOTIFICATIONS, disables app backup, and registers the plugin in MainActivity.
 - Added native subscription registration, pending endpoint/key synchronization through the existing authenticated WebView fetcher, unregister, local notification display, and notification-tap route handling.
 - Routed all four web-app push settings through the native transport when running inside the Android Capacitor shell; ordinary browser Web Push remains on its existing path.
