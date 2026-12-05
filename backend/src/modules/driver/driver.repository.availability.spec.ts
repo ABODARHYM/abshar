@@ -30,3 +30,16 @@ describe('DriverRepository single active task availability', () => {
     expect(params).toEqual(['online', 'driver-1']);
   });
 });
+
+
+describe('DriverRepository available-order visibility', () => {
+  it('does not list new orders for busy drivers or drivers with an active task', async () => {
+    const db = { query: jest.fn().mockResolvedValue({ rows: [{ count: '0' }] }) };
+    const repository = new DriverRepository(db as any);
+    await repository.listAvailableOrdersForDriver('driver-1', { page: 1, limit: 10 } as any);
+    const countSql = db.query.mock.calls[0][0];
+    expect(countSql).toContain("active_driver.availability = 'online'");
+    expect(countSql).toContain('active_order.driver_id = $1');
+    expect(countSql).toContain("active_order.status IN ('driverAssigned'");
+  });
+});

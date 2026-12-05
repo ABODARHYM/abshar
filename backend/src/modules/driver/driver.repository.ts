@@ -302,6 +302,9 @@ export class DriverRepository {
     const where: string[] = [
       "o.status = 'ready'",
       'o.driver_id IS NULL',
+      `EXISTS (SELECT 1 FROM drivers active_driver WHERE active_driver.user_id = $1 AND active_driver.status = 'active' AND active_driver.availability = 'online')`,
+      `NOT EXISTS (SELECT 1 FROM orders active_order WHERE active_order.driver_id = $1
+        AND active_order.status IN ('driverAssigned','driverGoingToStore','driverArrivedStore','pickedUp','driverGoingToCustomer','driverArrivedCustomer'))`,
       `
       NOT EXISTS (
         SELECT 1
@@ -530,7 +533,7 @@ export class DriverRepository {
 
   /**
    * قبول مهمة: يشترط أن الطلب status='ready' و driver_id IS NULL
-   * و driver status='active' و availability في ('online','busy')
+   * و driver status='active' و availability='online' ولا يملك مهمة نشطة
    * داخل transaction مع FOR UPDATE لمنع التزامن.
    */
   async acceptOrder(
