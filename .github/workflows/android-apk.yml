@@ -6,6 +6,11 @@ on:
     paths:
       - ".github/workflows/android-apk.yml"
       - "mobile/android/**"
+      - "apps/**/package.json"
+      - "apps/**/src/lib/push.ts"
+      - "apps/**/src/components/PushSetup.tsx"
+      - "apps/**/src/components/NativePushRouteHandler.tsx"
+      - "apps/**/src/app/layout.tsx"
   push:
     branches:
       - main
