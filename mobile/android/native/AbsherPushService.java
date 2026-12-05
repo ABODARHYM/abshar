@@ -51,8 +51,6 @@ public class AbsherPushService extends PushService {
         String route = payload.optString("actionUrl", "/");
         if (!route.startsWith("/") || route.startsWith("//")) route = "/";
 
-        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("pending_route", route).apply();
-
         NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(new NotificationChannel(
