@@ -1,0 +1,162 @@
+package com.absherbi.nativepush;
+
+import android.Manifest;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.os.Build;
+
+import androidx.core.content.ContextCompat;
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+
+import org.unifiedpush.android.connector.UnifiedPush;
+
+import static org.unifiedpush.android.connector.ConstantsKt.INSTANCE_DEFAULT;
+
+@CapacitorPlugin(
+    name = "AbsherPush",
+    permissions = {
+        @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS })
+    }
+)
+public class AbsherPushPlugin extends Plugin {
+    private android.content.SharedPreferences prefs() {
+        return getContext().getSharedPreferences(AbsherPushService.PREFS, Context.MODE_PRIVATE);
+    }
+
+    @PluginMethod
+    public void requestPermission(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(getContext(), Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+            JSObject result = new JSObject();
+            result.put("granted", true);
+            call.resolve(result);
+            return;
+        }
+        requestPermissionForAlias("notifications", call, "notificationPermissionResult");
+    }
+
+    @PermissionCallback
+    private void notificationPermissionResult(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("granted", getPermissionState("notifications") == PermissionState.GRANTED);
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void register(PluginCall call) {
+        String vapid = call.getString("vapid");
+        if (vapid == null || vapid.trim().isEmpty()) {
+            call.reject("Missing VAPID public key");
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(getContext(), Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            call.reject("Notification permission is required");
+            return;
+        }
+        if (getActivity() == null) {
+            call.reject("App activity is unavailable");
+            return;
+        }
+        try {
+            UnifiedPush.tryUseCurrentOrDefaultDistributor(getActivity(), selected -> {
+                if (!Boolean.TRUE.equals(selected)) {
+                    call.reject("No compatible UnifiedPush distributor was selected");
+                } else {
+                    try {
+                        UnifiedPush.register(getContext(), INSTANCE_DEFAULT, "ABSHER BI notifications", vapid);
+                        JSObject result = new JSObject();
+                        result.put("status", "registration_requested");
+                        call.resolve(result);
+                    } catch (Exception error) {
+                        call.reject("UnifiedPush registration failed");
+                    }
+                }
+                return kotlin.Unit.INSTANCE;
+            });
+        } catch (Exception error) {
+            call.reject("Unable to open UnifiedPush distributor selection");
+        }
+    }
+
+    @PluginMethod
+    public void pendingSubscription(PluginCall call) {
+        android.content.SharedPreferences store = prefs();
+        String endpoint = store.getString("pending_endpoint", null);
+        String p256dh = store.getString("pending_p256dh", null);
+        String auth = store.getString("pending_auth", null);
+        JSObject result = new JSObject();
+        if (endpoint != null && p256dh != null && auth != null) {
+            JSObject keys = new JSObject();
+            keys.put("p256dh", p256dh);
+            keys.put("auth", auth);
+            JSObject subscription = new JSObject();
+            subscription.put("endpoint", endpoint);
+            subscription.put("keys", keys);
+            result.put("subscription", subscription);
+        } else {
+            result.put("subscription", (Object) null);
+        }
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void activeSubscription(PluginCall call) {
+        android.content.SharedPreferences store = prefs();
+        String endpoint = store.getString("active_endpoint", null);
+        String p256dh = store.getString("active_p256dh", null);
+        String auth = store.getString("active_auth", null);
+        JSObject result = new JSObject();
+        if (endpoint != null && p256dh != null && auth != null) {
+            JSObject keys = new JSObject();
+            keys.put("p256dh", p256dh);
+            keys.put("auth", auth);
+            JSObject subscription = new JSObject();
+            subscription.put("endpoint", endpoint);
+            subscription.put("keys", keys);
+            result.put("subscription", subscription);
+        } else {
+            result.put("subscription", (Object) null);
+        }
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void clearPendingSubscription(PluginCall call) {
+        prefs().edit().remove("pending_endpoint").remove("pending_p256dh").remove("pending_auth").apply();
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void unregister(PluginCall call) {
+        try {
+            UnifiedPush.unregister(getContext(), INSTANCE_DEFAULT);
+            prefs().edit()
+                .remove("pending_endpoint").remove("pending_p256dh").remove("pending_auth")
+                .remove("active_endpoint").remove("active_p256dh").remove("active_auth")
+                .apply();
+            JSObject result = new JSObject();
+            result.put("status", "unregistered");
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("Unable to unregister UnifiedPush");
+        }
+    }
+
+    @PluginMethod
+    public void consumePendingRoute(PluginCall call) {
+        String route = prefs().getString("pending_route", null);
+        prefs().edit().remove("pending_route").apply();
+        JSObject result = new JSObject();
+        result.put("route", route);
+        call.resolve(result);
+    }
+}
