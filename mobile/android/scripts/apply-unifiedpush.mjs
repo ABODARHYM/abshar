@@ -61,7 +61,7 @@ if (activityPath.endsWith('.java')) {
   let source = fs.readFileSync(activityPath, 'utf8');
   if (!source.includes('AbsherPushPlugin.class')) {
     source = source.replace(/import com\.getcapacitor\.BridgeActivity;/,
-      'import com.getcapacitor.BridgeActivity;\nimport android.os.Bundle;\nimport android.content.Intent;');
+      'import com.getcapacitor.BridgeActivity;\nimport ${appId}.AbsherPushPlugin;\nimport android.os.Bundle;\nimport android.content.Intent;');
     source = source.replace(/extends BridgeActivity\s*\{/, `extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
