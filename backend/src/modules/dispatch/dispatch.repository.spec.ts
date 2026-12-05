@@ -96,3 +96,25 @@ describe('DispatchRepository nearby driver eligibility', () => {
   });
 
 });
+
+
+describe('DispatchRepository global availability', () => {
+  it('selects active online drivers without GPS or distance requirements', async () => {
+    const db = { query: jest.fn().mockResolvedValue({ rows: [] }) };
+    const repository = new DispatchRepository(db as any);
+    await repository.findAvailableDrivers({ limit: 500 });
+    const [sql, params] = db.query.mock.calls[0];
+    expect(sql).toContain("d.availability = 'online'");
+    expect(sql).toContain("d.status = 'active'");
+    expect(sql).not.toContain('last_location_at');
+    expect(sql).not.toContain('distance_km <=');
+    expect(sql).not.toContain('radians(');
+    expect(params).toEqual([500, null]);
+  });
+  it('excludes previously offered drivers without filtering by location', async () => {
+    const db = { query: jest.fn().mockResolvedValue({ rows: [] }) };
+    const repository = new DispatchRepository(db as any);
+    await repository.findAvailableDrivers({ excludeDriverIds: ['00000000-0000-4000-8000-000000000001'], limit: 50 });
+    expect(db.query.mock.calls[0][1]).toEqual([50, ['00000000-0000-4000-8000-000000000001']]);
+  });
+});

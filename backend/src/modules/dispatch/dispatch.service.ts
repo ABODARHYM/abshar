@@ -47,16 +47,6 @@ export class DispatchService implements OnModuleInit, OnModuleDestroy {
       this.logger.warn(`Store ${params.storeId} not found`);
       return this.emptyResult(params.orderId);
     }
-    const storeLat = store.latitude == null ? Number.NaN : Number(store.latitude);
-    const storeLng = store.longitude == null ? Number.NaN : Number(store.longitude);
-    if (
-      !Number.isFinite(storeLat) || !Number.isFinite(storeLng) ||
-      storeLat < -90 || storeLat > 90 || storeLng < -180 || storeLng > 180
-    ) {
-      this.logger.warn(`Store ${params.storeId} has missing or invalid coordinates; dispatch skipped`);
-      return this.emptyResult(params.orderId);
-    }
-
     // 2) الجولة الحالية
     const currentRound = await this.repo.getCurrentRound(params.orderId);
     const nextRound = currentRound + 1;
@@ -66,22 +56,11 @@ export class DispatchService implements OnModuleInit, OnModuleDestroy {
 
     // 4) هل وصلنا للحد الأقصى من الجولات → broadcast
     if (nextRound > MAX_ROUNDS) {
-      return this.broadcastToAll({
-        ...params,
-        storeLat,
-        storeLng,
-        excludedDriverIds: offeredIds,
-        roundNumber: nextRound,
-      });
+      return this.broadcastToAll({ ...params, excludedDriverIds: offeredIds, roundNumber: nextRound });
     }
 
     // 5) احصل على جميع المندوبين المؤهلين في نطاق المتجر
-    const drivers = await this.repo.findNearbyAvailableDrivers({
-      storeLat: Number(store.latitude),
-      storeLng: Number(store.longitude),
-      excludeDriverIds: offeredIds,
-      limit: ALL_ELIGIBLE_DRIVERS_LIMIT,
-    });
+    const drivers = await this.repo.findAvailableDrivers({ excludeDriverIds: offeredIds, limit: ALL_ELIGIBLE_DRIVERS_LIMIT });
 
     if (drivers.length === 0) {
       this.logger.warn(`No available drivers for order ${params.orderNumber}`);
@@ -101,7 +80,7 @@ export class DispatchService implements OnModuleInit, OnModuleDestroy {
           expiresAt,
           roundNumber: nextRound,
           tier: 1,
-          distanceKm: Number(d.distance_km),
+          distanceKm: null,
           mode: 'auto',
         });
         if (!created) break;
@@ -112,7 +91,7 @@ export class DispatchService implements OnModuleInit, OnModuleDestroy {
           params.orderNumber,
           store.name_ar,
           params.deliveryArea,
-          Number(d.distance_km),
+          0,
           OFFER_TTL_SECONDS,
           params.orderId,
         );
@@ -145,7 +124,7 @@ export class DispatchService implements OnModuleInit, OnModuleDestroy {
       driversOffered: offered,
       driversTier: 1,
       usesBroadcast: false,
-      estimatedRadius: drivers.length > 0 ? Number(drivers[drivers.length - 1].distance_km) : 0,
+      estimatedRadius: 0,
     };
   }
 
@@ -156,18 +135,11 @@ export class DispatchService implements OnModuleInit, OnModuleDestroy {
     orderId: string;
     orderNumber: string;
     storeId: string;
-    storeLat: number;
-    storeLng: number;
     deliveryArea: string;
     excludedDriverIds: string[];
     roundNumber: number;
   }): Promise<DispatchResultDto> {
-    const drivers = await this.repo.findNearbyAvailableDrivers({
-      storeLat: params.storeLat,
-      storeLng: params.storeLng,
-      excludeDriverIds: params.excludedDriverIds,
-      limit: ALL_ELIGIBLE_DRIVERS_LIMIT,
-    });
+    const drivers = await this.repo.findAvailableDrivers({ excludeDriverIds: params.excludedDriverIds, limit: ALL_ELIGIBLE_DRIVERS_LIMIT });
 
     if (drivers.length === 0) {
       this.logger.warn(`No drivers for broadcast order ${params.orderNumber}`);
@@ -186,7 +158,7 @@ export class DispatchService implements OnModuleInit, OnModuleDestroy {
           expiresAt,
           roundNumber: params.roundNumber,
           tier: 2,
-          distanceKm: Number(d.distance_km),
+          distanceKm: null,
           mode: 'auto',
         });
         if (!created) break;
@@ -197,7 +169,7 @@ export class DispatchService implements OnModuleInit, OnModuleDestroy {
           params.orderNumber,
           'متجر',
           params.deliveryArea,
-          Number(d.distance_km),
+          0,
           120,
           params.orderId,
         );
@@ -229,7 +201,7 @@ export class DispatchService implements OnModuleInit, OnModuleDestroy {
       driversOffered: offered,
       driversTier: 2,
       usesBroadcast: true,
-      estimatedRadius: drivers.length > 0 ? Number(drivers[drivers.length - 1].distance_km) : 0,
+      estimatedRadius: 0,
     };
   }
 

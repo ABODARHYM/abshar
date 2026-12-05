@@ -31,6 +31,7 @@ describe('DispatchService offer notification lifecycle', () => {
       getCurrentRound: jest.fn().mockResolvedValue(currentRound),
       getOfferedDriverIds: jest.fn().mockResolvedValue([]),
       findNearbyAvailableDrivers: jest.fn().mockResolvedValue(availableDrivers),
+      findAvailableDrivers: jest.fn().mockResolvedValue(availableDrivers),
       createOffer: jest.fn().mockResolvedValue({ id: 'offer-1' }),
       removeOffer: jest.fn().mockResolvedValue(undefined),
       removeAllOffersForOrder: jest.fn().mockResolvedValue(6),
@@ -87,7 +88,7 @@ describe('DispatchService offer notification lifecycle', () => {
     const result = await service.dispatchOrder(params);
 
     expect(result.driversOffered).toBe(7);
-    expect(repo.findNearbyAvailableDrivers).toHaveBeenCalledWith(expect.objectContaining({ limit: 2_147_483_647 }));
+    expect(repo.findAvailableDrivers).toHaveBeenCalledWith(expect.objectContaining({ limit: 2_147_483_647 }));
     expect(repo.createOffer).toHaveBeenCalledTimes(7);
     expect(notifications.notifyDriverNewTask).toHaveBeenCalledTimes(7);
   });
@@ -105,7 +106,7 @@ describe('DispatchService offer notification lifecycle', () => {
 
     expect(result.usesBroadcast).toBe(true);
     expect(result.driversOffered).toBe(4);
-    expect(repo.findNearbyAvailableDrivers).toHaveBeenCalledWith(expect.objectContaining({ limit: 2_147_483_647 }));
+    expect(repo.findAvailableDrivers).toHaveBeenCalledWith(expect.objectContaining({ limit: 2_147_483_647 }));
     expect(repo.createOffer).toHaveBeenCalledTimes(4);
     expect(notifications.notifyDriverNewTask).toHaveBeenCalledTimes(4);
   });

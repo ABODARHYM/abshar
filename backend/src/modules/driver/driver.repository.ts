@@ -101,7 +101,10 @@ export class DriverRepository {
     availability: string,
   ): Promise<DriverRow | null> {
     await this.db.query(
-      `UPDATE drivers SET availability = $1 WHERE user_id = $2`,
+      `UPDATE drivers d SET availability = CASE
+        WHEN EXISTS (SELECT 1 FROM orders o WHERE o.driver_id = d.user_id
+          AND o.status IN ('driverAssigned','driverGoingToStore','driverArrivedStore','pickedUp','driverGoingToCustomer','driverArrivedCustomer'))
+        THEN 'busy' ELSE $1 END WHERE d.user_id = $2`,
       [availability, userId],
     );
     return this.findDriverByUserId(userId);
@@ -545,11 +548,10 @@ export class DriverRepository {
       if (order.status !== 'ready' || order.driver_id !== null) return null;
 
       // 2) اقفل السائق
-      const drv = await client.query<{ status: string }>(
-        `SELECT status FROM drivers WHERE user_id = $1 FOR UPDATE`,
-        [driverId],
+      const drv = await client.query<{ status: string; availability: string }>(
+        `SELECT status, availability FROM drivers WHERE user_id = $1 FOR UPDATE`, [driverId],
       );
-      if (!drv.rows[0] || drv.rows[0].status !== 'active') return null;
+      if (!drv.rows[0] || drv.rows[0].status !== 'active' || drv.rows[0].availability !== 'online') return null;
 
       // 3) حدّث الطلب
       const upd = await client.query<DriverOrderRow>(
