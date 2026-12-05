@@ -255,9 +255,9 @@ export class PricingService {
         throw new BadRequestException({ code: ErrorCode.ValidationFailed,
           message: 'أوقف المنطقة أولاً قبل تعديل حدودها أو إعادة اعتمادها.' });
       }
-      if (!(await this.repo.isZoneGeographyVerified(zone.id))) {
+      if (zone.district_id && !(await this.repo.isZoneGeographyVerified(zone.id))) {
         throw new BadRequestException({ code: ErrorCode.ValidationFailed,
-          message: 'لا يمكن اعتماد نطاق التوصيل قبل توثيق المحافظة والمدينة والحي المرتبط به.' });
+          message: 'لا يمكن اعتماد نطاق مرتبط بحي قبل توثيق الحي. يمكن اعتماد نطاق مستقل على مستوى المدينة بعد توثيق حدوده التشغيلية.' });
       }
       if (zone.district_id && zone.district_source_status !== 'verified' && zone.district_source_status !== 'community_verified') {
         throw new BadRequestException({
