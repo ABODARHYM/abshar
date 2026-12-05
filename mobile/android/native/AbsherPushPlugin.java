@@ -69,7 +69,7 @@ public class AbsherPushPlugin extends Plugin {
         try {
             UnifiedPush.tryUseCurrentOrDefaultDistributor(getActivity(), selected -> {
                 if (!Boolean.TRUE.equals(selected)) {
-                    call.reject("No compatible UnifiedPush distributor was selected");
+                    call.reject("لم يتم العثور على موزّع إشعارات متوافق. ثبّت تطبيق UnifiedPush Distributor ثم أعد المحاولة.");
                 } else {
                     try {
                         UnifiedPush.register(getContext(), INSTANCE_DEFAULT, "ABSHER BI notifications", vapid);
@@ -94,19 +94,28 @@ public class AbsherPushPlugin extends Plugin {
             call.reject("Missing VAPID public key");
             return;
         }
-        if (UnifiedPush.getAckDistributor(getContext()) == null) {
-            JSObject result = new JSObject();
-            result.put("status", "no_distributor");
-            call.resolve(result);
+        if (getActivity() == null) {
+            call.reject("App activity is unavailable");
             return;
         }
         try {
-            UnifiedPush.register(getContext(), INSTANCE_DEFAULT, "ABSHER BI notifications", vapid);
-            JSObject result = new JSObject();
-            result.put("status", "registration_refreshed");
-            call.resolve(result);
+            UnifiedPush.tryUseCurrentOrDefaultDistributor(getActivity(), selected -> {
+                if (!Boolean.TRUE.equals(selected)) {
+                    call.reject("لم يتم العثور على موزّع إشعارات متوافق. ثبّت تطبيق UnifiedPush Distributor ثم أعد المحاولة.");
+                } else {
+                    try {
+                        UnifiedPush.register(getContext(), INSTANCE_DEFAULT, "ABSHER BI notifications", vapid);
+                        JSObject result = new JSObject();
+                        result.put("status", "registration_refreshed");
+                        call.resolve(result);
+                    } catch (Exception error) {
+                        call.reject("UnifiedPush re-registration failed");
+                    }
+                }
+                return kotlin.Unit.INSTANCE;
+            });
         } catch (Exception error) {
-            call.reject("UnifiedPush re-registration failed");
+            call.reject("Unable to open UnifiedPush distributor selection");
         }
     }
 
