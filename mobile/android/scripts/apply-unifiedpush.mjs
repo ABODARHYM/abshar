@@ -18,7 +18,7 @@ if (!fs.existsSync(manifestPath) || !fs.existsSync(gradlePath)) {
 const packagePath = appId.replaceAll('.', '/');
 const javaDir = path.join(appDir, 'src/main/java', packagePath);
 fs.mkdirSync(javaDir, { recursive: true });
-for (const name of ['AbsherPushPlugin.java', 'AbsherPushService.java']) {
+for (const name of ['AbsherPushPlugin.java', 'AbsherPushService.java', 'AbsherRaiseService.java']) {
   const source = fs.readFileSync(path.join(nativeDir, name), 'utf8')
     .replace(/^package com\.absherbi\.nativepush$/m, `package ${appId}`);
   fs.writeFileSync(path.join(javaDir, name), source);
@@ -46,6 +46,16 @@ if (!manifest.includes('.AbsherPushService')) {
             android:exported="false">
             <intent-filter>
                 <action android:name="org.unifiedpush.android.connector.PUSH_EVENT" />
+            </intent-filter>
+        </service>
+    </application>`);
+}
+if (!manifest.includes('.AbsherRaiseService')) {
+  manifest = manifest.replace('</application>', `        <service
+            android:name=".AbsherRaiseService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.RAISE_TO_FOREGROUND" />
             </intent-filter>
         </service>
     </application>`);
