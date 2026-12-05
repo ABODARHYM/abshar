@@ -465,7 +465,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       body: `${storeName} - ${deliveryArea}${distanceText}`,
       category: 'delivery',
       priority: 'high',
-      actionUrl: '/active',
+      actionUrl: '/available',
       metadata: {
         orderId,
         orderNumber,
