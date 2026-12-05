@@ -1,11 +1,19 @@
 'use client';
 
 import { useEffect } from 'react';
-import { consumeNativePushRoute } from '@/lib/push';
+import { authFetch } from '@/lib/auth';
+import { consumeNativePushRoute, getNativePushState, refreshNativePushRegistration } from '@/lib/push';
 
 export default function NativePushRouteHandler() {
   useEffect(() => {
-    const consume = () => { void consumeNativePushRoute(); };
+    const consume = () => {
+      void consumeNativePushRoute();
+      if (localStorage.getItem('accessToken') || localStorage.getItem('refreshToken')) {
+        void getNativePushState(authFetch)
+          .then(() => refreshNativePushRegistration(authFetch))
+          .catch(() => undefined);
+      }
+    };
     consume();
     window.addEventListener('focus', consume);
     window.addEventListener('pageshow', consume);
