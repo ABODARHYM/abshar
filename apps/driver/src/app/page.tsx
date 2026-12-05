@@ -46,8 +46,8 @@ export default function DriverDashboard() {
   // 🆕 إعادة تحميل عند إشعار WebSocket
   useEffect(() => {
     const handler = () => {
-      // نستخدم reload بسيط لتحديث بيانات الصفحة
-      if (typeof window !== 'undefined') window.location.reload();
+      // حدّث بيانات لوحة المندوب دون إعادة تحميل الصفحة أو قطع جلسة العمل.
+      void loadProfile();
     };
     window.addEventListener('notification:refresh', handler);
     return () => window.removeEventListener('notification:refresh', handler);
