@@ -18,9 +18,12 @@ if (!fs.existsSync(manifestPath) || !fs.existsSync(gradlePath)) {
 const packagePath = appId.replaceAll('.', '/');
 const javaDir = path.join(appDir, 'src/main/java', packagePath);
 fs.mkdirSync(javaDir, { recursive: true });
-for (const name of ['AbsherPushPlugin.java', 'AbsherPushService.java']) {
+for (const name of ['AbsherPushPlugin.java', 'AbsherPushService.java', 'AbsherRaiseService.java']) {
   const source = fs.readFileSync(path.join(nativeDir, name), 'utf8')
-    .replace(/^package com\.absherbi\.nativepush$/m, `package ${appId}`);
+    .replace(/^package com\.absherbi\.nativepush;$/m, `package ${appId};`);
+  if (!source.startsWith(`package ${appId};`)) {
+    throw new Error(`Native source package was not rewritten: ${name}`);
+  }
   fs.writeFileSync(path.join(javaDir, name), source);
 }
 
@@ -39,6 +42,16 @@ if (/android:allowBackup\s*=\s*"[^"]*"/.test(manifest)) {
   manifest = manifest.replace(/android:allowBackup\s*=\s*"[^"]*"/, 'android:allowBackup="false"');
 } else {
   manifest = manifest.replace(/<application\b/, '<application android:allowBackup="false"');
+}
+if (!manifest.includes('.AbsherRaiseService')) {
+  manifest = manifest.replace('</application>', `        <service
+            android:name=".AbsherRaiseService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.RAISE_TO_FOREGROUND" />
+            </intent-filter>
+        </service>
+    </application>`);
 }
 if (!manifest.includes('.AbsherPushService')) {
   manifest = manifest.replace('</application>', `        <service
