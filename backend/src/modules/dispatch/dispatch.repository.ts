@@ -83,7 +83,6 @@ export class DispatchRepository {
             SELECT 1 FROM push_subscriptions ps
             WHERE ps.user_id = d.user_id
               AND ps.is_active = true
-              AND ps.user_agent = 'ABSHER BI Android UnifiedPush'
           )
           AND d.last_latitude BETWEEN -90 AND 90
           AND d.last_longitude BETWEEN -180 AND 180
