@@ -134,9 +134,9 @@ export class DriverService {
     orderId: string,
   ): Promise<DriverOrderResponseDto> {
     await this.requireDriver(userId);
-    const o = await this.repo.findOrderForDriver(orderId, null);
+    const o = await this.repo.findAvailableOrderForDriver(orderId, userId);
     if (!o) throw new NotFoundException({
-      code: ErrorCode.NotFound, message: 'Order not found',
+      code: ErrorCode.NotFound, message: 'Available order not found',
     });
     const items = await this.repo.listOrderItems(orderId);
     return this.toOrder(o, items);
