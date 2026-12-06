@@ -2,6 +2,7 @@ import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../auth/guards/permissions.guard';
+import { CustomerRoleGuard } from '../../auth/guards/customer-role.guard';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import { RequirePermission } from '../../auth/decorators/require-permission.decorator';
 import { AuthUser } from '../../auth/auth.types';
@@ -12,7 +13,7 @@ import { ApplyReferralDto, ValidateReferralDto } from './referral.dto';
 @ApiTags('referral')
 @ApiBearerAuth('access-token')
 @Controller('referral')
-@UseGuards(JwtAuthGuard, PermissionsGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard, CustomerRoleGuard)
 @RequirePermission('referrals.manage_own')
 export class ReferralController {
   constructor(private readonly service: ReferralService) {}
