@@ -70,7 +70,12 @@ describe('DriverRepository.transitionOrderStatus driver cancellation cleanup', (
         .mockResolvedValueOnce({ rows: [], rowCount: 1 })
         .mockResolvedValueOnce({ rows: [], rowCount: 1 }),
     };
-    const repository = repositoryWithClient(client);
+    const db = {
+      transaction: jest.fn(async (work: (tx: typeof client) => Promise<unknown>) =>
+        work(client),
+      ),
+    };
+    const repository = new DriverRepository(db as any);
 
     await repository.transitionOrderStatus(
       '11111111-1111-4111-8111-111111111111',
