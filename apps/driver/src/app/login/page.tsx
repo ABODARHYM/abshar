@@ -29,8 +29,10 @@ function LoginContent() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          identifier: normalizePhone(phone),
-          password,
+          identifier: normalizePhone(phone.trim()),
+          // Android keyboards and clipboard managers can add edge whitespace.
+          // The generated initial passwords are URL-safe and contain no spaces.
+          password: password.trim(),
         }),
       });
 
@@ -103,6 +105,9 @@ function LoginContent() {
                 <input
                   type="tel"
                   inputMode="numeric"
+                  autoComplete="tel"
+                  autoCapitalize="off"
+                  spellCheck={false}
                   value={phone}
                   onChange={(e) => setPhone(e.target.value.replace(/[^\d+\s]/g, ''))}
                   placeholder="777 123 456"
@@ -117,6 +122,9 @@ function LoginContent() {
               <label className="block text-sm font-bold mb-2">كلمة المرور</label>
               <input
                 type="password"
+                autoComplete="current-password"
+                autoCapitalize="off"
+                spellCheck={false}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
