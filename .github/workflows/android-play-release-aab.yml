@@ -1,0 +1,191 @@
+name: Android Play Store AABs
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-play-aab-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build signed AAB - ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - role: customer
+            label: Customer
+            app_id: com.absherbi.customer
+            app_name: "Absher BI Customer"
+            url: https://absher-bi-customer-production.onrender.com
+          - role: store
+            label: Store
+            app_id: com.absherbi.store
+            app_name: "Absher BI Store"
+            url: https://absher-bi-store-production.onrender.com
+          - role: driver
+            label: Driver
+            app_id: com.absherbi.driver
+            app_name: "Absher BI Driver"
+            url: https://absher-bi-driver-production.onrender.com
+          - role: admin
+            label: Admin
+            app_id: com.absherbi.admin
+            app_name: "Absher BI Admin"
+            url: https://absher-bi-admin-production.onrender.com
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK 36
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-36 build-tools;36.0.0
+
+      - name: Validate release signing secrets
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_B64" || { echo "::error::Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
+          test -n "$KEYSTORE_PASSWORD" || { echo "::error::Missing ANDROID_KEYSTORE_PASSWORD"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "::error::Missing ANDROID_KEY_ALIAS"; exit 1; }
+          test -n "$KEY_PASSWORD" || { echo "::error::Missing ANDROID_KEY_PASSWORD"; exit 1; }
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/absher-upload-key.jks"
+          chmod 600 "$RUNNER_TEMP/absher-upload-key.jks"
+          keytool -list -keystore "$RUNNER_TEMP/absher-upload-key.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+
+      - name: Install Android shell dependencies
+        working-directory: mobile/android
+        run: npm install --no-audit --no-fund
+
+      - name: Prepare app-specific Capacitor configuration
+        working-directory: mobile/android
+        env:
+          APP_ID: ${{ matrix.app_id }}
+          APP_NAME: ${{ matrix.app_name }}
+          APP_URL: ${{ matrix.url }}
+        run: |
+          mkdir -p www
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const url = new URL(process.env.APP_URL);
+          const config = {
+            appId: process.env.APP_ID,
+            appName: process.env.APP_NAME,
+            webDir: 'www',
+            server: {
+              url: url.origin,
+              cleartext: false,
+              androidScheme: 'https',
+              allowNavigation: [url.hostname]
+            }
+          };
+          fs.writeFileSync('capacitor.config.json', JSON.stringify(config, null, 2) + '\n');
+          NODE
+
+      - name: Generate Android project
+        working-directory: mobile/android
+        run: npx cap add android
+
+      - name: Set Play-required Android API 36
+        working-directory: mobile/android/android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("variables.gradle")
+          if not p.is_file():
+              raise SystemExit("Capacitor variables.gradle not found")
+          s = p.read_text()
+          for key in ("compileSdkVersion", "targetSdkVersion"):
+              pattern = rf"({key}\s*=\s*)\d+"
+              s, count = re.subn(pattern, rf"\g<1>36", s, count=1)
+              if count != 1:
+                  raise SystemExit(f"Could not safely set {key}=36")
+          p.write_text(s)
+          for key in ("compileSdkVersion", "targetSdkVersion"):
+              if not re.search(rf"{key}\s*=\s*36\b", s):
+                  raise SystemExit(f"{key} is not 36")
+          PY
+
+      - name: Inject native UnifiedPush service and bridge
+        working-directory: mobile/android
+        env:
+          APP_ID: ${{ matrix.app_id }}
+        run: node scripts/apply-unifiedpush.mjs
+
+      - name: Apply distinct app launcher icon
+        working-directory: mobile/android
+        env:
+          APP_ROLE: ${{ matrix.role }}
+        run: node scripts/create-icons.mjs
+
+      - name: Configure protected Play upload signing
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/absher-upload-key.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          cat > "$RUNNER_TEMP/release-signing.init.gradle" <<'GRADLE'
+          gradle.projectsEvaluated {
+              def appProject = gradle.rootProject.findProject(':app')
+              if (appProject == null) throw new GradleException("Android :app project missing")
+              def androidExt = appProject.extensions.findByName('android')
+              if (androidExt == null) throw new GradleException("Android Gradle extension missing")
+              def signing = androidExt.signingConfigs.create('playUpload')
+              signing.storeFile = appProject.file(System.getenv('ANDROID_KEYSTORE_PATH'))
+              signing.storePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
+              signing.keyAlias = System.getenv('ANDROID_KEY_ALIAS')
+              signing.keyPassword = System.getenv('ANDROID_KEY_PASSWORD')
+              androidExt.buildTypes.getByName('release').signingConfig = signing
+          }
+          GRADLE
+          chmod 600 "$RUNNER_TEMP/release-signing.init.gradle"
+
+      - name: Build signed Android App Bundle
+        working-directory: mobile/android/android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/absher-upload-key.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon -I "$RUNNER_TEMP/release-signing.init.gradle" bundleRelease
+          AAB="app/build/outputs/bundle/release/app-release.aab"
+          test -s "$AAB"
+          jarsigner -verify -strict "$AAB"
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp "$AAB" "$GITHUB_WORKSPACE/dist/absher-bi-${{ matrix.role }}-release.aab"
+
+      - name: Upload signed AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: absher-bi-${{ matrix.role }}-release-aab
+          path: dist/absher-bi-${{ matrix.role }}-release.aab
+          if-no-files-found: error
+          retention-days: 30
