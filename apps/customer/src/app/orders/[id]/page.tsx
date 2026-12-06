@@ -9,11 +9,13 @@ import { useOrderNotifications } from '@/hooks/useOrderNotifications';
 
 interface OrderItem {
   id: string;
-  productId: string;
-  nameAr: string;
-  price: number;
+  productId: string | null;
+  productName: string;
+  variantName: string | null;
+  unitPrice: number;
   quantity: number;
-  total: number;
+  lineTotal: number;
+  notes: string | null;
 }
 
 interface Order {
@@ -309,13 +311,13 @@ export default function OrderDetailsPage() {
             {order.items.map((item) => (
               <div key={item.id} className="flex justify-between items-start gap-3 text-sm">
                 <div className="flex-1 min-w-0">
-                  <p className="font-bold">{item.nameAr}</p>
+                  <p className="font-bold">{item.productName}</p>
                   <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                    {item.quantity} × {Number(item.price ?? 0).toFixed(0)} ر.ي
+                    {item.quantity} × {Number(item.unitPrice ?? 0).toFixed(0)} ر.ي
                   </p>
                 </div>
                 <span className="font-bold whitespace-nowrap">
-                  {Number(item.total ?? 0).toFixed(0)} ر.ي
+                  {Number(item.lineTotal ?? 0).toFixed(0)} ر.ي
                 </span>
               </div>
             ))}
