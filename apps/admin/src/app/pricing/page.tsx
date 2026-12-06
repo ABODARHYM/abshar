@@ -45,7 +45,7 @@ export default function PricingPage() {
     latencyMs: number; message: string;
   } | null>(null);
   const [testingRouting, setTestingRouting] = useState(false);
-  const [form, setForm] = useState({ minDistanceKm: '0', maxDistanceKm: '2', feePerKm: '250' });
+  const [form, setForm] = useState({ minDistanceKm: '0', maxDistanceKm: '2', feePerKm: '' });
   const [editingTierId, setEditingTierId] = useState<string | null>(null);
   const [editingFee, setEditingFee] = useState('');
   const [editingMin, setEditingMin] = useState('');
@@ -148,7 +148,7 @@ export default function PricingPage() {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.message || 'تعذر حفظ شريحة المسافة');
-      setForm({ minDistanceKm: maxDistanceKm === null ? '0' : String(maxDistanceKm), maxDistanceKm: '', feePerKm: '250' });
+      setForm({ minDistanceKm: maxDistanceKm === null ? '0' : String(maxDistanceKm), maxDistanceKm: '', feePerKm: '' });
       await loadTiers();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'تعذر حفظ الشريحة');
@@ -310,7 +310,7 @@ export default function PricingPage() {
         </form>
         <p className="text-xs text-[var(--text-muted)] mt-3">يمكنك تحديد بداية ونهاية كل شريحة بنفسك لكل منطقة. اترك النهاية فارغة إذا كانت الشريحة مفتوحة المسافة. يمنع النظام التداخل بين الشرائح النشطة.</p>
         {hasOpenEndedActiveTier && <p role="note" className="text-xs text-amber-600 mt-2">توجد شريحة نشطة بنهاية مفتوحة؛ عدّل نهايتها من جدول الشرائح أولاً قبل إضافة شريحة أخرى حتى لا تتداخل النطاقات.</p>}
-        <p className="text-xs text-[var(--text-muted)] mt-3">تُحسب الرسوم من مسافة الطريق عبر مزود التوجيه المهيأ. السعر الافتراضي 250 ريالاً لكل كيلومتر، ويمكن تعديله لكل شريحة؛ وأضف الشرائح المطلوبة لتغطية مسافات المنطقة؛ أي مسافة لا تطابق شريحة نشطة لن تحصل على عرض سعر.</p>
+        <p className="text-xs text-[var(--text-muted)] mt-3">تُحسب الرسوم من مسافة الطريق عبر مزود التوجيه المهيأ. يجب إدخال سعر كل كيلومتر واعتماده لكل شريحة على حدة؛ لا توجد تعرفة افتراضية معتمدة؛ وأضف الشرائح المطلوبة لتغطية مسافات المنطقة؛ أي مسافة لا تطابق شريحة نشطة لن تحصل على عرض سعر.</p>
         <p className="text-xs mt-2">حالة إعداد عنوان مزود الطرق: {routingConfigured ? 'عنوان HTTPS مضبوط (لم يُجرَ اختبار اتصال فعلي بعد)' : 'غير مهيأ أو غير صالح — يجب ضبط ROUTING_API_URL وROUTING_API_KEY في Render.'}</p>
       </section>
       <section className="card p-4">

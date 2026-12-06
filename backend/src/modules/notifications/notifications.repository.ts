@@ -259,11 +259,6 @@ export class NotificationsRepository {
         AND d.last_latitude IS NOT NULL
         AND d.last_longitude IS NOT NULL
         AND d.last_location_at >= now() - interval '15 minutes'
-        AND EXISTS (
-          SELECT 1 FROM push_subscriptions ps
-          WHERE ps.user_id = d.user_id
-            AND ps.is_active = true
-        )
         AND (
           6371 * acos(
             LEAST(1, GREATEST(-1,

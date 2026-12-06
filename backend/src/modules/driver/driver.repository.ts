@@ -100,8 +100,19 @@ export class DriverRepository {
     userId: string,
     availability: string,
   ): Promise<DriverRow | null> {
+    // An active delivery always keeps the driver busy. Do not let a client-side
+    // availability toggle make an occupied driver eligible for new dispatches.
     await this.db.query(
-      `UPDATE drivers SET availability = $1 WHERE user_id = $2`,
+      `UPDATE drivers d
+       SET availability = CASE WHEN EXISTS (
+         SELECT 1 FROM orders o
+         WHERE o.driver_id = d.user_id
+           AND o.status IN (
+             'driverAssigned', 'driverGoingToStore', 'driverArrivedStore',
+             'pickedUp', 'driverGoingToCustomer', 'driverArrivedCustomer'
+           )
+       ) THEN 'busy' ELSE $1 END
+       WHERE d.user_id = $2`,
       [availability, userId],
     );
     return this.findDriverByUserId(userId);
@@ -545,11 +556,26 @@ export class DriverRepository {
       if (!['preparing', 'ready'].includes(order.status) || order.driver_id !== null) return null;
 
       // 2) اقفل السائق
-      const drv = await client.query<{ status: string }>(
-        `SELECT status FROM drivers WHERE user_id = $1 FOR UPDATE`,
+      const drv = await client.query<{ status: string; availability: string }>(
+        `SELECT status, availability FROM drivers WHERE user_id = $1 FOR UPDATE`,
         [driverId],
       );
-      if (!drv.rows[0] || drv.rows[0].status !== 'active') return null;
+      if (!drv.rows[0] || drv.rows[0].status !== 'active'
+          || drv.rows[0].availability !== 'online') return null;
+
+      // The driver-row lock serializes concurrent accept attempts for this driver,
+      // including attempts on different orders. A busy driver cannot take another job.
+      const activeOrder = await client.query<{ id: string }>(
+        `SELECT id FROM orders
+         WHERE driver_id = $1
+           AND status IN (
+             'driverAssigned', 'driverGoingToStore', 'driverArrivedStore',
+             'pickedUp', 'driverGoingToCustomer', 'driverArrivedCustomer'
+           )
+         LIMIT 1`,
+        [driverId],
+      );
+      if (activeOrder.rows.length > 0) return null;
 
       // 3) حدّث الطلب
       const upd = await client.query<DriverOrderRow>(
