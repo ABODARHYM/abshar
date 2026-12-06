@@ -66,7 +66,7 @@ class CreateDistanceTierDto {
   @Type(() => Number) @IsNumber() @Min(0)
   maxDistanceKm?: number | null;
 
-  @ApiProperty({ default: 250, description: 'Delivery price in YER per road kilometer' }) @Type(() => Number) @IsNumber() @Min(0.01)
+  @ApiProperty({ description: 'Explicitly configured delivery price in YER per road kilometer' }) @Type(() => Number) @IsNumber() @Min(0.01)
   feePerKm!: number;
 }
 
