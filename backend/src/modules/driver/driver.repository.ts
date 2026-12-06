@@ -580,7 +580,7 @@ export class DriverRepository {
       if (!['preparing', 'ready'].includes(order.status) || order.driver_id !== null) return null;
 
       // 2) اقفل السائق
-      const drv = await client.query<{ status: string }>(
+      const drv = await client.query<{ status: string; availability: string }>(
         `SELECT status, availability FROM drivers WHERE user_id = $1 FOR UPDATE`,
         [driverId],
       );
