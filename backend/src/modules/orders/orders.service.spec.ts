@@ -1,3 +1,7 @@
+jest.mock('../notifications/notifications.service', () => ({
+  NotificationsService: class NotificationsService {},
+}));
+
 import { BadRequestException } from '@nestjs/common';
 import { OrdersService } from './orders.service';
 
