@@ -265,6 +265,7 @@ export class DriverRepository {
           FROM driver_assignments
           WHERE order_id = $1
             AND driver_id = $2
+            AND status = 'rejected'
           LIMIT 1
           `,
           [orderId, driverId],
