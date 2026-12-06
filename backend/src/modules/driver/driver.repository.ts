@@ -554,6 +554,31 @@ export class DriverRepository {
       WHERE o.id = $1
         AND o.driver_id IS NULL
         AND o.status IN ('preparing', 'ready')
+        AND EXISTS (
+          SELECT 1
+          FROM drivers dispatch_driver
+          JOIN stores dispatch_store ON dispatch_store.id = o.store_id
+          WHERE dispatch_driver.user_id = $2
+            AND dispatch_driver.status = 'active'
+            AND dispatch_driver.availability = 'online'
+            AND dispatch_driver.last_location_at IS NOT NULL
+            AND dispatch_driver.last_location_at >= now() - interval '15 minutes'
+            AND dispatch_driver.last_latitude BETWEEN -90 AND 90
+            AND dispatch_driver.last_longitude BETWEEN -180 AND 180
+            AND dispatch_store.latitude BETWEEN -90 AND 90
+            AND dispatch_store.longitude BETWEEN -180 AND 180
+            AND (
+              6371 * acos(
+                LEAST(1, GREATEST(-1,
+                  cos(radians(dispatch_store.latitude)) *
+                  cos(radians(dispatch_driver.last_latitude)) *
+                  cos(radians(dispatch_driver.last_longitude) - radians(dispatch_store.longitude)) +
+                  sin(radians(dispatch_store.latitude)) *
+                  sin(radians(dispatch_driver.last_latitude))
+                ))
+              )
+            ) <= 30
+        )
         AND NOT EXISTS (
           SELECT 1
           FROM driver_assignments da
