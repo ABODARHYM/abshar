@@ -27,6 +27,10 @@ export interface OrderRow {
   delivered_at: Date | null;
   cancelled_at: Date | null;
   cancel_reason: string | null;
+  reject_reason: string | null;
+  cancellation_actor?: string | null;
+  cancellation_reason_code?: string | null;
+  cancellation_note?: string | null;
   created_at: Date;
 }
 

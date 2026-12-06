@@ -12,6 +12,7 @@ import { UpdateProductDto } from './dto/update-product.dto';
 import { StoreOrderQueryDto } from './dto/store-order-query.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 import { DispatchService } from '../dispatch/dispatch.service';
+import { CANCELLATION_REASON_LABELS_AR, CancellationReason } from '../orders/order-state-machine';
 import {
   CategoryRow,
   MyStoreRow,
@@ -107,6 +108,9 @@ export interface StoreOrderResponse {
   recipientName: string;
   recipientPhone: string;
   rejectReason: string | null;
+  cancellationActor?: string | null;
+  cancellationReasonCode?: string | null;
+  cancellationNote?: string | null;
   placedAt: string | null;
   acceptedAt: string | null;
   readyAt: string | null;
@@ -520,8 +524,8 @@ export class StoreOwnerService {
   async cancelOrder(
     userId: string,
     orderId: string,
-    reason?: string | null,
-    reasonCode?: string | null,
+    reasonCode: CancellationReason = 'store_too_busy',
+    note: string | null = null,
   ): Promise<StoreOrderResponse> {
     const store = await this.requireMyStore(userId);
 
@@ -532,8 +536,8 @@ export class StoreOwnerService {
       'cancelled',
       userId,
       'storeOwner',
-      reason ?? 'تم الإلغاء من المتجر',
-      { actor: 'store', reasonCode: reasonCode ?? 'STORE_CANCELLED' },
+      note ?? undefined,
+      { actor: 'store', reasonCode },
     );
 
     if (!updated) {
@@ -558,7 +562,7 @@ export class StoreOwnerService {
         await this.notifications.notifyOrderCancelled(
           full.customer_id,
           full.order_number,
-          reason ?? 'تم إلغاء طلبك من المتجر',
+          `ألغى المتجر طلبك بسبب: ${CANCELLATION_REASON_LABELS_AR[reasonCode]}${note ? ` — ${note}` : ''}`,
         );
       } catch (e) {
         console.warn('[store-owner] notify cancelled failed:', (e as Error).message);
@@ -677,6 +681,9 @@ export class StoreOwnerService {
       recipientName: row.recipient_name,
       recipientPhone: row.recipient_phone,
       rejectReason: row.reject_reason,
+      cancellationActor: (row as any).cancellation_actor ?? null,
+      cancellationReasonCode: (row as any).cancellation_reason_code ?? null,
+      cancellationNote: (row as any).cancellation_note ?? null,
       placedAt: row.placed_at ? row.placed_at.toISOString() : null,
       acceptedAt: row.accepted_at ? row.accepted_at.toISOString() : null,
       readyAt: row.ready_at ? row.ready_at.toISOString() : null,
