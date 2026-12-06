@@ -97,6 +97,6 @@ describe('AdminRepository active superAdmin protection', () => {
     ).resolves.toBe(true);
     expect(client.query).toHaveBeenCalledTimes(7);
     expect(String(client.query.mock.calls[0][0])).toContain('pg_advisory_xact_lock');
-    expect(String(client.query.mock.calls[4][0])).toContain('UPDATE users');
+    expect(String(client.query.mock.calls[5][0])).toContain('UPDATE users');
   });
 });
