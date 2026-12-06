@@ -54,3 +54,34 @@ describe('DriverRepository.acceptOrder single-active-job guard', () => {
     expect(client.query.mock.calls[2][0]).toContain("'driverAssigned'");
   });
 });
+
+describe('DriverRepository.transitionOrderStatus driver cancellation cleanup', () => {
+  it('returns the driver to online after a permitted pre-pickup cancellation', async () => {
+    const client = {
+      query: jest.fn()
+        .mockResolvedValueOnce({
+          rows: [{ status: 'driverAssigned', driver_id: '22222222-2222-4222-8222-222222222222' }],
+          rowCount: 1,
+        })
+        .mockResolvedValueOnce({
+          rows: [{ id: '11111111-1111-4111-8111-111111111111', status: 'cancelled_by_driver' }],
+          rowCount: 1,
+        })
+        .mockResolvedValueOnce({ rows: [], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [], rowCount: 1 }),
+    };
+    const repository = repositoryWithClient(client);
+
+    await repository.transitionOrderStatus(
+      '11111111-1111-4111-8111-111111111111',
+      '22222222-2222-4222-8222-222222222222',
+      ['driverAssigned'],
+      'cancelled_by_driver',
+      'اعتذار المندوب',
+      { actor: 'driver', reasonCode: 'driver_unavailable' },
+    );
+
+    expect(client.query).toHaveBeenCalledTimes(4);
+    expect(client.query.mock.calls[3][0]).toContain("availability = 'online'");
+  });
+});
