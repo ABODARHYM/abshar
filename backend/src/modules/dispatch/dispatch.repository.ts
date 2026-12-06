@@ -125,6 +125,17 @@ export class DispatchRepository {
         return null;
       }
 
+      // The order-row lock serializes dispatch attempts; recheck the same driver inside
+      // that lock so concurrent dispatch calls cannot create duplicate active offers.
+      const existingOffer = await client.query<{ id: string }>(
+        `SELECT id FROM driver_assignments
+         WHERE order_id = $1 AND driver_id = $2
+           AND status = 'offered' AND expires_at > now()
+         LIMIT 1`,
+        [params.orderId, params.driverId],
+      );
+      if (existingOffer.rows.length > 0) return null;
+
       const r = await client.query<{ id: string }>(
         `
         INSERT INTO driver_assignments (
