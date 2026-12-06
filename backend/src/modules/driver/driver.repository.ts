@@ -542,7 +542,7 @@ export class DriverRepository {
       );
       const order = cur.rows[0];
       if (!order) return null;
-      if (order.status !== 'ready' || order.driver_id !== null) return null;
+      if (!['preparing', 'ready'].includes(order.status) || order.driver_id !== null) return null;
 
       // 2) اقفل السائق
       const drv = await client.query<{ status: string }>(
@@ -581,9 +581,9 @@ export class DriverRepository {
       await client.query(
         `
         INSERT INTO order_status_history (order_id, from_status, to_status, changed_by, actor_role, note)
-        VALUES ($1, 'ready', 'driverAssigned', $2, 'driver', 'تم قبول الطلب من المندوب')
+        VALUES ($1, $3, 'driverAssigned', $2, 'driver', 'تم قبول الطلب من المندوب')
         `,
-        [orderId, driverId],
+        [orderId, driverId, order.status],
       );
 
       // 5) تحديث availability
