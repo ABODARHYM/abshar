@@ -62,15 +62,7 @@ export function useNotifications(opts: {
 
       handlers.onAny?.({ type, payload: n, title: n.title, body: n.body });
       handlers[type]?.(n);
-
-      if ('Notification' in window && Notification.permission === 'granted') {
-        try {
-          new Notification(n.title ?? 'إشعار', {
-            body: n.body,
-            icon: '/icon-192.png',
-          });
-        } catch {}
-      }
+      // Native Android notifications are displayed by AbsherPushService, not the WebView.
     });
 
     return () => { s.disconnect(); socketRef.current = null; };

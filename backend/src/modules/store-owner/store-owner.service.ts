@@ -434,6 +434,18 @@ export class StoreOwnerService {
         } catch (e) {
           console.warn('[store-owner] notify preparing failed:', (e as Error).message);
         }
+        // Dispatch as soon as the store starts preparing the order.
+        try {
+          const result = await this.dispatch.dispatchOrder({
+            orderId: full.id,
+            orderNumber: full.order_number,
+            storeId: store.id,
+            deliveryArea: full.delivery_address_text ?? '',
+          });
+          console.log(`[dispatch] preparing ${full.order_number}: ${result.driversOffered} drivers offered`);
+        } catch (e) {
+          console.error(`[dispatch] preparing dispatch failed for ${full.order_number}: ${(e as Error).message}`);
+        }
       }
       return this.toOrderResponse(full ?? updated, items);
     } catch (e) {
@@ -454,7 +466,7 @@ export class StoreOwnerService {
       const updated = await this.repo.transitionOrderStatus(
         orderId,
         store.id,
-        ['accepted', 'preparing'],
+        ['accepted', 'preparing', 'driverAssigned'],
         'ready',
         userId,
         'storeOwner',

@@ -89,7 +89,9 @@ export default function PushSetup() {
         });
         if (!disposed) {
           setSubscribed(response.ok);
-          if (!response.ok && response.status !== 401) {
+          if (response.status === 401) {
+            setError('انتهت جلسة الدخول أو تعذر تجديدها. سجّل الدخول مجددًا ثم أعد تفعيل الإشعارات.');
+          } else if (!response.ok) {
             setError('تعذر مزامنة اشتراك الإشعارات مع الخادم. أعد المحاولة من إعدادات الإشعارات.');
           } else if (response.ok) {
             setError('');

@@ -62,6 +62,13 @@ export default function NotificationsProvider({ children }: Props) {
           window.dispatchEvent(new CustomEvent('notification:new-order', { detail: d }));
         }
       },
+      ORDER_READY: (d) => {
+        console.log('📦 عرض توصيل جديد:', d?.orderNumber);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('notification:refresh'));
+          window.dispatchEvent(new CustomEvent('notification:new-order', { detail: d }));
+        }
+      },
       DRIVER_ASSIGNED: () => {
         if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('notification:refresh'));
       },

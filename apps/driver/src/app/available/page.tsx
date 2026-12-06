@@ -164,7 +164,7 @@ export default function AvailablePage() {
                   </div>
                   <div>
                     <h3 className="font-black text-sm" dir="ltr">#{order.orderNumber}</h3>
-                    <p className="text-[10px] text-[var(--text-muted)]">جاهز للاستلام</p>
+                    <p className="text-[10px] text-[var(--text-muted)]">{order.status === 'preparing' ? 'المتجر بدأ التحضير' : 'جاهز للاستلام'}</p>
                   </div>
                 </div>
                 <div className="text-right">

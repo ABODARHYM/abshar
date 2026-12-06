@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 
 export default function PWARegister() {
   const [showInstall, setShowInstall] = useState(false);
@@ -8,6 +9,9 @@ export default function PWARegister() {
   const [swReady, setSwReady] = useState(false);
 
   useEffect(() => {
+    // Android APKs use the native UnifiedPush/FCM bridge; never register browser push here.
+    if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') return;
+
     // Register Service Worker
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker

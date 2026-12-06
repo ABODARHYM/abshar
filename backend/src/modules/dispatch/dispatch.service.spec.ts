@@ -29,6 +29,7 @@ describe('DispatchService offer notification lifecycle', () => {
         zone_id: 'zone-1',
       }),
       getCurrentRound: jest.fn().mockResolvedValue(currentRound),
+      getActiveOffers: jest.fn().mockResolvedValue([]),
       getOfferedDriverIds: jest.fn().mockResolvedValue([]),
       findNearbyAvailableDrivers: jest.fn().mockResolvedValue(availableDrivers),
       createOffer: jest.fn().mockResolvedValue({ id: 'offer-1' }),
@@ -53,6 +54,18 @@ describe('DispatchService offer notification lifecycle', () => {
     storeId: 'store-1',
     deliveryArea: 'حي الجامعة',
   };
+
+  it('does not create duplicate offers when preparation dispatch already has active offers', async () => {
+    const { service, repo, notifications } = makeService(1);
+    repo.getActiveOffers.mockResolvedValue([{ driver_id: 'driver-1' }, { driver_id: 'driver-2' }]);
+
+    const result = await service.dispatchOrder(params);
+
+    expect(result.driversOffered).toBe(2);
+    expect(repo.findNearbyAvailableDrivers).not.toHaveBeenCalled();
+    expect(repo.createOffer).not.toHaveBeenCalled();
+    expect(notifications.notifyDriverNewTask).not.toHaveBeenCalled();
+  });
 
   it('removes a tier offer when its notification cannot be queued', async () => {
     const { service, repo } = makeService(0);

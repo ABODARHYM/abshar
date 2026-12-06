@@ -57,8 +57,19 @@ export class DispatchService implements OnModuleInit, OnModuleDestroy {
       return this.emptyResult(params.orderId);
     }
 
-    // 2) الجولة الحالية
+    // Avoid creating duplicate offers when dispatch was already started during preparation.
+    const activeOffers = await this.repo.getActiveOffers(params.orderId);
     const currentRound = await this.repo.getCurrentRound(params.orderId);
+    if (activeOffers.length > 0) {
+      return {
+        orderId: params.orderId,
+        roundNumber: currentRound,
+        driversOffered: activeOffers.length,
+        driversTier: currentRound > MAX_ROUNDS ? 2 : 1,
+        usesBroadcast: currentRound > MAX_ROUNDS,
+        estimatedRadius: 0,
+      };
+    }
     const nextRound = currentRound + 1;
 
     // 3) المندوبون الذين عُرض عليهم سابقًا

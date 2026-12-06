@@ -9,6 +9,8 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import androidx.core.app.NotificationManagerCompat;
 import android.content.Intent;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.os.Build;
 
 import org.json.JSONObject;
@@ -77,6 +79,9 @@ public class AbsherPushService extends PushService {
             : new Notification.Builder(this);
         Notification notification = builder
             .setSmallIcon(R.drawable.ic_stat_absher)
+            .setLargeIcon(BitmapFactory.decodeResource(getResources(), R.mipmap.ic_launcher))
+            .setColor(Color.rgb(245, 158, 11))
+            .setSubText("أبشر بي")
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(new Notification.BigTextStyle().bigText(body))

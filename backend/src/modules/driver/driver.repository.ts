@@ -139,7 +139,7 @@ export class DriverRepository {
     query: DriverOrderQueryDto,
   ): Promise<{ rows: DriverOrderRow[]; total: number }> {
     const where: string[] = [
-      "o.status = 'ready'",
+      "o.status IN ('preparing', 'ready')",
       'o.driver_id IS NULL',
     ];
     const params: unknown[] = [];
@@ -233,7 +233,7 @@ export class DriverRepository {
         };
       }
 
-      if (order.status !== 'ready' || order.driver_id !== null) {
+      if (!['preparing', 'ready'].includes(order.status) || order.driver_id !== null) {
         return {
           rejected: false,
           reason: 'ORDER_NOT_AVAILABLE',
@@ -297,7 +297,7 @@ export class DriverRepository {
     query: DriverOrderQueryDto,
   ): Promise<{ rows: DriverOrderRow[]; total: number }> {
     const where: string[] = [
-      "o.status = 'ready'",
+      "o.status IN ('preparing', 'ready')",
       'o.driver_id IS NULL',
       `
       NOT EXISTS (
@@ -542,7 +542,7 @@ export class DriverRepository {
       );
       const order = cur.rows[0];
       if (!order) return null;
-      if (order.status !== 'ready' || order.driver_id !== null) return null;
+      if (!['preparing', 'ready'].includes(order.status) || order.driver_id !== null) return null;
 
       // 2) اقفل السائق
       const drv = await client.query<{ status: string }>(
@@ -581,9 +581,9 @@ export class DriverRepository {
       await client.query(
         `
         INSERT INTO order_status_history (order_id, from_status, to_status, changed_by, actor_role, note)
-        VALUES ($1, 'ready', 'driverAssigned', $2, 'driver', 'تم قبول الطلب من المندوب')
+        VALUES ($1, $3, 'driverAssigned', $2, 'driver', 'تم قبول الطلب من المندوب')
         `,
-        [orderId, driverId],
+        [orderId, driverId, order.status],
       );
 
       // 5) تحديث availability

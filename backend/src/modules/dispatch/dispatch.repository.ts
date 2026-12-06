@@ -121,9 +121,20 @@ export class DispatchRepository {
         [params.orderId],
       );
       const current = order.rows[0];
-      if (!current || current.status !== 'ready' || current.driver_id !== null) {
+      if (!current || !['preparing', 'ready'].includes(current.status) || current.driver_id !== null) {
         return null;
       }
+
+      // The order-row lock serializes dispatch attempts; recheck the same driver inside
+      // that lock so concurrent dispatch calls cannot create duplicate active offers.
+      const existingOffer = await client.query<{ id: string }>(
+        `SELECT id FROM driver_assignments
+         WHERE order_id = $1 AND driver_id = $2
+           AND status = 'offered' AND expires_at > now()
+         LIMIT 1`,
+        [params.orderId, params.driverId],
+      );
+      if (existingOffer.rows.length > 0) return null;
 
       const r = await client.query<{ id: string }>(
         `
@@ -212,7 +223,7 @@ export class DispatchRepository {
                 o.delivery_address_text AS delivery_area
          FROM orders o
          WHERE o.id = ANY($1::uuid[])
-           AND o.status = 'ready'
+           AND o.status IN ('preparing', 'ready')
            AND o.driver_id IS NULL
            AND NOT EXISTS (
              SELECT 1 FROM driver_assignments active
