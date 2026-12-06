@@ -52,7 +52,7 @@ export default function OrderDetailPage() {
     try {
       const res = await authFetch(`/api/v1/store-owner/orders/${orderId}/${act}`, {
         method: 'PATCH',
-        body: JSON.stringify(act === 'reject' ? { reason: reason.trim() } : {}),
+        body: JSON.stringify(act === 'reject' ? { reason: reason!.trim() } : {}),
       });
       if (res.ok) await loadOrder();
       else {
