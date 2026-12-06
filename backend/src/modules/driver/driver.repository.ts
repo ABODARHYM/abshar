@@ -522,6 +522,87 @@ export class DriverRepository {
     return r.rows[0] ?? null;
   }
 
+  /**
+   * Return details only for an order that is still publicly available to this driver.
+   * This endpoint must not expose another driver's assigned order or a rejected offer.
+   */
+  async findAvailableOrderForDriver(
+    orderId: string,
+    driverId: string,
+  ): Promise<DriverOrderRow | null> {
+    const r = await this.db.query<DriverOrderRow>(
+      `
+      SELECT
+        o.id, o.order_number, o.status,
+        o.store_id, s.name_ar AS store_name,
+        s.address_text AS store_address_text,
+        s.latitude AS store_latitude,
+        s.longitude AS store_longitude,
+        s.phone AS store_phone,
+        o.customer_id, u.full_name AS customer_name,
+        o.recipient_name, o.recipient_phone,
+        o.delivery_address_text,
+        o.delivery_latitude, o.delivery_longitude,
+        o.payment_method, o.currency,
+        o.subtotal, o.delivery_fee, o.original_delivery_fee, o.total,
+        o.customer_notes, o.driver_id,
+        o.placed_at, o.accepted_at, o.ready_at, o.picked_up_at, o.delivered_at,
+        o.created_at
+      FROM orders o
+      JOIN stores s ON s.id = o.store_id
+      LEFT JOIN users u ON u.id = o.customer_id
+      WHERE o.id = $1
+        AND o.driver_id IS NULL
+        AND o.status IN ('preparing', 'ready')
+        AND EXISTS (
+          SELECT 1
+          FROM drivers dispatch_driver
+          JOIN stores dispatch_store ON dispatch_store.id = o.store_id
+          WHERE dispatch_driver.user_id = $2
+            AND dispatch_driver.status = 'active'
+            AND dispatch_driver.availability = 'online'
+            AND NOT EXISTS (
+              SELECT 1
+              FROM orders active_order
+              WHERE active_order.driver_id = dispatch_driver.user_id
+                AND active_order.status IN (
+                  'driverAssigned', 'driverGoingToStore', 'driverArrivedStore',
+                  'pickedUp', 'driverGoingToCustomer', 'driverArrivedCustomer',
+                  'delayed', 'disputed'
+                )
+            )
+            AND dispatch_driver.last_location_at IS NOT NULL
+            AND dispatch_driver.last_location_at >= now() - interval '15 minutes'
+            AND dispatch_driver.last_latitude BETWEEN -90 AND 90
+            AND dispatch_driver.last_longitude BETWEEN -180 AND 180
+            AND dispatch_store.latitude BETWEEN -90 AND 90
+            AND dispatch_store.longitude BETWEEN -180 AND 180
+            AND (
+              6371 * acos(
+                LEAST(1, GREATEST(-1,
+                  cos(radians(dispatch_store.latitude)) *
+                  cos(radians(dispatch_driver.last_latitude)) *
+                  cos(radians(dispatch_driver.last_longitude) - radians(dispatch_store.longitude)) +
+                  sin(radians(dispatch_store.latitude)) *
+                  sin(radians(dispatch_driver.last_latitude))
+                ))
+              )
+            ) <= 30
+        )
+        AND NOT EXISTS (
+          SELECT 1
+          FROM driver_assignments da
+          WHERE da.order_id = o.id
+            AND da.driver_id = $2
+            AND da.status = 'rejected'
+        )
+      LIMIT 1
+      `,
+      [orderId, driverId],
+    );
+    return r.rows[0] ?? null;
+  }
+
   async listOrderItems(orderId: string): Promise<DriverOrderItemRow[]> {
     const r = await this.db.query<DriverOrderItemRow>(
       `
