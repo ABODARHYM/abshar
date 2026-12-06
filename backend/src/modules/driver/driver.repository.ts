@@ -522,6 +522,52 @@ export class DriverRepository {
     return r.rows[0] ?? null;
   }
 
+  /**
+   * Return details only for an order that is still publicly available to this driver.
+   * This endpoint must not expose another driver's assigned order or a rejected offer.
+   */
+  async findAvailableOrderForDriver(
+    orderId: string,
+    driverId: string,
+  ): Promise<DriverOrderRow | null> {
+    const r = await this.db.query<DriverOrderRow>(
+      `
+      SELECT
+        o.id, o.order_number, o.status,
+        o.store_id, s.name_ar AS store_name,
+        s.address_text AS store_address_text,
+        s.latitude AS store_latitude,
+        s.longitude AS store_longitude,
+        s.phone AS store_phone,
+        o.customer_id, u.full_name AS customer_name,
+        o.recipient_name, o.recipient_phone,
+        o.delivery_address_text,
+        o.delivery_latitude, o.delivery_longitude,
+        o.payment_method, o.currency,
+        o.subtotal, o.delivery_fee, o.original_delivery_fee, o.total,
+        o.customer_notes, o.driver_id,
+        o.placed_at, o.accepted_at, o.ready_at, o.picked_up_at, o.delivered_at,
+        o.created_at
+      FROM orders o
+      JOIN stores s ON s.id = o.store_id
+      LEFT JOIN users u ON u.id = o.customer_id
+      WHERE o.id = $1
+        AND o.driver_id IS NULL
+        AND o.status IN ('preparing', 'ready')
+        AND NOT EXISTS (
+          SELECT 1
+          FROM driver_assignments da
+          WHERE da.order_id = o.id
+            AND da.driver_id = $2
+            AND da.status = 'rejected'
+        )
+      LIMIT 1
+      `,
+      [orderId, driverId],
+    );
+    return r.rows[0] ?? null;
+  }
+
   async listOrderItems(orderId: string): Promise<DriverOrderItemRow[]> {
     const r = await this.db.query<DriverOrderItemRow>(
       `
