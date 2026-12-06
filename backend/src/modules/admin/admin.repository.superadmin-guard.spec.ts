@@ -63,4 +63,40 @@ describe('AdminRepository active superAdmin protection', () => {
     expect(client.query).toHaveBeenCalledTimes(4);
     expect(String(client.query.mock.calls[3][0])).toContain('DELETE FROM user_roles');
   });
+
+
+  it('prevents suspending the last active superAdmin through driver management', async () => {
+    const { repo, client } = makeRepo([
+      { rows: [], rowCount: 1 }, // shared advisory transaction lock
+      { rows: [{ status: 'active', is_super_admin: true }], rowCount: 1 },
+      { rows: [{ count: '1' }], rowCount: 1 },
+    ]);
+
+    await expect(
+      repo.updateDriverStatus('driver-admin-1', 'suspended', 'actor-1', 'superAdmin'),
+    ).resolves.toBe('last_super_admin');
+    expect(client.query).toHaveBeenCalledTimes(3);
+    expect(String(client.query.mock.calls[0][0])).toContain('pg_advisory_xact_lock');
+    expect(String(client.query.mock.calls[1][0])).toContain("r.code = 'superAdmin'");
+    expect(client.query.mock.calls.some(([sql]) => String(sql).includes('UPDATE drivers'))).toBe(false);
+  });
+
+  it('allows changing a superAdmin driver status when another active superAdmin remains', async () => {
+    const { repo, client } = makeRepo([
+      { rows: [], rowCount: 1 },
+      { rows: [{ status: 'active', is_super_admin: true }], rowCount: 1 },
+      { rows: [{ count: '2' }], rowCount: 1 },
+      { rows: [{ status: 'active' }], rowCount: 1 },
+      { rows: [], rowCount: 1 },
+      { rows: [{ id: 'driver-admin-1' }], rowCount: 1 },
+      { rows: [], rowCount: 1 },
+    ]);
+
+    await expect(
+      repo.updateDriverStatus('driver-admin-1', 'suspended', 'actor-1', 'superAdmin'),
+    ).resolves.toBe(true);
+    expect(client.query).toHaveBeenCalledTimes(7);
+    expect(String(client.query.mock.calls[0][0])).toContain('pg_advisory_xact_lock');
+    expect(String(client.query.mock.calls[4][0])).toContain('UPDATE users');
+  });
 });
