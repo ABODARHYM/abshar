@@ -317,7 +317,7 @@ export class NotificationsRepository {
 
   async listPushSubscriptions(userId: string): Promise<PushSubscriptionRow[]> {
     const r = await this.db.query<PushSubscriptionRow>(
-      `SELECT * FROM push_subscriptions WHERE user_id = $1 AND is_active = true AND user_agent = 'ABSHER BI Android UnifiedPush'`,
+      `SELECT * FROM push_subscriptions WHERE user_id = $1 AND is_active = true`,
       [userId],
     );
     return r.rows;
