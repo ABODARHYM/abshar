@@ -571,7 +571,7 @@ export class DriverRepository {
   ): Promise<DriverOrderRow | null> {
     return this.db.transaction(async (client: PoolClient) => {
       // 1) اقفل الطلب
-      const cur = await client.query<{ status: string; driver_id: string | null }>(
+      const cur = await client.query<{ status: string; driver_id: string | null; store_id: string }>(
         `SELECT status, driver_id, store_id FROM orders WHERE id = $1 FOR UPDATE`,
         [orderId],
       );
