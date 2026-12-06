@@ -26,6 +26,8 @@ export default function OrderDetailPage() {
   const [loading, setLoading] = useState(true);
   const [acting, setActing] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
+  const [showRejectDialog, setShowRejectDialog] = useState(false);
+  const [rejectReason, setRejectReason] = useState('');
   const [cancelReasonCode, setCancelReasonCode] = useState('store_too_busy');
   const [cancelNote, setCancelNote] = useState('');
 
@@ -46,13 +48,11 @@ export default function OrderDetailPage() {
   const action = async (act: string) => {
     if (acting) return;
     if (!confirm(`تأكيد ${act}؟`)) return;
-    const reason = act === 'reject' ? window.prompt('اكتب سببًا واضحًا لرفض الطلب، وسيظهر للعميل (مثال: المنتج غير متوفر):') : null;
-    if (act === 'reject' && (!reason || reason.trim().length < 2)) return;
     setActing(true);
     try {
       const res = await authFetch(`/api/v1/store-owner/orders/${orderId}/${act}`, {
         method: 'PATCH',
-        body: JSON.stringify(act === 'reject' ? { reason: reason!.trim() } : {}),
+        body: JSON.stringify({}),
       });
       if (res.ok) await loadOrder();
       else {
@@ -66,6 +66,33 @@ export default function OrderDetailPage() {
     }
   };
 
+  const rejectOrder = async () => {
+    const reason = rejectReason.trim();
+    if (reason.length < 2) {
+      alert('يرجى كتابة سبب واضح لا يقل عن حرفين');
+      return;
+    }
+    if (acting) return;
+    setActing(true);
+    try {
+      const res = await authFetch(`/api/v1/store-owner/orders/${orderId}/reject`, {
+        method: 'PATCH',
+        body: JSON.stringify({ reason }),
+      });
+      if (res.ok) {
+        setShowRejectDialog(false);
+        setRejectReason('');
+        await loadOrder();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        alert(data.message || 'تعذر رفض الطلب');
+      }
+    } catch {
+      alert('تعذر الاتصال بالخادم، حاول مرة أخرى');
+    } finally {
+      setActing(false);
+    }
+  };
   const cancelOrder = async () => {
     if (acting) return;
     setActing(true);
@@ -184,6 +211,20 @@ export default function OrderDetailPage() {
           </div>
         )}
 
+        {showRejectDialog && (
+          <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+            <div className="card w-full max-w-md space-y-3">
+              <h3 className="font-black text-lg">سبب رفض الطلب</h3>
+              <p className="text-sm text-muted">اكتب سببًا واضحًا، وسيظهر للعميل في تفاصيل الطلب.</p>
+              <textarea autoFocus className="input w-full min-h-28" maxLength={300} value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="مثال: المنتج غير متوفر حاليًا..." />
+              <p className="text-xs text-muted text-left">{rejectReason.length}/300</p>
+              <div className="flex gap-2">
+                <button disabled={acting} onClick={() => { setShowRejectDialog(false); setRejectReason(''); }} className="btn btn-ghost flex-1">رجوع</button>
+                <button disabled={acting || rejectReason.trim().length < 2} onClick={rejectOrder} className="btn btn-primary flex-1">{acting ? 'جارٍ الرفض...' : 'تأكيد الرفض'}</button>
+              </div>
+            </div>
+          </div>
+        )}
         {showCancelDialog && (
           <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
             <div className="card w-full max-w-md space-y-3">
@@ -210,7 +251,7 @@ export default function OrderDetailPage() {
           <div className="space-y-2">
             {order.status === 'pending' && (
               <>
-                <button onClick={() => action('reject')} className="btn btn-ghost btn-full text-red-400">❌ رفض</button>
+                <button disabled={acting} onClick={() => setShowRejectDialog(true)} className="btn btn-ghost btn-full text-red-400">❌ رفض</button>
                 <button onClick={() => action('accept')} className="btn btn-primary btn-full">✅ قبول</button>
               </>
             )}
