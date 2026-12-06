@@ -139,7 +139,7 @@ export class DriverRepository {
     query: DriverOrderQueryDto,
   ): Promise<{ rows: DriverOrderRow[]; total: number }> {
     const where: string[] = [
-      "o.status = 'ready'",
+      "o.status IN ('preparing', 'ready')",
       'o.driver_id IS NULL',
     ];
     const params: unknown[] = [];
@@ -233,7 +233,7 @@ export class DriverRepository {
         };
       }
 
-      if (order.status !== 'ready' || order.driver_id !== null) {
+      if (!['preparing', 'ready'].includes(order.status) || order.driver_id !== null) {
         return {
           rejected: false,
           reason: 'ORDER_NOT_AVAILABLE',
@@ -297,7 +297,7 @@ export class DriverRepository {
     query: DriverOrderQueryDto,
   ): Promise<{ rows: DriverOrderRow[]; total: number }> {
     const where: string[] = [
-      "o.status = 'ready'",
+      "o.status IN ('preparing', 'ready')",
       'o.driver_id IS NULL',
       `
       NOT EXISTS (
