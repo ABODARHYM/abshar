@@ -552,6 +552,27 @@ export class StoreOwnerRepository {
         );
       }
 
+      // Preserve an already accepted driver's assignment when the store finishes preparing.
+      if (toStatus === 'ready' && current.status === 'driverAssigned') {
+        const upd = await client.query<StoreOrderRow>(
+          `UPDATE orders SET ready_at = COALESCE(ready_at, now())
+           WHERE id = $1 AND store_id = $2
+           RETURNING id, order_number, customer_id, NULL::text AS customer_name,
+             NULL::text AS customer_phone, status, payment_method, payment_status,
+             currency, subtotal, delivery_fee, discount_total, total, customer_notes,
+             delivery_address_text, recipient_name, recipient_phone, reject_reason,
+             placed_at, accepted_at, ready_at, delivered_at, cancelled_at, created_at`,
+          [orderId, storeId],
+        );
+        await client.query(
+          `INSERT INTO order_status_history
+            (order_id, from_status, to_status, changed_by, actor_role, note)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [orderId, current.status, current.status, actorUserId, actorRole, note ?? 'اكتمل التحضير بعد تعيين المندوب'],
+        );
+        return upd.rows[0] ?? null;
+      }
+
       const updates: string[] = ['status = $1'];
       const params: unknown[] = [toStatus];
       let i = 2;
