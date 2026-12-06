@@ -5,7 +5,8 @@ import { ReferralController } from '../referral/referral.controller';
 
 describe('customer rewards API permissions', () => {
   it('requires customer read permission for loyalty balance, transactions and rewards', () => {
-    for (const method of ['balance', 'myTx', 'rewards']) {
+    const methods: Array<keyof LoyaltyController> = ['balance', 'myTx', 'rewards'];
+    for (const method of methods) {
       expect(Reflect.getMetadata(PERMISSIONS_KEY, LoyaltyController.prototype[method]))
         .toEqual(['loyalty.read_own']);
     }
