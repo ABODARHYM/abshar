@@ -11,6 +11,7 @@ import { CouponsService } from '../coupons/coupons.service';
 import { buildPage, Paginated } from '../../common/pagination.dto';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { OrderQueryDto } from './dto/order-query.dto';
+import { assertNoUnsupportedVariants } from './order-variant-guard';
 import {
   OrderItemRow,
   OrdersRepository,
