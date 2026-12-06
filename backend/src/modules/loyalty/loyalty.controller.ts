@@ -24,6 +24,7 @@ export class LoyaltyController {
   constructor(private readonly service: LoyaltyService) {}
 
   @Get('my/balance')
+  @RequirePermission('loyalty.read_own')
   @ApiOperation({ summary: 'My loyalty balance (customer)' })
   @ApiResponse({ status: 200, type: LoyaltyBalanceDto })
   balance(@CurrentUser() user: AuthUser) {
@@ -31,12 +32,14 @@ export class LoyaltyController {
   }
 
   @Get('my/transactions')
+  @RequirePermission('loyalty.read_own')
   @ApiOperation({ summary: 'My loyalty transactions' })
   myTx(@CurrentUser() user: AuthUser, @Query() q: PaginationQueryDto) {
     return this.service.listMyTransactions(user.id, q);
   }
 
   @Get('rewards')
+  @RequirePermission('loyalty.read_own')
   @ApiOperation({ summary: 'Available rewards' })
   @ApiResponse({ status: 200, type: [RewardDto] })
   rewards() {
@@ -44,6 +47,7 @@ export class LoyaltyController {
   }
 
   @Post('redeem')
+  @RequirePermission('loyalty.redeem_own')
   @ApiOperation({ summary: 'Redeem a reward' })
   @ApiResponse({ status: 201, type: RedeemResponseDto })
   redeem(@CurrentUser() user: AuthUser, @Body() dto: RedeemRewardDto) {
