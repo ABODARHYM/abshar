@@ -90,12 +90,7 @@ export class OrdersService {
 
     // Variants are not implemented in the catalog/pricing flow yet.
     // Fail closed rather than silently charging the product base price for a selected variant.
-    if (dto.items.some((item) => item.variantId)) {
-      throw new BadRequestException({
-        code: ErrorCode.ValidationFailed,
-        message: 'اختيارات المنتجات غير مدعومة حاليًا؛ يرجى اختيار المنتج الأساسي فقط',
-      });
-    }
+    assertNoUnsupportedVariants(dto.items);
 
     // 2) تحقق من المتجر
     const store = await this.repo.getStoreForOrder(dto.storeId);
