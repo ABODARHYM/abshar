@@ -1,4 +1,8 @@
 import 'reflect-metadata';
+
+// Keep controller metadata tests isolated from Passport's runtime ESM dependency.
+jest.mock('../../auth/guards/jwt-auth.guard', () => ({ JwtAuthGuard: class JwtAuthGuard {} }));
+jest.mock('../../auth/guards/permissions.guard', () => ({ PermissionsGuard: class PermissionsGuard {} }));
 import { PERMISSIONS_KEY } from '../../auth/decorators/require-permission.decorator';
 import { LoyaltyController } from './loyalty.controller';
 import { ReferralController } from '../referral/referral.controller';
