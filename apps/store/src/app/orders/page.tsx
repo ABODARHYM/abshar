@@ -59,6 +59,10 @@ export default function OrdersPage() {
   const [activeTab, setActiveTab] = useState<TabKey>('new');
   const [error, setError] = useState('');
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [showRejectDialog, setShowRejectDialog] = useState(false);
+  const [rejectOrderId, setRejectOrderId] = useState<string | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [rejecting, setRejecting] = useState(false);
   const loadingOrdersRef = useRef(false);
 
   useEffect(() => {
@@ -132,6 +136,38 @@ export default function OrdersPage() {
   const playSound = () => {
     if (!soundEnabled) return;
     sound.play('order-new');
+  };
+
+  const openRejectDialog = (orderId: string) => {
+    setRejectOrderId(orderId);
+    setRejectReason('');
+    setShowRejectDialog(true);
+  };
+
+  const submitReject = async () => {
+    const reason = rejectReason.trim();
+    if (!rejectOrderId || reason.length < 2 || rejecting) return;
+    setRejecting(true);
+    try {
+      const res = await authFetch(`/api/v1/store-owner/orders/${rejectOrderId}/reject`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        alert(data.message || 'تعذر رفض الطلب');
+        return;
+      }
+      setShowRejectDialog(false);
+      setRejectOrderId(null);
+      setRejectReason('');
+      await loadOrders();
+    } catch {
+      alert('تعذر الاتصال بالخادم، حاول مرة أخرى');
+    } finally {
+      setRejecting(false);
+    }
   };
 
   const updateStatus = async (orderId: string, action: string, body: any = {}) => {
@@ -263,15 +299,36 @@ export default function OrdersPage() {
               key={order.id}
               order={order}
               onAccept={() => updateStatus(order.id, 'accept')}
-              onReject={() => {
-                if (confirm('رفض هذا الطلب؟')) updateStatus(order.id, 'reject', { reason: 'مرفوض من المتجر' });
-              }}
+              onReject={() => openRejectDialog(order.id)}
               onPreparing={() => updateStatus(order.id, 'preparing')}
               onReady={() => updateStatus(order.id, 'ready')}
             />
           ))
         )}
       </main>
+
+      {showRejectDialog && (
+        <div className="fixed inset-0 z-[60] bg-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="reject-dialog-title">
+          <div className="card w-full max-w-md space-y-3">
+            <h2 id="reject-dialog-title" className="font-black text-lg">سبب رفض الطلب</h2>
+            <p className="text-sm text-muted">اكتب سببًا واضحًا، وسيظهر للعميل في تفاصيل الطلب.</p>
+            <textarea
+              autoFocus
+              className="input w-full min-h-32"
+              maxLength={300}
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="مثال: المنتج غير متوفر حاليًا..."
+              disabled={rejecting}
+            />
+            <p className="text-xs text-muted text-left">{rejectReason.length}/300</p>
+            <div className="flex gap-2">
+              <button disabled={rejecting} onClick={() => { setShowRejectDialog(false); setRejectOrderId(null); setRejectReason(''); }} className="btn btn-ghost flex-1">رجوع</button>
+              <button disabled={rejecting || rejectReason.trim().length < 2} onClick={submitReject} className="btn btn-primary flex-1">{rejecting ? 'جارٍ الرفض...' : 'تأكيد الرفض'}</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Bottom Nav */}
       <nav className="bottom-nav">
