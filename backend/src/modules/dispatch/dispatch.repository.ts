@@ -121,7 +121,7 @@ export class DispatchRepository {
         [params.orderId],
       );
       const current = order.rows[0];
-      if (!current || current.status !== 'ready' || current.driver_id !== null) {
+      if (!current || !['preparing', 'ready'].includes(current.status) || current.driver_id !== null) {
         return null;
       }
 
@@ -212,7 +212,7 @@ export class DispatchRepository {
                 o.delivery_address_text AS delivery_area
          FROM orders o
          WHERE o.id = ANY($1::uuid[])
-           AND o.status = 'ready'
+           AND o.status IN ('preparing', 'ready')
            AND o.driver_id IS NULL
            AND NOT EXISTS (
              SELECT 1 FROM driver_assignments active
