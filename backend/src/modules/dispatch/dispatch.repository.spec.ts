@@ -70,6 +70,29 @@ describe('DispatchRepository nearby driver eligibility', () => {
     expect(client.query.mock.calls[0][1]).toEqual(['order-1']);
   });
 
+  it('allows an unassigned preparing order to receive a driver offer', async () => {
+    const client = {
+      query: jest.fn()
+        .mockResolvedValueOnce({ rows: [{ status: 'preparing', driver_id: null }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'offer-preparing' }] }),
+    };
+    const db = {
+      transaction: jest.fn(async (work: (client: any) => Promise<unknown>) => work(client)),
+    };
+    const repository = new DispatchRepository(db as any);
+
+    await expect(repository.createOffer({
+      orderId: 'order-preparing',
+      driverId: 'driver-1',
+      expiresAt: new Date(),
+      roundNumber: 1,
+      tier: 1,
+      distanceKm: 1.2,
+      mode: 'auto',
+    })).resolves.toEqual({ id: 'offer-preparing' });
+    expect(client.query).toHaveBeenCalledTimes(2);
+  });
+
   it('locks a ready unassigned order before inserting its offer', async () => {
     const client = {
       query: jest.fn()
