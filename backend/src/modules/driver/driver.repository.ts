@@ -277,10 +277,19 @@ export class DriverRepository {
           };
         }
 
-        return {
-          rejected: false,
-          reason: 'OFFER_NOT_FOUND',
-        };
+        // Orders in the public available list may not have a Smart Dispatch
+        // offer row yet. Record the driver's ignore in the existing history
+        // table so the same order is hidden from this driver on future loads.
+        await client.query(
+          `
+          INSERT INTO driver_assignments
+            (order_id, driver_id, status, mode, responded_at)
+          VALUES ($1, $2, 'rejected', 'manual', now())
+          `,
+          [orderId, driverId],
+        );
+
+        return { rejected: true };
       }
 
       return {
