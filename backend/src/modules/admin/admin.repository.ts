@@ -155,12 +155,57 @@ export class AdminRepository {
     return r.rows[0] ?? null;
   }
 
-  async updateUserStatus(userId: string, status: string): Promise<boolean> {
-    const r = await this.db.query(
-      `UPDATE users SET status = $1 WHERE id = $2 AND deleted_at IS NULL`,
-      [status, userId],
-    );
-    return (r.rowCount ?? 0) > 0;
+  async updateUserStatus(
+    userId: string,
+    status: string,
+  ): Promise<'updated' | 'not_found' | 'last_super_admin'> {
+    return this.db.transaction(async (client) => {
+      // Serialize all operations that could remove the final active superAdmin.
+      await client.query(`SELECT pg_advisory_xact_lock(2026120601)`);
+
+      const target = await client.query<{
+        status: string;
+        is_super_admin: boolean;
+      }>(
+        `SELECT
+           u.status,
+           EXISTS (
+             SELECT 1
+             FROM user_roles ur
+             JOIN roles r ON r.id = ur.role_id
+             WHERE ur.user_id = u.id AND r.code = 'superAdmin'
+           ) AS is_super_admin
+         FROM users u
+         WHERE u.id = $1 AND u.deleted_at IS NULL
+         FOR UPDATE`,
+        [userId],
+      );
+      if (!target.rows[0]) return 'not_found';
+
+      if (
+        target.rows[0].is_super_admin &&
+        target.rows[0].status === 'active' &&
+        status !== 'active'
+      ) {
+        const count = await client.query<{ count: string }>(
+          `SELECT COUNT(*)::text AS count
+           FROM users u
+           JOIN user_roles ur ON ur.user_id = u.id
+           JOIN roles r ON r.id = ur.role_id AND r.code = 'superAdmin'
+           WHERE u.status = 'active' AND u.deleted_at IS NULL`,
+        );
+        if (Number(count.rows[0]?.count ?? 0) <= 1) {
+          return 'last_super_admin';
+        }
+      }
+
+      const updated = await client.query(
+        `UPDATE users SET status = $1
+         WHERE id = $2 AND deleted_at IS NULL`,
+        [status, userId],
+      );
+      return (updated.rowCount ?? 0) > 0 ? 'updated' : 'not_found';
+    });
   }
 
   async findRoleByCode(code: string): Promise<{ id: number } | null> {
@@ -180,14 +225,56 @@ export class AdminRepository {
     );
   }
 
-  async removeRole(userId: string, roleCode: string): Promise<boolean> {
-    const r = await this.db.query(
-      `DELETE FROM user_roles
-       WHERE user_id = $1
-         AND role_id = (SELECT id FROM roles WHERE code = $2)`,
-      [userId, roleCode],
-    );
-    return (r.rowCount ?? 0) > 0;
+  async removeRole(
+    userId: string,
+    roleCode: string,
+  ): Promise<'removed' | 'not_assigned' | 'last_super_admin'> {
+    return this.db.transaction(async (client) => {
+      if (roleCode === 'superAdmin') {
+        // Same transaction-scoped lock as updateUserStatus to prevent races.
+        await client.query(`SELECT pg_advisory_xact_lock(2026120601)`);
+
+        const target = await client.query<{
+          status: string;
+          has_role: boolean;
+        }>(
+          `SELECT
+             u.status,
+             EXISTS (
+               SELECT 1
+               FROM user_roles ur
+               JOIN roles r ON r.id = ur.role_id
+               WHERE ur.user_id = u.id AND r.code = 'superAdmin'
+             ) AS has_role
+           FROM users u
+           WHERE u.id = $1 AND u.deleted_at IS NULL
+           FOR UPDATE`,
+          [userId],
+        );
+        if (!target.rows[0]?.has_role) return 'not_assigned';
+
+        if (target.rows[0].status === 'active') {
+          const count = await client.query<{ count: string }>(
+            `SELECT COUNT(*)::text AS count
+             FROM users u
+             JOIN user_roles ur ON ur.user_id = u.id
+             JOIN roles r ON r.id = ur.role_id AND r.code = 'superAdmin'
+             WHERE u.status = 'active' AND u.deleted_at IS NULL`,
+          );
+          if (Number(count.rows[0]?.count ?? 0) <= 1) {
+            return 'last_super_admin';
+          }
+        }
+      }
+
+      const removed = await client.query(
+        `DELETE FROM user_roles
+         WHERE user_id = $1
+           AND role_id = (SELECT id FROM roles WHERE code = $2)`,
+        [userId, roleCode],
+      );
+      return (removed.rowCount ?? 0) > 0 ? 'removed' : 'not_assigned';
+    });
   }
 
   async listRoles(): Promise<any[]> {
