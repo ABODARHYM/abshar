@@ -100,6 +100,6 @@ describe('OrdersRepository product coupon atomicity', () => {
     const repo = new OrdersRepository(db as any);
 
     await expect(repo.create('customer-1', payload)).rejects.toThrow('COUPON_TERMS_CHANGED');
-    expect(client.query).toHaveBeenCalledTimes(2);
+    expect(client.query).toHaveBeenCalledTimes(3);
   });
 });
