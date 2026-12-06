@@ -4,6 +4,7 @@ import PWARegister from '@/components/PWARegister';
 import NativePushRouteHandler from '@/components/NativePushRouteHandler';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import NotificationsProvider from '@/components/NotificationsProvider';
+import CustomerPushPrompt from '@/components/CustomerPushPrompt';
 
 export const metadata: Metadata = {
   title: 'ABSHER BI | أبشر بي',
@@ -69,6 +70,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <NotificationsProvider>
             {children}
           </NotificationsProvider>
+          <CustomerPushPrompt />
           <PWARegister />
         </ThemeProvider>
       </body>

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { authFetch } from '@/lib/auth';
 import { sound } from '@/lib/sounds';
@@ -38,6 +38,8 @@ export default function AvailablePage() {
   const [orders, setOrders] = useState<AvailableOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [accepting, setAccepting] = useState<string | null>(null);
+  const [rejecting, setRejecting] = useState<string | null>(null);
+  const [sortMode, setSortMode] = useState<'ready' | 'newest' | 'oldest'>('ready');
   const [error, setError] = useState('');
   const loadingOrdersRef = useRef(false);
 
@@ -60,6 +62,17 @@ export default function AvailablePage() {
     return () => window.removeEventListener('notification:refresh', handler);
   }, []);
 
+
+  const sortedOrders = useMemo(() => [...orders].sort((a, b) => {
+    if (sortMode === 'ready') {
+      const readyDiff = Number(b.status === 'ready') - Number(a.status === 'ready');
+      if (readyDiff !== 0) return readyDiff;
+    }
+    const aTime = new Date(a.placedAt || a.readyAt || 0).getTime();
+    const bTime = new Date(b.placedAt || b.readyAt || 0).getTime();
+    const timeDiff = sortMode === 'oldest' ? aTime - bTime : bTime - aTime;
+    return timeDiff || a.orderNumber.localeCompare(b.orderNumber);
+  }), [orders, sortMode]);
 
   const loadOrders = async () => {
     if (loadingOrdersRef.current) return;
@@ -141,13 +154,23 @@ export default function AvailablePage() {
   };
 
   const rejectOrder = async (orderId: string) => {
-    if (!confirm('تجاهل هذا الطلب؟')) return;
+    if (accepting || rejecting) return;
+    if (!confirm('تجاهل هذا الطلب؟ لن يظهر لك مرة أخرى.')) return;
+    setRejecting(orderId);
+    setError('');
     try {
-      await authFetch(`/api/v1/driver/orders/${orderId}/reject`, {
-        method: 'POST',
-      });
-      await loadOrders();
-    } catch {}
+      const res = await authFetch(`/api/v1/driver/orders/${orderId}/reject`, { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.message || 'تعذر تجاهل الطلب. حدّث القائمة وحاول مجددًا.');
+        return;
+      }
+      setOrders(current => current.filter(order => order.id !== orderId));
+    } catch {
+      setError('تعذر الاتصال بالخادم لتجاهل الطلب. لم يتم تأكيد العملية.');
+    } finally {
+      setRejecting(null);
+    }
   };
 
   return (
@@ -169,6 +192,14 @@ export default function AvailablePage() {
       </header>
 
       <main className="container-app py-4 space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <label htmlFor="driver-order-sort" className="text-xs font-bold text-[var(--text-muted)]">ترتيب الطلبات</label>
+          <select id="driver-order-sort" value={sortMode} onChange={e => setSortMode(e.target.value as 'ready' | 'newest' | 'oldest')} className="input w-auto min-w-[150px] text-sm">
+            <option value="ready">الجاهز أولًا</option>
+            <option value="newest">الأحدث أولًا</option>
+            <option value="oldest">الأقدم أولًا</option>
+          </select>
+        </div>
         {error && (
           <div className="card border-r-4 border-r-red-500">
             <p className="text-sm font-bold text-red-400">⚠️ {error}</p>
@@ -193,7 +224,7 @@ export default function AvailablePage() {
             </p>
           </div>
         ) : (
-          orders.map((order) => (
+          sortedOrders.map((order) => (
             <div key={order.id} className="card border-r-4 border-r-emerald-500 animate-pulse-glow">
               {/* Header */}
               <div className="flex items-center justify-between mb-3">
@@ -256,14 +287,14 @@ export default function AvailablePage() {
               <div className="flex gap-2">
                 <button
                   onClick={() => rejectOrder(order.id)}
-                  disabled={accepting === order.id}
+                  disabled={accepting === order.id || rejecting === order.id || rejecting !== null}
                   className="btn btn-ghost btn-sm flex-1 text-red-400 border-red-500/30"
                 >
-                  ❌ تجاهل
+                  {rejecting === order.id ? '⏳ جاري التجاهل...' : '❌ تجاهل'}
                 </button>
                 <button
                   onClick={() => acceptOrder(order.id)}
-                  disabled={accepting === order.id}
+                  disabled={accepting === order.id || rejecting !== null}
                   className="btn btn-sm flex-1 text-white font-black"
                   style={{ background: 'linear-gradient(135deg, #10b981, #047857)' }}
                 >
