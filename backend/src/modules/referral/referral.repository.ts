@@ -39,16 +39,18 @@ export class ReferralRepository {
   }
 
   // ═══ Checks ═══
-  async findExistingReferral(referredId: string): Promise<ReferralRow | null> {
-    const r = await this.db.query<ReferralRow>(
+  async findExistingReferral(referredId: string, client?: PoolClient): Promise<ReferralRow | null> {
+    const query = client ? client.query.bind(client) : this.db.query.bind(this.db);
+    const r = await query<ReferralRow>(
       `SELECT * FROM referrals WHERE referred_id = $1`,
       [referredId],
     );
     return r.rows[0] ?? null;
   }
 
-  async hasUserOrdered(userId: string): Promise<boolean> {
-    const r = await this.db.query<{ count: string }>(
+  async hasUserOrdered(userId: string, client?: PoolClient): Promise<boolean> {
+    const query = client ? client.query.bind(client) : this.db.query.bind(this.db);
+    const r = await query<{ count: string }>(
       `SELECT COUNT(*)::text AS count FROM orders WHERE customer_id = $1`,
       [userId],
     );
