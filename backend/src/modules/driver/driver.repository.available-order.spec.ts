@@ -18,6 +18,9 @@ describe('DriverRepository.findAvailableOrderForDriver', () => {
     expect(sql).toContain('o.driver_id IS NULL');
     expect(sql).toContain("o.status IN ('preparing', 'ready')");
     expect(sql).toContain("da.status = 'rejected'");
+    expect(sql).toContain("dispatch_driver.availability = 'online'");
+    expect(sql).toContain("dispatch_driver.last_location_at >= now() - interval '15 minutes'");
+    expect(sql).toContain(') <= 30');
     expect(params).toEqual([
       '11111111-1111-4111-8111-111111111111',
       '22222222-2222-4222-8222-222222222222',
