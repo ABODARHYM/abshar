@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../auth/guards/permissions.guard';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
+import { RequirePermission } from '../../auth/decorators/require-permission.decorator';
 import { AuthUser } from '../../auth/auth.types';
 import { PaginationQueryDto } from '../../common/pagination.dto';
 import { ReferralService } from './referral.service';
@@ -12,6 +13,7 @@ import { ApplyReferralDto, ValidateReferralDto } from './referral.dto';
 @ApiBearerAuth('access-token')
 @Controller('referral')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
+@RequirePermission('referrals.manage_own')
 export class ReferralController {
   constructor(private readonly service: ReferralService) {}
 
