@@ -132,8 +132,14 @@ export class AdminService {
       });
     }
 
-    const ok = await this.repo.updateUserStatus(userId, status);
-    if (!ok) {
+    const updateResult = await this.repo.updateUserStatus(userId, status);
+    if (updateResult === 'last_super_admin') {
+      throw new ConflictException({
+        code: ErrorCode.ValidationFailed,
+        message: 'لا يمكن تعطيل آخر حساب مدير عام فعّال في النظام',
+      });
+    }
+    if (updateResult === 'not_found') {
       throw new NotFoundException({
         code: ErrorCode.NotFound,
         message: 'User not found',
@@ -210,8 +216,14 @@ export class AdminService {
       });
     }
 
-    const ok = await this.repo.removeRole(userId, code);
-    if (!ok) {
+    const removeResult = await this.repo.removeRole(userId, code);
+    if (removeResult === 'last_super_admin') {
+      throw new ConflictException({
+        code: ErrorCode.ValidationFailed,
+        message: 'لا يمكن إزالة دور آخر مدير عام فعّال في النظام',
+      });
+    }
+    if (removeResult === 'not_assigned') {
       throw new NotFoundException({
         code: ErrorCode.NotFound,
         message: 'Role not assigned to this user',
@@ -385,13 +397,19 @@ export class AdminService {
     userId: string,
     status: string,
   ): Promise<{ status: string }> {
-    const ok = await this.repo.updateDriverStatus(
+    const result = await this.repo.updateDriverStatus(
       userId,
       status,
       actorId,
       actorRoles[0] ?? null,
     );
-    if (!ok) {
+    if (result === 'last_super_admin') {
+      throw new ConflictException({
+        code: ErrorCode.ValidationFailed,
+        message: 'لا يمكن تعطيل آخر حساب مدير عام فعّال في النظام',
+      });
+    }
+    if (!result) {
       throw new NotFoundException({
         code: ErrorCode.NotFound,
         message: 'Driver not found',
