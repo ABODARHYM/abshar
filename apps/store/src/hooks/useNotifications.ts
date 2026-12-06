@@ -43,10 +43,18 @@ export function useNotifications(opts: {
     const base = process.env.NEXT_PUBLIC_WS_URL || 'http://localhost:3000';
 
     const s = io(`${base}/notifications`, {
-      auth: { token, userId, role },
+      // Resolve the latest token for every connection attempt. The store's
+      // HTTP auth layer may refresh the session while this socket is offline.
+      auth: (callback) => callback({
+        token: localStorage.getItem('accessToken') || token,
+        userId,
+        role,
+      }),
       transports: ['websocket'],
       reconnection: true,
       reconnectionDelay: 1000,
+      reconnectionDelayMax: 10000,
+      randomizationFactor: 0.5,
     });
     socketRef.current = s;
 
