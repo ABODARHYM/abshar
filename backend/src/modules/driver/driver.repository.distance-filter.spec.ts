@@ -17,6 +17,8 @@ describe('DriverRepository manual order distance eligibility', () => {
     for (const [sql, params] of db.query.mock.calls) {
       expect(sql).toContain("dispatch_driver.status = 'active'");
       expect(sql).toContain("dispatch_driver.availability = 'online'");
+      expect(sql).toContain('active_order.driver_id = dispatch_driver.user_id');
+      expect(sql).toContain("'driverAssigned'");
       expect(sql).toContain("dispatch_driver.last_location_at >= now() - interval '15 minutes'");
       expect(sql).toContain(') <= 30');
       expect(params[0]).toBe('22222222-2222-4222-8222-222222222222');
