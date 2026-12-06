@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { authFetch } from '@/lib/auth';
 import { sound } from '@/lib/sounds';
@@ -39,6 +39,7 @@ export default function AvailablePage() {
   const [loading, setLoading] = useState(true);
   const [accepting, setAccepting] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const loadingOrdersRef = useRef(false);
 
   useEffect(() => {
     const token = localStorage.getItem('accessToken');
@@ -61,21 +62,59 @@ export default function AvailablePage() {
 
 
   const loadOrders = async () => {
+    if (loadingOrdersRef.current) return;
+    loadingOrdersRef.current = true;
+
     try {
-      const res = await authFetch('/api/v1/driver/orders/available');
-      if (res.ok) {
-        const data = await res.json();
-        const newList = data.items || [];
-        const previousCount = orders.length;
-        setOrders(newList);
-        if (newList.length > previousCount && previousCount > 0) {
-          sound.play('order-ready');
+      // The API is paginated (20 items by default). Fetch every page so
+      // newer orders are not silently hidden behind the first 20 results.
+      const allOrders: AvailableOrder[] = [];
+      let page = 1;
+      let totalPages = 1;
+
+      do {
+        const res = await authFetch(
+          `/api/v1/driver/orders/available?page=${page}&limit=100`,
+        );
+
+        if (!res.ok) {
+          if (res.status === 401) {
+            router.push('/login');
+          } else {
+            setError(`تعذر تحديث الطلبات المتاحة (رمز الخطأ ${res.status})`);
+          }
+          return;
         }
-      } else if (res.status === 401) {
-        router.push('/login');
+
+        const data = await res.json();
+        const pageItems: AvailableOrder[] = Array.isArray(data.items)
+          ? data.items
+          : [];
+        allOrders.push(...pageItems);
+
+        const reportedPages = Number(data.meta?.totalPages);
+        totalPages =
+          Number.isFinite(reportedPages) && reportedPages > 0
+            ? reportedPages
+            : 1;
+
+        if (pageItems.length === 0) break;
+        page += 1;
+      } while (page <= totalPages);
+
+      const previousCount = orders.length;
+      setOrders(allOrders);
+      setError('');
+
+      if (allOrders.length > previousCount && previousCount > 0) {
+        sound.play('order-ready');
       }
-    } catch {}
-    setLoading(false);
+    } catch {
+      setError('تعذر الاتصال بالخادم لتحديث الطلبات المتاحة');
+    } finally {
+      setLoading(false);
+      loadingOrdersRef.current = false;
+    }
   };
 
   const acceptOrder = async (orderId: string) => {
