@@ -38,6 +38,15 @@ export class ReferralRepository {
     return r.rows[0] ?? null;
   }
 
+  // Lock the referred user's row to serialize referral application with order creation.
+  async lockUser(client: PoolClient, userId: string): Promise<boolean> {
+    const result = await client.query<{ id: string }>(
+      'SELECT id FROM users WHERE id = $1 FOR UPDATE',
+      [userId],
+    );
+    return (result.rowCount ?? 0) > 0;
+  }
+
   // ═══ Checks ═══
   async findExistingReferral(referredId: string, client?: PoolClient): Promise<ReferralRow | null> {
     const query = client ? client.query.bind(client) : this.db.query.bind(this.db);
