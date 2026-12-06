@@ -30,9 +30,8 @@ describe('DispatchRepository nearby driver eligibility', () => {
     const [sql, params] = db.query.mock.calls[0];
     expect(sql).toContain("d.availability = 'online'");
     expect(sql).toContain("d.last_location_at >= now() - interval '15 minutes'");
-    expect(sql).toContain('push_subscriptions');
-    expect(sql).toContain("ps.user_agent = 'ABSHER BI Android UnifiedPush'");
-    expect(sql).toContain('ps.is_active = true');
+    // Push delivery is independent from driver eligibility; browser-only and native drivers remain eligible.
+    expect(sql).not.toContain('push_subscriptions');
     expect(sql).toContain('d.last_latitude IS NOT NULL');
     expect(sql).toContain('d.last_longitude IS NOT NULL');
     expect(sql).toContain('d.last_latitude BETWEEN -90 AND 90');
