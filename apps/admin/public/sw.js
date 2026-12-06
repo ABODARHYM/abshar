@@ -32,7 +32,7 @@ self.addEventListener('push', (event) => {
     vibrate: [200, 100, 200, 100, 200],
     dir: 'rtl',
     lang: 'ar',
-    tag: data.tag || 'absher-admin',
+    tag: data.tag || 'absher-admin-' + (data.data?.orderId || data.data?.orderNumber || data.type || title),
     renotify: false,
     requireInteraction: data.priority === 'high' || data.priority === 'urgent',
     color: '#a855f7',
