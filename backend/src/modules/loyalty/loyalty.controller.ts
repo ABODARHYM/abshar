@@ -2,6 +2,7 @@ import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../auth/guards/permissions.guard';
+import { CustomerRoleGuard } from '../../auth/guards/customer-role.guard';
 import { RequirePermission } from '../../auth/decorators/require-permission.decorator';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import { AuthUser } from '../../auth/auth.types';
@@ -24,6 +25,7 @@ export class LoyaltyController {
   constructor(private readonly service: LoyaltyService) {}
 
   @Get('my/balance')
+  @UseGuards(CustomerRoleGuard)
   @RequirePermission('loyalty.read_own')
   @ApiOperation({ summary: 'My loyalty balance (customer)' })
   @ApiResponse({ status: 200, type: LoyaltyBalanceDto })
@@ -32,6 +34,7 @@ export class LoyaltyController {
   }
 
   @Get('my/transactions')
+  @UseGuards(CustomerRoleGuard)
   @RequirePermission('loyalty.read_own')
   @ApiOperation({ summary: 'My loyalty transactions' })
   myTx(@CurrentUser() user: AuthUser, @Query() q: PaginationQueryDto) {
@@ -39,6 +42,7 @@ export class LoyaltyController {
   }
 
   @Get('rewards')
+  @UseGuards(CustomerRoleGuard)
   @RequirePermission('loyalty.read_own')
   @ApiOperation({ summary: 'Available rewards' })
   @ApiResponse({ status: 200, type: [RewardDto] })
@@ -47,6 +51,7 @@ export class LoyaltyController {
   }
 
   @Post('redeem')
+  @UseGuards(CustomerRoleGuard)
   @RequirePermission('loyalty.redeem_own')
   @ApiOperation({ summary: 'Redeem a reward' })
   @ApiResponse({ status: 201, type: RedeemResponseDto })
