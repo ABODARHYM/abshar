@@ -71,23 +71,33 @@ export class ReferralService {
       });
     }
 
-    const existing = await this.repo.findExistingReferral(userId);
-    if (existing) {
-      throw new ConflictException({
-        code: ErrorCode.ValidationFailed,
-        message: 'لقد استخدمت كود إحالة مسبقاً',
-      });
-    }
-
-    const hasOrdered = await this.repo.hasUserOrdered(userId);
-    if (hasOrdered) {
-      throw new BadRequestException({
-        code: ErrorCode.ValidationFailed,
-        message: 'لا يمكن تطبيق كود الإحالة بعد إجراء أول طلب',
-      });
-    }
-
     const referral = await this.db.transaction(async (client) => {
+      // This is the same user-row lock acquired by OrdersRepository.create.
+      // Whichever operation obtains it first determines whether the customer
+      // had already placed an order before referral application.
+      const locked = await this.repo.lockUser(client, userId);
+      if (!locked) {
+        throw new NotFoundException({
+          code: ErrorCode.NotFound,
+          message: 'حساب العميل غير موجود',
+        });
+      }
+
+      const existing = await this.repo.findExistingReferral(userId, client);
+      if (existing) {
+        throw new ConflictException({
+          code: ErrorCode.ValidationFailed,
+          message: 'لقد استخدمت كود إحالة مسبقاً',
+        });
+      }
+
+      if (await this.repo.hasUserOrdered(userId, client)) {
+        throw new BadRequestException({
+          code: ErrorCode.ValidationFailed,
+          message: 'لا يمكن تطبيق كود الإحالة بعد إجراء أول طلب',
+        });
+      }
+
       const ref = await this.repo.createReferral(client, {
         referrerId: owner.user_id,
         referredId: userId,

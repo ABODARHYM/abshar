@@ -30,6 +30,7 @@ describe('OrdersRepository product coupon atomicity', () => {
   it('revalidates discount against selected products and records usage in the order transaction', async () => {
     const client = {
       query: jest.fn()
+        .mockResolvedValueOnce({ rows: [{ id: 'customer-1' }], rowCount: 1 })
         .mockResolvedValueOnce({ rows: [{
           is_active: true, starts_at: null, expires_at: null, usage_limit: 5,
           per_user_limit: 1, used_count: 0, store_id: null, min_order_amount: 400,
@@ -50,16 +51,17 @@ describe('OrdersRepository product coupon atomicity', () => {
 
     await repo.create('customer-1', payload);
 
-    expect(String(client.query.mock.calls[0][0])).toContain('FOR UPDATE');
-    expect(String(client.query.mock.calls[1][0])).toContain('coupon_products');
-    expect(client.query.mock.calls[7][1]).toEqual(['coupon-1', 'customer-1', 'order-1', 50]);
-    expect(String(client.query.mock.calls[8][0])).toContain('used_count = used_count + 1');
-    expect(client.query).toHaveBeenCalledTimes(9);
+    expect(String(client.query.mock.calls[0][0])).toContain('users WHERE id = $1 FOR UPDATE');
+    expect(String(client.query.mock.calls[2][0])).toContain('coupon_products');
+    expect(client.query.mock.calls[8][1]).toEqual(['coupon-1', 'customer-1', 'order-1', 50]);
+    expect(String(client.query.mock.calls[9][0])).toContain('used_count = used_count + 1');
+    expect(client.query).toHaveBeenCalledTimes(10);
   });
 
   it('rejects stale whole-cart discount when only selected products are eligible', async () => {
     const client = {
       query: jest.fn()
+        .mockResolvedValueOnce({ rows: [{ id: 'customer-1' }], rowCount: 1 })
         .mockResolvedValueOnce({ rows: [{
           is_active: true, starts_at: null, expires_at: null, usage_limit: null,
           per_user_limit: null, used_count: 0, store_id: null, min_order_amount: 400,
@@ -78,12 +80,13 @@ describe('OrdersRepository product coupon atomicity', () => {
       total: 1850,
     })).rejects.toThrow('COUPON_TERMS_CHANGED');
 
-    expect(client.query).toHaveBeenCalledTimes(2);
+    expect(client.query).toHaveBeenCalledTimes(3);
   });
 
   it('rejects a product coupon when the cart has no selected products', async () => {
     const client = {
       query: jest.fn()
+        .mockResolvedValueOnce({ rows: [{ id: 'customer-1' }], rowCount: 1 })
         .mockResolvedValueOnce({ rows: [{
           is_active: true, starts_at: null, expires_at: null, usage_limit: null,
           per_user_limit: null, used_count: 0, store_id: null, min_order_amount: 0,
@@ -97,6 +100,6 @@ describe('OrdersRepository product coupon atomicity', () => {
     const repo = new OrdersRepository(db as any);
 
     await expect(repo.create('customer-1', payload)).rejects.toThrow('COUPON_TERMS_CHANGED');
-    expect(client.query).toHaveBeenCalledTimes(2);
+    expect(client.query).toHaveBeenCalledTimes(3);
   });
 });

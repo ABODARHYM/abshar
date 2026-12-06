@@ -91,6 +91,16 @@ export class OrdersRepository {
     },
   ): Promise<OrderRow> {
     return this.db.transaction(async (client: PoolClient) => {
+      // Serialize order creation with referral application for this customer.
+      // Referral application takes the same user-row lock before checking order history.
+      const customerLock = await client.query<{ id: string }>(
+        'SELECT id FROM users WHERE id = $1 FOR UPDATE',
+        [customerId],
+      );
+      if (customerLock.rowCount === 0) {
+        throw new Error('CUSTOMER_NOT_FOUND');
+      }
+
       // Coupon validation and consumption are atomic with order creation.
       // The coupon row lock serializes usage-limit checks and coupon edits.
       if (payload.couponId) {

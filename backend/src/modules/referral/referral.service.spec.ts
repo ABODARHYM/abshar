@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { ReferralService } from './referral.service';
 
 describe('ReferralService adminCancel', () => {
@@ -84,6 +84,7 @@ describe('ReferralService apply rewards', () => {
     const client = {} as any;
     const repo = {
       findByCode: jest.fn().mockResolvedValue({ user_id: 'referrer-1' }),
+      lockUser: jest.fn().mockResolvedValue(true),
       findExistingReferral: jest.fn().mockResolvedValue(null),
       hasUserOrdered: jest.fn().mockResolvedValue(false),
       createReferral: jest.fn().mockResolvedValue({ id: 'referral-1' }),
@@ -108,3 +109,43 @@ describe('ReferralService apply rewards', () => {
     expect(result.rewardPoints).toBe(100);
   });
 });
+
+
+  it('checks order history after acquiring the shared customer lock and rejects a concurrent first order', async () => {
+    const client = {} as any;
+    const repo = {
+      findByCode: jest.fn().mockResolvedValue({ user_id: 'referrer-1' }),
+      lockUser: jest.fn().mockResolvedValue(true),
+      findExistingReferral: jest.fn().mockResolvedValue(null),
+      hasUserOrdered: jest.fn().mockResolvedValue(true),
+      createReferral: jest.fn(),
+    };
+    const loyaltyRepo = { addPoints: jest.fn() };
+    const db = { transaction: jest.fn(async (work: (tx: any) => Promise<any>) => work(client)) };
+    const service = new ReferralService(repo as any, loyaltyRepo as any, db as any);
+
+    await expect(service.apply('customer-1', 'invite1')).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(repo.lockUser).toHaveBeenCalledWith(client, 'customer-1');
+    expect(repo.findExistingReferral).toHaveBeenCalledWith('customer-1', client);
+    expect(repo.hasUserOrdered).toHaveBeenCalledWith('customer-1', client);
+    expect(repo.createReferral).not.toHaveBeenCalled();
+    expect(loyaltyRepo.addPoints).not.toHaveBeenCalled();
+  });
+
+  it('rejects referral application when the customer row cannot be locked', async () => {
+    const client = {} as any;
+    const repo = {
+      findByCode: jest.fn().mockResolvedValue({ user_id: 'referrer-1' }),
+      lockUser: jest.fn().mockResolvedValue(false),
+      findExistingReferral: jest.fn(),
+      hasUserOrdered: jest.fn(),
+      createReferral: jest.fn(),
+    };
+    const db = { transaction: jest.fn(async (work: (tx: any) => Promise<any>) => work(client)) };
+    const service = new ReferralService(repo as any, {} as any, db as any);
+
+    await expect(service.apply('missing-customer', 'invite1')).rejects.toBeInstanceOf(NotFoundException);
+    expect(repo.hasUserOrdered).not.toHaveBeenCalled();
+    expect(repo.createReferral).not.toHaveBeenCalled();
+  });
