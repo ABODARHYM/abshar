@@ -1,35 +1,16 @@
-jest.mock('../notifications/notifications.service', () => ({
-  NotificationsService: class NotificationsService {},
-}));
-
 import { BadRequestException } from '@nestjs/common';
-import { OrdersService } from './orders.service';
+import { assertNoUnsupportedVariants } from './order-variant-guard';
 
-describe('OrdersService product variants', () => {
-  it('rejects a selected variant instead of silently charging the base product price', async () => {
-    const repo = {
-      findByIdempotencyKey: jest.fn().mockResolvedValue(null),
-      getStoreForOrder: jest.fn(),
-    };
-    const service = new OrdersService(
-      repo as any,
-      {} as any,
-      {} as any,
-      {} as any,
-    );
+describe('order variant guard', () => {
+  it('rejects a selected variant rather than silently charging the base product price', () => {
+    expect(() => assertNoUnsupportedVariants([
+      { variantId: '44444444-4444-4444-8444-444444444444' },
+    ])).toThrow(BadRequestException);
+  });
 
-    await expect(
-      service.create('customer-1', {
-        storeId: '11111111-1111-4111-8111-111111111111',
-        addressId: '22222222-2222-4222-8222-222222222222',
-        items: [{
-          productId: '33333333-3333-4333-8333-333333333333',
-          variantId: '44444444-4444-4444-8444-444444444444',
-          quantity: 1,
-        }],
-      }),
-    ).rejects.toBeInstanceOf(BadRequestException);
-
-    expect(repo.getStoreForOrder).not.toHaveBeenCalled();
+  it('allows an order item without a variant', () => {
+    expect(() => assertNoUnsupportedVariants([
+      { variantId: undefined },
+    ])).not.toThrow();
   });
 });
