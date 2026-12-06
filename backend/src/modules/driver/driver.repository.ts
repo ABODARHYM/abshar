@@ -316,6 +316,16 @@ export class DriverRepository {
         WHERE dispatch_driver.user_id = $1
           AND dispatch_driver.status = 'active'
           AND dispatch_driver.availability = 'online'
+          AND NOT EXISTS (
+            SELECT 1
+            FROM orders active_order
+            WHERE active_order.driver_id = dispatch_driver.user_id
+              AND active_order.status IN (
+                'driverAssigned', 'driverGoingToStore', 'driverArrivedStore',
+                'pickedUp', 'driverGoingToCustomer', 'driverArrivedCustomer',
+                'delayed', 'disputed'
+              )
+          )
           AND dispatch_driver.last_location_at IS NOT NULL
           AND dispatch_driver.last_location_at >= now() - interval '15 minutes'
           AND dispatch_driver.last_latitude BETWEEN -90 AND 90
