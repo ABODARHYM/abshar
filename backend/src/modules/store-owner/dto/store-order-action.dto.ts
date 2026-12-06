@@ -20,7 +20,7 @@ export class StoreCancelOrderDto {
 export class RejectOrderDto {
   @ApiProperty({ example: 'المنتج غير متوفر حاليًا', minLength: 2, maxLength: 300 })
   @IsString()
-  @Matches(/\\S/, { message: 'يجب إدخال سبب واضح للرفض' })
+  @Matches(/\S/, { message: 'يجب إدخال سبب واضح للرفض' })
   @MinLength(2)
   @MaxLength(300)
   reason!: string;
