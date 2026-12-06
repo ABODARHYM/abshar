@@ -241,7 +241,7 @@ export class StoreOwnerController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RejectOrderDto,
   ): Promise<StoreOrderResponse> {
-    return this.service.rejectOrder(user.id, id, dto.reason ?? 'مرفوض من المتجر');
+    return this.service.rejectOrder(user.id, id, dto.reason);
   }
 
   @Patch('orders/:id/preparing')

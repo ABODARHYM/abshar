@@ -46,7 +46,7 @@ export default function OrderDetailPage() {
   const action = async (act: string) => {
     if (acting) return;
     if (!confirm(`تأكيد ${act}؟`)) return;
-    const reason = act === 'reject' ? window.prompt('اكتب سبب رفض الطلب ليظهر للعميل:') : null;
+    const reason = act === 'reject' ? window.prompt('اكتب سببًا واضحًا لرفض الطلب، وسيظهر للعميل (مثال: المنتج غير متوفر):') : null;
     if (act === 'reject' && (!reason || reason.trim().length < 2)) return;
     setActing(true);
     try {
