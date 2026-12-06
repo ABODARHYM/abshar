@@ -28,8 +28,8 @@ import { Paginated, PaginationQueryDto } from '../../common/pagination.dto';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { StoreOrderQueryDto } from './dto/store-order-query.dto';
-import { RejectOrderDto } from './dto/store-order-action.dto';
-import { CancelOrderDto } from '../orders/dto/cancel-order.dto';
+import { RejectOrderDto, StoreCancelOrderDto } from './dto/store-order-action.dto';
+
 import {
   CategoryResponse,
   MyStoreResponse,
@@ -270,7 +270,7 @@ export class StoreOwnerController {
   cancelOrder(
     @CurrentUser() user: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: CancelOrderDto,
+    @Body() dto: StoreCancelOrderDto,
   ): Promise<StoreOrderResponse> {
     return this.service.cancelOrder(
       user.id,

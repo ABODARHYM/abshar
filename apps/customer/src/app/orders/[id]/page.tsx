@@ -35,6 +35,11 @@ interface Order {
   storePhone?: string;
   driverName?: string;
   driverPhone?: string;
+  cancellationActor?: string | null;
+  cancellationReasonCode?: string | null;
+  cancellationNote?: string | null;
+  cancelReason?: string | null;
+  rejectReason?: string | null;
 }
 
 const STEPS = [
@@ -157,7 +162,17 @@ export default function OrderDetailsPage() {
   }
 
   const currentStep = STATUS_ORDER[order.status] ?? 0;
-  const isCancelled = order.status === 'cancelled' || order.status === 'rejected';
+  const isCancelled = ['cancelled', 'rejected', 'cancelled_by_customer', 'cancelled_by_store', 'cancelled_by_driver', 'cancelled_by_admin'].includes(order.status);
+  const cancellationReasonLabels: Record<string, string> = {
+    customer_changed_mind: 'تغيير الرأي', customer_wrong_address: 'العنوان غير صحيح', customer_too_long: 'مدة الانتظار طويلة',
+    store_out_of_stock: 'المنتج غير متوفر', store_closed: 'المتجر مغلق', store_too_busy: 'المتجر مشغول ولا يستطيع تجهيز الطلب',
+    driver_unavailable: 'المندوب غير متاح', driver_too_far: 'المندوب بعيد', payment_failed: 'فشل الدفع',
+    no_driver_found: 'لم يتم العثور على مندوب', system_timeout: 'انتهت مهلة معالجة الطلب', admin_decision: 'قرار الإدارة', other: 'سبب آخر',
+  };
+  const cancellationActorLabels: Record<string, string> = { customer: 'العميل', store: 'المتجر', driver: 'المندوب', admin: 'الإدارة', system: 'النظام' };
+  const visibleCancellationReason = order.cancellationReasonCode
+    ? cancellationReasonLabels[order.cancellationReasonCode] || order.cancellationReasonCode
+    : order.rejectReason || order.cancelReason || null;
   const canCancel = ['pending', 'accepted', 'preparing'].includes(order.status);
 
   return (
@@ -245,6 +260,16 @@ export default function OrderDetailsPage() {
             </div>
           )}
         </section>
+
+        {/* Cancellation reason */}
+        {isCancelled && (visibleCancellationReason || order.cancellationNote || order.cancellationActor) && (
+          <section className="card border-red-500/30 bg-red-500/5 animate-fade">
+            <h3 className="font-black text-base text-red-400 mb-2">سبب إلغاء الطلب</h3>
+            {order.cancellationActor && <p className="text-sm mb-1">تم الإلغاء بواسطة: {cancellationActorLabels[order.cancellationActor] || order.cancellationActor}</p>}
+            {visibleCancellationReason && <p className="text-sm font-bold">{visibleCancellationReason}</p>}
+            {order.cancellationNote && <p className="text-sm text-[var(--text-secondary)] mt-2">التوضيح: {order.cancellationNote}</p>}
+          </section>
+        )}
 
         {/* Driver info if assigned */}
         {order.driverName && !isCancelled && (

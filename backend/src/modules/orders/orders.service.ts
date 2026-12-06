@@ -62,6 +62,7 @@ export interface OrderResponse {
   cancellationReasonCode: string | null;
   cancellationNote: string | null;
   cancelReason: string | null;
+  rejectReason: string | null;
   createdAt: string;
   items?: OrderItemResponse[];
 }
@@ -435,6 +436,7 @@ export class OrdersService {
       cancellationReasonCode: (order as any).cancellation_reason_code ?? null,
       cancellationNote: (order as any).cancellation_note ?? null,
       cancelReason: order.cancel_reason,
+      rejectReason: order.reject_reason ?? null,
       createdAt: order.created_at.toISOString(),
     };
     if (items) {

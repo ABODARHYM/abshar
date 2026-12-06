@@ -1,5 +1,21 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsOptional, IsString, MaxLength, MinLength, IsIn } from 'class-validator';
+import { CancellationReason } from '../../orders/order-state-machine';
+
+const STORE_CANCELLATION_REASONS: CancellationReason[] = ['store_out_of_stock', 'store_closed', 'store_too_busy', 'other'];
+
+export class StoreCancelOrderDto {
+  @ApiPropertyOptional({ enum: STORE_CANCELLATION_REASONS, example: 'store_out_of_stock' })
+  @IsOptional()
+  @IsIn(STORE_CANCELLATION_REASONS)
+  reasonCode?: CancellationReason;
+
+  @ApiPropertyOptional({ example: 'تعذر توفير المنتج البديل', maxLength: 300 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  note?: string;
+}
 
 export class RejectOrderDto {
   @ApiPropertyOptional({ example: 'المنتج غير متوفر حاليًا' })

@@ -25,6 +25,9 @@ export default function OrderDetailPage() {
   const [order, setOrder] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [acting, setActing] = useState(false);
+  const [showCancelDialog, setShowCancelDialog] = useState(false);
+  const [cancelReasonCode, setCancelReasonCode] = useState('store_too_busy');
+  const [cancelNote, setCancelNote] = useState('');
 
   useEffect(() => {
     loadOrder();
@@ -43,19 +46,47 @@ export default function OrderDetailPage() {
   const action = async (act: string) => {
     if (acting) return;
     if (!confirm(`تأكيد ${act}؟`)) return;
+    const reason = act === 'reject' ? window.prompt('اكتب سبب رفض الطلب ليظهر للعميل:') : null;
+    if (act === 'reject' && (!reason || reason.trim().length < 2)) return;
     setActing(true);
     try {
       const res = await authFetch(`/api/v1/store-owner/orders/${orderId}/${act}`, {
         method: 'PATCH',
-        body: JSON.stringify({}),
+        body: JSON.stringify(act === 'reject' ? { reason: reason!.trim() } : {}),
       });
       if (res.ok) await loadOrder();
       else {
         const data = await res.json();
         alert(data.message || 'فشل');
       }
-    } catch {}
-    setActing(false);
+    } catch {
+      alert('تعذر تنفيذ الإجراء، حاول مرة أخرى');
+    } finally {
+      setActing(false);
+    }
+  };
+
+  const cancelOrder = async () => {
+    if (acting) return;
+    setActing(true);
+    try {
+      const res = await authFetch(`/api/v1/store-owner/orders/${orderId}/cancel`, {
+        method: 'PATCH',
+        body: JSON.stringify({ reasonCode: cancelReasonCode, note: cancelNote.trim() || undefined }),
+      });
+      if (res.ok) {
+        setShowCancelDialog(false);
+        setCancelNote('');
+        await loadOrder();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        alert(data.message || 'تعذر إلغاء الطلب');
+      }
+    } catch {
+      alert('تعذر الاتصال بالخادم، حاول مرة أخرى');
+    } finally {
+      setActing(false);
+    }
   };
 
   if (loading) {
@@ -153,6 +184,26 @@ export default function OrderDetailPage() {
           </div>
         )}
 
+        {showCancelDialog && (
+          <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+            <div className="card w-full max-w-md space-y-3">
+              <h3 className="font-black text-lg">سبب إلغاء الطلب</h3>
+              <p className="text-sm text-muted">سيظهر السبب للعميل في تفاصيل الطلب والإشعار.</p>
+              <select className="input w-full" value={cancelReasonCode} onChange={(e) => setCancelReasonCode(e.target.value)}>
+                <option value="store_out_of_stock">المنتج غير متوفر</option>
+                <option value="store_closed">المتجر مغلق</option>
+                <option value="store_too_busy">المتجر مشغول</option>
+                <option value="other">سبب آخر</option>
+              </select>
+              <textarea className="input w-full min-h-24" maxLength={300} value={cancelNote} onChange={(e) => setCancelNote(e.target.value)} placeholder="توضيح إضافي للعميل (اختياري)" />
+              <div className="flex gap-2">
+                <button disabled={acting} onClick={() => setShowCancelDialog(false)} className="btn btn-ghost flex-1">رجوع</button>
+                <button disabled={acting} onClick={cancelOrder} className="btn btn-primary flex-1">{acting ? 'جارٍ الإلغاء...' : 'تأكيد الإلغاء'}</button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Actions */}
         <div className="card">
           <h3 className="font-black mb-3">⚡ إجراءات</h3>
@@ -168,6 +219,9 @@ export default function OrderDetailPage() {
             )}
             {order.status === 'preparing' && (
               <button onClick={() => action('ready')} className="btn btn-primary btn-full">✅ الطلب جاهز</button>
+            )}
+            {['pending', 'accepted', 'preparing', 'ready'].includes(order.status) && (
+              <button disabled={acting} onClick={() => setShowCancelDialog(true)} className="btn btn-ghost btn-full text-red-400">❌ إلغاء الطلب مع تحديد السبب</button>
             )}
             {['delivered', 'cancelled', 'rejected'].includes(order.status) && (
               <p className="text-center text-sm text-muted py-2">
