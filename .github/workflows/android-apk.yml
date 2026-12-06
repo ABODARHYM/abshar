@@ -7,6 +7,7 @@ on:
       - ".github/workflows/android-apk.yml"
       - "mobile/android/**"
       - "apps/**/package.json"
+      - "apps/driver/src/app/login/page.tsx"
       - "apps/**/src/lib/push.ts"
       - "apps/**/src/components/PushSetup.tsx"
       - "apps/**/src/components/NativePushRouteHandler.tsx"
