@@ -3,6 +3,7 @@ import { PoolClient } from 'pg';
 import { DatabaseService } from '../../database/database.service';
 import { toOffset } from '../../common/pagination.dto';
 import { OrderQueryDto } from './dto/order-query.dto';
+import { canActorCancel, OrderStatus } from './order-state-machine';
 
 export interface OrderRow {
   id: string;
@@ -414,6 +415,14 @@ export class OrdersRepository {
       );
       const current = cur.rows[0];
       if (!current) return null;
+
+      // Revalidate the actor's permission while holding the row lock.
+      // The service-level check alone is vulnerable to a concurrent status change.
+      if (!canActorCancel(current.status as OrderStatus, 'customer')) {
+        throw new Error(
+          `Cannot transition from "${current.status}" to "cancelled_by_customer"`,
+        );
+      }
 
       // 2) حدّث الطلب
       const upd = await client.query<OrderRow>(
