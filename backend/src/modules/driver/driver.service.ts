@@ -195,10 +195,9 @@ export class DriverService {
 
 
   /**
-   * رفض عرض Smart Dispatch.
-   *
-   * يتم تسجيل الرفض في driver_assignments بدل حذفه،
-   * ثم إعادة تشغيل Smart Dispatch للبحث عن مندوب آخر.
+   * تجاهل طلب متاح أو رفض عرض Smart Dispatch.
+   * يسجل الرفض في driver_assignments حتى لا يظهر الطلب لهذا المندوب مجددًا،
+   * ثم يعيد تشغيل التوزيع الذكي عند الحاجة.
    */
   async rejectOrder(
     userId: string,
@@ -255,7 +254,7 @@ export class DriverService {
 
     return {
       status: 'rejected',
-      message: 'تم رفض العرض بنجاح',
+      message: 'تم تجاهل الطلب بنجاح',
     };
   }
 
