@@ -11,6 +11,7 @@ import { CouponsService } from '../coupons/coupons.service';
 import { buildPage, Paginated } from '../../common/pagination.dto';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { OrderQueryDto } from './dto/order-query.dto';
+import { assertNoUnsupportedVariants } from './order-variant-guard';
 import {
   OrderItemRow,
   OrdersRepository,
@@ -87,6 +88,10 @@ export class OrdersService {
         return this.toResponse(existing, await this.repo.listItems(existing.id));
       }
     }
+
+    // Variants are not implemented in the catalog/pricing flow yet.
+    // Fail closed rather than silently charging the product base price for a selected variant.
+    assertNoUnsupportedVariants(dto.items);
 
     // 2) تحقق من المتجر
     const store = await this.repo.getStoreForOrder(dto.storeId);
