@@ -309,6 +309,41 @@ export class DriverRepository {
     const where: string[] = [
       "o.status IN ('preparing', 'ready')",
       'o.driver_id IS NULL',
+      `      EXISTS (
+        SELECT 1
+        FROM drivers dispatch_driver
+        JOIN stores dispatch_store ON dispatch_store.id = o.store_id
+        WHERE dispatch_driver.user_id = $1
+          AND dispatch_driver.status = 'active'
+          AND dispatch_driver.availability = 'online'
+          AND NOT EXISTS (
+            SELECT 1
+            FROM orders active_order
+            WHERE active_order.driver_id = dispatch_driver.user_id
+              AND active_order.status IN (
+                'driverAssigned', 'driverGoingToStore', 'driverArrivedStore',
+                'pickedUp', 'driverGoingToCustomer', 'driverArrivedCustomer',
+                'delayed', 'disputed'
+              )
+          )
+          AND dispatch_driver.last_location_at IS NOT NULL
+          AND dispatch_driver.last_location_at >= now() - interval '15 minutes'
+          AND dispatch_driver.last_latitude BETWEEN -90 AND 90
+          AND dispatch_driver.last_longitude BETWEEN -180 AND 180
+          AND dispatch_store.latitude BETWEEN -90 AND 90
+          AND dispatch_store.longitude BETWEEN -180 AND 180
+          AND (
+            6371 * acos(
+              LEAST(1, GREATEST(-1,
+                cos(radians(dispatch_store.latitude)) *
+                cos(radians(dispatch_driver.last_latitude)) *
+                cos(radians(dispatch_driver.last_longitude) - radians(dispatch_store.longitude)) +
+                sin(radians(dispatch_store.latitude)) *
+                sin(radians(dispatch_driver.last_latitude))
+              ))
+            )
+          ) <= 30
+      )`,
       `
       NOT EXISTS (
         SELECT 1
@@ -618,7 +653,7 @@ export class DriverRepository {
 
   /**
    * قبول مهمة: يشترط أن الطلب status='ready' و driver_id IS NULL
-   * و driver status='active' و availability في ('online','busy')
+   * و driver status='active' و availability='online' دون مهام نشطة
    * داخل transaction مع FOR UPDATE لمنع التزامن.
    */
   async acceptOrder(
@@ -627,8 +662,8 @@ export class DriverRepository {
   ): Promise<DriverOrderRow | null> {
     return this.db.transaction(async (client: PoolClient) => {
       // 1) اقفل الطلب
-      const cur = await client.query<{ status: string; driver_id: string | null }>(
-        `SELECT status, driver_id FROM orders WHERE id = $1 FOR UPDATE`,
+      const cur = await client.query<{ status: string; driver_id: string | null; store_id: string }>(
+        `SELECT status, driver_id, store_id FROM orders WHERE id = $1 FOR UPDATE`,
         [orderId],
       );
       const order = cur.rows[0];
@@ -636,11 +671,66 @@ export class DriverRepository {
       if (!['preparing', 'ready'].includes(order.status) || order.driver_id !== null) return null;
 
       // 2) اقفل السائق
-      const drv = await client.query<{ status: string }>(
-        `SELECT status FROM drivers WHERE user_id = $1 FOR UPDATE`,
+      const drv = await client.query<{ status: string; availability: string }>(
+        `SELECT status, availability FROM drivers WHERE user_id = $1 FOR UPDATE`,
         [driverId],
       );
-      if (!drv.rows[0] || drv.rows[0].status !== 'active') return null;
+      // The driver row lock serializes accept attempts for this driver, including
+      // attempts against different orders. A busy driver cannot accept another job.
+      if (
+        !drv.rows[0] ||
+        drv.rows[0].status !== 'active' ||
+        drv.rows[0].availability !== 'online'
+      ) return null;
+
+      // Availability can be stale after an interrupted/legacy flow. Check the
+      // authoritative orders table while still holding the driver row lock.
+      const activeOrder = await client.query<{ id: string }>(
+        `SELECT id
+         FROM orders
+         WHERE driver_id = $1
+           AND status IN (
+             'driverAssigned',
+             'driverGoingToStore',
+             'driverArrivedStore',
+             'pickedUp',
+             'driverGoingToCustomer',
+             'driverArrivedCustomer',
+             'delayed',
+             'disputed'
+           )
+         LIMIT 1`,
+        [driverId],
+      );
+      if (activeOrder.rows.length > 0) return null;
+
+      // Reapply the same 30 km / fresh-location eligibility rule used by Smart Dispatch.
+      const inDispatchRange = await client.query<{ eligible: number }>(
+        `SELECT 1 AS eligible
+         FROM drivers d
+         JOIN stores s ON s.id = $2
+         WHERE d.user_id = $1
+           AND d.status = 'active'
+           AND d.availability = 'online'
+           AND d.last_location_at IS NOT NULL
+           AND d.last_location_at >= now() - interval '15 minutes'
+           AND d.last_latitude BETWEEN -90 AND 90
+           AND d.last_longitude BETWEEN -180 AND 180
+           AND s.latitude BETWEEN -90 AND 90
+           AND s.longitude BETWEEN -180 AND 180
+           AND (
+             6371 * acos(
+               LEAST(1, GREATEST(-1,
+                 cos(radians(s.latitude)) * cos(radians(d.last_latitude)) *
+                 cos(radians(d.last_longitude) - radians(s.longitude)) +
+                 sin(radians(s.latitude)) * sin(radians(d.last_latitude))
+               ))
+             )
+           ) <= 30
+         LIMIT 1`,
+        [driverId, order.store_id],
+      );
+      if (inDispatchRange.rows.length === 0) return null;
 
       // 3) حدّث الطلب
       const upd = await client.query<DriverOrderRow>(
@@ -811,12 +901,14 @@ export class DriverRepository {
         await onDelivered(client, upd.rows[0]);
       }
 
-      // عند التسليم: حرّر السائق
-      if (toStatus === 'delivered') {
+      // عند التسليم أو إلغاء المندوب قبل الاستلام: حرّر السائق.
+      if (toStatus === 'delivered' || toStatus === 'cancelled_by_driver') {
         await client.query(
           `UPDATE drivers SET availability = 'online' WHERE user_id = $1`,
           [driverId],
         );
+      }
+      if (toStatus === 'delivered') {
         await client.query(
           `UPDATE driver_assignments SET status = 'completed' WHERE order_id = $1 AND driver_id = $2 AND status = 'accepted'`,
           [orderId, driverId],
