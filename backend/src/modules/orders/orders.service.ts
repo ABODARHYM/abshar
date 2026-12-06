@@ -377,12 +377,23 @@ export class OrdersService {
     assertTransition(currentStatus, newStatus);
 
     // 4) نفّذ الإلغاء
-    const updated = await this.repo.cancelByCustomer(
-      id,
-      customerId,
-      reasonCode,
-      note,
-    );
+    let updated: OrderRow | null;
+    try {
+      updated = await this.repo.cancelByCustomer(
+        id,
+        customerId,
+        reasonCode,
+        note,
+      );
+    } catch (err) {
+      if ((err as Error).message?.startsWith('Cannot transition from')) {
+        throw new BadRequestException({
+          code: ErrorCode.ValidationFailed,
+          message: 'تغيرت حالة الطلب؛ لا يمكن إلغاؤه من الحالة الحالية',
+        });
+      }
+      throw err;
+    }
 
     if (!updated) {
       throw new NotFoundException({
