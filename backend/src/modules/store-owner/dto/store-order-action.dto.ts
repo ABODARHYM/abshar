@@ -19,9 +19,8 @@ export class StoreCancelOrderDto {
 
 export class RejectOrderDto {
   @ApiPropertyOptional({ example: 'المنتج غير متوفر حاليًا' })
-  @IsOptional()
   @IsString()
   @MinLength(2)
   @MaxLength(300)
-  reason?: string;
+  reason!: string;
 }
