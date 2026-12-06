@@ -397,13 +397,19 @@ export class AdminService {
     userId: string,
     status: string,
   ): Promise<{ status: string }> {
-    const ok = await this.repo.updateDriverStatus(
+    const result = await this.repo.updateDriverStatus(
       userId,
       status,
       actorId,
       actorRoles[0] ?? null,
     );
-    if (!ok) {
+    if (result === 'last_super_admin') {
+      throw new ConflictException({
+        code: ErrorCode.ValidationFailed,
+        message: 'لا يمكن تعطيل آخر حساب مدير عام فعّال في النظام',
+      });
+    }
+    if (!result) {
       throw new NotFoundException({
         code: ErrorCode.NotFound,
         message: 'Driver not found',
