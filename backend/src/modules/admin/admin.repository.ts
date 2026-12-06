@@ -471,8 +471,47 @@ export class AdminRepository {
     status: string,
     actorId: string,
     actorRole: string | null,
-  ): Promise<boolean> {
+  ): Promise<boolean | 'last_super_admin'> {
     return this.db.transaction(async (client) => {
+      // Use the same lock order as updateUserStatus/removeRole so driver management
+      // cannot bypass the last-active-superAdmin invariant or deadlock those paths.
+      await client.query(`SELECT pg_advisory_xact_lock(2026120601)`);
+
+      const target = await client.query<{
+        status: string;
+        is_super_admin: boolean;
+      }>(
+        `SELECT
+           u.status,
+           EXISTS (
+             SELECT 1 FROM user_roles ur
+             JOIN roles r ON r.id = ur.role_id
+             WHERE ur.user_id = u.id AND r.code = 'superAdmin'
+           ) AS is_super_admin
+         FROM users u
+         WHERE u.id = $1 AND u.deleted_at IS NULL
+         FOR UPDATE`,
+        [userId],
+      );
+      if (!target.rows[0]) return false;
+
+      if (
+        target.rows[0].is_super_admin &&
+        target.rows[0].status === 'active' &&
+        status !== 'active'
+      ) {
+        const count = await client.query<{ count: string }>(
+          `SELECT COUNT(*)::text AS count
+           FROM users u
+           JOIN user_roles ur ON ur.user_id = u.id
+           JOIN roles r ON r.id = ur.role_id AND r.code = 'superAdmin'
+           WHERE u.status = 'active' AND u.deleted_at IS NULL`,
+        );
+        if (Number(count.rows[0]?.count ?? 0) <= 1) {
+          return 'last_super_admin';
+        }
+      }
+
       const current = await client.query<{ status: string }>(
         `SELECT status FROM drivers WHERE user_id = $1 FOR UPDATE`,
         [userId],
