@@ -3,7 +3,7 @@ import { authFetch } from '@/lib/auth';
 import { sound } from '@/lib/sounds';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 interface OrderItem {
@@ -59,6 +59,7 @@ export default function OrdersPage() {
   const [activeTab, setActiveTab] = useState<TabKey>('new');
   const [error, setError] = useState('');
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const loadingOrdersRef = useRef(false);
 
   useEffect(() => {
     const token = localStorage.getItem('accessToken');
@@ -86,13 +87,14 @@ export default function OrdersPage() {
 
 
   const loadOrders = async () => {
-    const token = localStorage.getItem('accessToken');
-    if (!token) return;
+    if (loadingOrdersRef.current) return;
+    if (!localStorage.getItem('accessToken')) return;
+    loadingOrdersRef.current = true;
 
     try {
-      const res = await fetch('/api/v1/store-owner/orders?limit=50', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      // Use the shared auth layer so expired access tokens are refreshed
+      // before polling continues instead of dropping the store session.
+      const res = await authFetch('/api/v1/store-owner/orders?limit=50');
 
       if (res.status === 401) {
         router.push('/login');
@@ -123,6 +125,7 @@ export default function OrdersPage() {
       setError('خطأ في الاتصال');
     } finally {
       setLoading(false);
+      loadingOrdersRef.current = false;
     }
   };
 
