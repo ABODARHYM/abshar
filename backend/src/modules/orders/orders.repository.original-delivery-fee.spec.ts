@@ -4,6 +4,7 @@ describe('OrdersRepository original delivery fee', () => {
   it('persists the original pre-coupon fee separately from the customer delivery fee', async () => {
     const client = {
       query: jest.fn()
+        .mockResolvedValueOnce({ rows: [{ id: 'customer-1' }], rowCount: 1 })
         .mockResolvedValueOnce({ rows: [{
           is_active: true, starts_at: null, expires_at: null,
           usage_limit: null, per_user_limit: null, used_count: 0,
@@ -53,7 +54,7 @@ describe('OrdersRepository original delivery fee', () => {
       }],
     });
 
-    const [sql, params] = client.query.mock.calls[1];
+    const [sql, params] = client.query.mock.calls[2];
     expect(String(sql)).toContain('original_delivery_fee');
     expect(String(sql)).toContain('original_delivery_fee_verified');
     expect(String(sql)).toMatch(/TRUE/i);
