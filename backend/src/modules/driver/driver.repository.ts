@@ -757,12 +757,14 @@ export class DriverRepository {
         await onDelivered(client, upd.rows[0]);
       }
 
-      // عند التسليم: حرّر السائق
-      if (toStatus === 'delivered') {
+      // عند التسليم أو إلغاء المندوب قبل الاستلام: حرّر السائق.
+      if (toStatus === 'delivered' || toStatus === 'cancelled_by_driver') {
         await client.query(
           `UPDATE drivers SET availability = 'online' WHERE user_id = $1`,
           [driverId],
         );
+      }
+      if (toStatus === 'delivered') {
         await client.query(
           `UPDATE driver_assignments SET status = 'completed' WHERE order_id = $1 AND driver_id = $2 AND status = 'accepted'`,
           [orderId, driverId],
