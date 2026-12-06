@@ -562,7 +562,7 @@ export class DriverRepository {
 
   /**
    * قبول مهمة: يشترط أن الطلب status='ready' و driver_id IS NULL
-   * و driver status='active' و availability في ('online','busy')
+   * و driver status='active' و availability='online' دون مهام نشطة
    * داخل transaction مع FOR UPDATE لمنع التزامن.
    */
   async acceptOrder(
@@ -584,7 +584,34 @@ export class DriverRepository {
         `SELECT status, availability FROM drivers WHERE user_id = $1 FOR UPDATE`,
         [driverId],
       );
-      if (!drv.rows[0] || drv.rows[0].status !== 'active') return null;
+      // The driver row lock serializes accept attempts for this driver, including
+      // attempts against different orders. A busy driver cannot accept another job.
+      if (
+        !drv.rows[0] ||
+        drv.rows[0].status !== 'active' ||
+        drv.rows[0].availability !== 'online'
+      ) return null;
+
+      // Availability can be stale after an interrupted/legacy flow. Check the
+      // authoritative orders table while still holding the driver row lock.
+      const activeOrder = await client.query<{ id: string }>(
+        `SELECT id
+         FROM orders
+         WHERE driver_id = $1
+           AND status IN (
+             'driverAssigned',
+             'driverGoingToStore',
+             'driverArrivedStore',
+             'pickedUp',
+             'driverGoingToCustomer',
+             'driverArrivedCustomer',
+             'delayed',
+             'disputed'
+           )
+         LIMIT 1`,
+        [driverId],
+      );
+      if (activeOrder.rows.length > 0) return null;
 
       // Reapply the same 30 km / fresh-location eligibility rule used by Smart Dispatch.
       const inDispatchRange = await client.query<{ eligible: number }>(
@@ -783,12 +810,14 @@ export class DriverRepository {
         await onDelivered(client, upd.rows[0]);
       }
 
-      // عند التسليم: حرّر السائق
-      if (toStatus === 'delivered') {
+      // عند التسليم أو إلغاء المندوب قبل الاستلام: حرّر السائق.
+      if (toStatus === 'delivered' || toStatus === 'cancelled_by_driver') {
         await client.query(
           `UPDATE drivers SET availability = 'online' WHERE user_id = $1`,
           [driverId],
         );
+      }
+      if (toStatus === 'delivered') {
         await client.query(
           `UPDATE driver_assignments SET status = 'completed' WHERE order_id = $1 AND driver_id = $2 AND status = 'accepted'`,
           [orderId, driverId],
