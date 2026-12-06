@@ -309,6 +309,31 @@ export class DriverRepository {
     const where: string[] = [
       "o.status IN ('preparing', 'ready')",
       'o.driver_id IS NULL',
+      `      EXISTS (
+        SELECT 1
+        FROM drivers dispatch_driver
+        JOIN stores dispatch_store ON dispatch_store.id = o.store_id
+        WHERE dispatch_driver.user_id = $1
+          AND dispatch_driver.status = 'active'
+          AND dispatch_driver.availability = 'online'
+          AND dispatch_driver.last_location_at IS NOT NULL
+          AND dispatch_driver.last_location_at >= now() - interval '15 minutes'
+          AND dispatch_driver.last_latitude BETWEEN -90 AND 90
+          AND dispatch_driver.last_longitude BETWEEN -180 AND 180
+          AND dispatch_store.latitude BETWEEN -90 AND 90
+          AND dispatch_store.longitude BETWEEN -180 AND 180
+          AND (
+            6371 * acos(
+              LEAST(1, GREATEST(-1,
+                cos(radians(dispatch_store.latitude)) *
+                cos(radians(dispatch_driver.last_latitude)) *
+                cos(radians(dispatch_driver.last_longitude) - radians(dispatch_store.longitude)) +
+                sin(radians(dispatch_store.latitude)) *
+                sin(radians(dispatch_driver.last_latitude))
+              ))
+            )
+          ) <= 30
+      )`,
       `
       NOT EXISTS (
         SELECT 1
@@ -547,7 +572,7 @@ export class DriverRepository {
     return this.db.transaction(async (client: PoolClient) => {
       // 1) اقفل الطلب
       const cur = await client.query<{ status: string; driver_id: string | null }>(
-        `SELECT status, driver_id FROM orders WHERE id = $1 FOR UPDATE`,
+        `SELECT status, driver_id, store_id FROM orders WHERE id = $1 FOR UPDATE`,
         [orderId],
       );
       const order = cur.rows[0];
@@ -556,10 +581,38 @@ export class DriverRepository {
 
       // 2) اقفل السائق
       const drv = await client.query<{ status: string }>(
-        `SELECT status FROM drivers WHERE user_id = $1 FOR UPDATE`,
+        `SELECT status, availability FROM drivers WHERE user_id = $1 FOR UPDATE`,
         [driverId],
       );
       if (!drv.rows[0] || drv.rows[0].status !== 'active') return null;
+
+      // Reapply the same 30 km / fresh-location eligibility rule used by Smart Dispatch.
+      const inDispatchRange = await client.query<{ eligible: number }>(
+        `SELECT 1 AS eligible
+         FROM drivers d
+         JOIN stores s ON s.id = $2
+         WHERE d.user_id = $1
+           AND d.status = 'active'
+           AND d.availability = 'online'
+           AND d.last_location_at IS NOT NULL
+           AND d.last_location_at >= now() - interval '15 minutes'
+           AND d.last_latitude BETWEEN -90 AND 90
+           AND d.last_longitude BETWEEN -180 AND 180
+           AND s.latitude BETWEEN -90 AND 90
+           AND s.longitude BETWEEN -180 AND 180
+           AND (
+             6371 * acos(
+               LEAST(1, GREATEST(-1,
+                 cos(radians(s.latitude)) * cos(radians(d.last_latitude)) *
+                 cos(radians(d.last_longitude) - radians(s.longitude)) +
+                 sin(radians(s.latitude)) * sin(radians(d.last_latitude))
+               ))
+             )
+           ) <= 30
+         LIMIT 1`,
+        [driverId, order.store_id],
+      );
+      if (inDispatchRange.rows.length === 0) return null;
 
       // 3) حدّث الطلب
       const upd = await client.query<DriverOrderRow>(
