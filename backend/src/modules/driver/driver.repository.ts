@@ -555,11 +555,38 @@ export class DriverRepository {
       if (!['preparing', 'ready'].includes(order.status) || order.driver_id !== null) return null;
 
       // 2) اقفل السائق
-      const drv = await client.query<{ status: string }>(
-        `SELECT status FROM drivers WHERE user_id = $1 FOR UPDATE`,
+      const drv = await client.query<{ status: string; availability: string }>(
+        `SELECT status, availability FROM drivers WHERE user_id = $1 FOR UPDATE`,
         [driverId],
       );
-      if (!drv.rows[0] || drv.rows[0].status !== 'active') return null;
+      // The driver row lock serializes accept attempts for this driver, including
+      // attempts against different orders. A busy driver cannot accept another job.
+      if (
+        !drv.rows[0] ||
+        drv.rows[0].status !== 'active' ||
+        drv.rows[0].availability !== 'online'
+      ) return null;
+
+      // Availability can be stale after an interrupted/legacy flow. Check the
+      // authoritative orders table while still holding the driver row lock.
+      const activeOrder = await client.query<{ id: string }>(
+        `SELECT id
+         FROM orders
+         WHERE driver_id = $1
+           AND status IN (
+             'driverAssigned',
+             'driverGoingToStore',
+             'driverArrivedStore',
+             'pickedUp',
+             'driverGoingToCustomer',
+             'driverArrivedCustomer',
+             'delayed',
+             'disputed'
+           )
+         LIMIT 1`,
+        [driverId],
+      );
+      if (activeOrder.rows.length > 0) return null;
 
       // 3) حدّث الطلب
       const upd = await client.query<DriverOrderRow>(
