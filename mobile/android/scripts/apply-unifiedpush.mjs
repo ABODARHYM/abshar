@@ -130,13 +130,54 @@ if (!fs.existsSync(activityPath)) {
 if (activityPath.endsWith('.java')) {
   let source = fs.readFileSync(activityPath, 'utf8');
   if (!source.includes('AbsherPushPlugin.class')) {
-    source = source.replace(/import com\.getcapacitor\.BridgeActivity;/,
-      `import com.getcapacitor.BridgeActivity;\nimport ${appId}.AbsherPushPlugin;\nimport android.os.Bundle;\nimport android.content.Intent;`);
-    source = source.replace(/extends BridgeActivity\s*\{/, `extends BridgeActivity {
+    source = source.replace(/import com\\.getcapacitor\\.BridgeActivity;/,
+      `import com.getcapacitor.BridgeActivity;\\nimport ${appId}.AbsherPushPlugin;\\nimport android.os.Bundle;\\nimport android.content.Intent;\\nimport android.os.Handler;\\nimport android.os.Looper;\\nimport android.webkit.WebView;`);
+    source = source.replace(/extends BridgeActivity\\s*\\{/, `extends BridgeActivity {
+    private final Handler absherRecoveryHandler = new Handler(Looper.getMainLooper());
+    private int absherRecoveryChecks = 0;
+    private final Runnable absherRecoveryCheck = new Runnable() {
+        @Override
+        public void run() {
+            if (absherRecoveryChecks++ >= 18 || getBridge() == null || getBridge().getWebView() == null) {
+                absherRecoveryHandler.removeCallbacks(this);
+                return;
+            }
+            WebView webView = getBridge().getWebView();
+            webView.evaluateJavascript(
+                "(function(){if(!navigator.onLine)return 'RETRY';if(document.readyState!=='complete')return 'WAIT';var t=(document.body&&document.body.innerText)||'';if(!t.trim())return 'WAIT';return /APPLICATION LOADING|SERVICE WAKING UP|START BUILDING ON RENDER TODAY|ERR_INTERNET_DISCONNECTED|Web page not available|net::ERR_/i.test(t)?'RETRY':'READY';})()",
+                value -> {
+                    if ("\\\"RETRY\\\"".equals(value)) {
+                        webView.reload();
+                        absherRecoveryHandler.postDelayed(absherRecoveryCheck, 5000);
+                    } else if ("\\\"WAIT\\\"".equals(value)) {
+                        absherRecoveryHandler.postDelayed(absherRecoveryCheck, 2000);
+                    } else {
+                        absherRecoveryChecks = 0;
+                        absherRecoveryHandler.removeCallbacks(absherRecoveryCheck);
+                    }
+                }
+            );
+        }
+    };
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        registerPlugin(${'AbsherPushPlugin'}.class);
+        registerPlugin(AbsherPushPlugin.class);
         super.onCreate(savedInstanceState);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        absherRecoveryHandler.removeCallbacks(absherRecoveryCheck);
+        absherRecoveryChecks = 0;
+        absherRecoveryHandler.postDelayed(absherRecoveryCheck, 2500);
+    }
+
+    @Override
+    public void onPause() {
+        absherRecoveryHandler.removeCallbacks(absherRecoveryCheck);
+        super.onPause();
     }
 
     @Override
