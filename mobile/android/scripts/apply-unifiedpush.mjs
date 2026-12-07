@@ -146,10 +146,10 @@ if (activityPath.endsWith('.java')) {
             webView.evaluateJavascript(
                 "(function(){if(!navigator.onLine)return 'RETRY';if(document.readyState!=='complete')return 'WAIT';var t=(document.body&&document.body.innerText)||'';if(!t.trim())return 'WAIT';return /APPLICATION LOADING|SERVICE WAKING UP|START BUILDING ON RENDER TODAY|ERR_INTERNET_DISCONNECTED|Web page not available|net::ERR_/i.test(t)?'RETRY':'READY';})()",
                 value -> {
-                    if ("\\"RETRY\\"".equals(value)) {
+                    if (value != null && value.contains("RETRY")) {
                         webView.reload();
                         absherRecoveryHandler.postDelayed(absherRecoveryCheck, 5000);
-                    } else if ("\\"WAIT\\"".equals(value)) {
+                    } else if (value != null && value.contains("WAIT")) {
                         absherRecoveryHandler.postDelayed(absherRecoveryCheck, 2000);
                     } else {
                         absherRecoveryChecks = 0;
