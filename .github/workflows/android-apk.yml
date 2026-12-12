@@ -10,7 +10,6 @@ on:
       - "apps/store/public/icons/icon-512.png"
       - "apps/driver/public/icons/icon-512.png"
       - "apps/admin/public/icons/icon-512.png"
-      - "apps/**/next.config.mjs"
       - "apps/**/package.json"
       - "apps/driver/src/app/login/page.tsx"
       - "apps/**/src/lib/push.ts"
@@ -24,6 +23,7 @@ on:
     branches:
       - main
       - feat/android-apk-builds-20261204
+      - feat/instant-app-startup-staging-20261212
     paths:
       - ".github/workflows/android-apk.yml"
       - "mobile/android/**"
@@ -31,6 +31,7 @@ on:
       - "apps/store/public/icons/icon-512.png"
       - "apps/driver/public/icons/icon-512.png"
       - "apps/admin/public/icons/icon-512.png"
+      - "apps/**/next.config.mjs"
 
 permissions:
   contents: read
