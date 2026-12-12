@@ -131,12 +131,54 @@ if (activityPath.endsWith('.java')) {
   let source = fs.readFileSync(activityPath, 'utf8');
   if (!source.includes('AbsherPushPlugin.class')) {
     source = source.replace(/import com\.getcapacitor\.BridgeActivity;/,
-      `import com.getcapacitor.BridgeActivity;\nimport ${appId}.AbsherPushPlugin;\nimport android.os.Bundle;\nimport android.content.Intent;`);
+      `import com.getcapacitor.BridgeActivity;\nimport ${appId}.AbsherPushPlugin;\nimport android.os.Bundle;\nimport android.content.Intent;\nimport android.os.Handler;\nimport android.os.Looper;\nimport android.webkit.WebView;`);
     source = source.replace(/extends BridgeActivity\s*\{/, `extends BridgeActivity {
+    private final Handler absherRecoveryHandler = new Handler(Looper.getMainLooper());
+    private int absherRecoveryChecks = 0;
+    private final Runnable absherRecoveryCheck = new Runnable() {
+        @Override public void run() {
+            if (absherRecoveryChecks++ >= 60) {
+                absherRecoveryHandler.removeCallbacks(this);
+                return;
+            }
+            if (getBridge() == null || getBridge().getWebView() == null) {
+                absherRecoveryHandler.postDelayed(this, 1000);
+                return;
+            }
+            WebView webView = getBridge().getWebView();
+            webView.evaluateJavascript(
+                "(function(){var t=(document.body&&document.body.innerText)||'';if(document.title==='ABSHER_RECOVERY')return 'OVERLAY';if(document.readyState!=='complete'||!t.trim())return 'WAIT';if(!navigator.onLine||/APPLICATION LOADING|SERVICE WAKING UP|START BUILDING ON RENDER TODAY|ERR_INTERNET_DISCONNECTED|Web page not available|net::ERR_/i.test(t)){document.open();document.write('<!doctype html><html lang=\\"ar\\" dir=\\"rtl\\"><head><meta name=\\"viewport\\" content=\\"width=device-width,initial-scale=1\\"><title>ABSHER_RECOVERY</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#101827;color:#fff;font-family:Arial,sans-serif;text-align:center;padding:24px}.brand{font-size:30px;font-weight:900;color:#fff}.dot{width:9px;height:9px;border-radius:50%;background:#e11d48;display:inline-block;margin:0 5px;animation:p 1s infinite alternate}@keyframes p{to{opacity:.2}}p{color:#d1d5db;font-size:16px}small{color:#9ca3af}</style></head><body><main><div class=\\"brand\\">أبشر بي</div><p>جارٍ الاتصال بخدمات أبشر بي<span class=\\"dot\\"></span></p><small>يرجى الانتظار، سنعيد المحاولة تلقائياً</small></main></body></html>');document.close();return 'OVERLAY';}return 'READY';})()",
+                value -> {
+                    if (value != null && value.contains("OVERLAY")) {
+                        absherRecoveryHandler.postDelayed(() -> webView.reload(), 5000);
+                        absherRecoveryHandler.postDelayed(this, 6000);
+                    } else if (value != null && value.contains("WAIT")) {
+                        absherRecoveryHandler.postDelayed(this, 2000);
+                    } else {
+                        absherRecoveryChecks = 0;
+                        absherRecoveryHandler.removeCallbacks(this);
+                    }
+                }
+            );
+        }
+    };
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        registerPlugin(${'AbsherPushPlugin'}.class);
+        registerPlugin(AbsherPushPlugin.class);
         super.onCreate(savedInstanceState);
+    }
+
+    @Override public void onResume() {
+        super.onResume();
+        absherRecoveryHandler.removeCallbacks(absherRecoveryCheck);
+        absherRecoveryChecks = 0;
+        absherRecoveryHandler.postDelayed(absherRecoveryCheck, 1000);
+    }
+
+    @Override public void onPause() {
+        absherRecoveryHandler.removeCallbacks(absherRecoveryCheck);
+        super.onPause();
     }
 
     @Override
