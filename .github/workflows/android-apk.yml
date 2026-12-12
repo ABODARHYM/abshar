@@ -154,11 +154,11 @@ jobs:
           test -n "$ANDROID_KEYSTORE_PASSWORD"
           test -n "$ANDROID_KEY_ALIAS"
           test -n "$ANDROID_KEY_PASSWORD"
-          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/absher-bi-release.jks"
+          ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/absher-bi-release.jks"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
           chmod 600 "$ANDROID_KEYSTORE_PATH"
           keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" -storepass:env ANDROID_KEYSTORE_PASSWORD >/dev/null
-          export ANDROID_KEYSTORE_PATH
+          printf 'ANDROID_KEYSTORE_PATH=%s\\n' "$ANDROID_KEYSTORE_PATH" >> "$GITHUB_ENV"
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const file = 'android/app/build.gradle';
