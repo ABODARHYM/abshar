@@ -18,10 +18,12 @@ on:
       - "apps/**/src/components/PWARegister.tsx"
       - "apps/**/src/hooks/useNotifications.ts"
       - "apps/**/src/app/layout.tsx"
+      - "apps/**/next.config.mjs"
   push:
     branches:
       - main
       - feat/android-apk-builds-20261204
+      - feat/instant-app-startup-staging-20261212
     paths:
       - ".github/workflows/android-apk.yml"
       - "mobile/android/**"
@@ -29,6 +31,7 @@ on:
       - "apps/store/public/icons/icon-512.png"
       - "apps/driver/public/icons/icon-512.png"
       - "apps/admin/public/icons/icon-512.png"
+      - "apps/**/next.config.mjs"
 
 permissions:
   contents: read
@@ -49,22 +52,22 @@ jobs:
             label: Customer
             app_id: com.absherbi.customer
             app_name: "Absher BI Customer"
-            url: https://absher-bi-customer-production.onrender.com
+            url: ${{ (github.ref == 'refs/heads/feat/instant-app-startup-staging-20261212' || github.head_ref == 'feat/instant-app-startup-staging-20261212') && 'https://absher-bi-customer-staging-git-f-c8e3a3-abodarhym2004s-projects.vercel.app' || 'https://absher-bi-customer-production.onrender.com' }}
           - role: store
             label: Store
             app_id: com.absherbi.store
             app_name: "Absher BI Store"
-            url: https://absher-bi-store-production.onrender.com
+            url: ${{ (github.ref == 'refs/heads/feat/instant-app-startup-staging-20261212' || github.head_ref == 'feat/instant-app-startup-staging-20261212') && 'https://absher-bi-store-staging-git-feat-c119aa-abodarhym2004s-projects.vercel.app' || 'https://absher-bi-store-production.onrender.com' }}
           - role: driver
             label: Driver
             app_id: com.absherbi.driver
             app_name: "Absher BI Driver"
-            url: https://absher-bi-driver-production.onrender.com
+            url: ${{ (github.ref == 'refs/heads/feat/instant-app-startup-staging-20261212' || github.head_ref == 'feat/instant-app-startup-staging-20261212') && 'https://absher-bi-driver-staging-git-fea-cd66ce-abodarhym2004s-projects.vercel.app' || 'https://absher-bi-driver-production.onrender.com' }}
           - role: admin
             label: Admin
             app_id: com.absherbi.admin
             app_name: "Absher BI Admin"
-            url: https://absher-bi-admin-production.onrender.com
+            url: ${{ (github.ref == 'refs/heads/feat/instant-app-startup-staging-20261212' || github.head_ref == 'feat/instant-app-startup-staging-20261212') && 'https://absher-bi-admin-staging-git-feat-65f652-abodarhym2004s-projects.vercel.app' || 'https://absher-bi-admin-production.onrender.com' }}
 
     steps:
       - name: Checkout
@@ -185,6 +188,27 @@ jobs:
           fs.writeFileSync(file, gradle);
           if (!gradle.includes('signingConfig signingConfigs.release')) {
             throw new Error('Release signing configuration was not applied');
+          }
+          NODE
+
+      - name: Isolate PR APKs from installed production apps
+        if: github.event_name == 'pull_request'
+        working-directory: mobile/android/android
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const gradleFile = 'app/build.gradle';
+          let gradle = fs.readFileSync(gradleFile, 'utf8');
+          if (!/buildTypes\s*\{/.test(gradle)) throw new Error('Android buildTypes block was not found');
+          if (!gradle.includes('applicationIdSuffix ".staging"')) {
+            gradle = gradle.replace(/buildTypes\s*\{/, match => `${match}\n        debug { applicationIdSuffix ".staging" }`);
+          }
+          fs.writeFileSync(gradleFile, gradle);
+          const stringsFile = 'app/src/main/res/values/strings.xml';
+          if (fs.existsSync(stringsFile)) {
+            let strings = fs.readFileSync(stringsFile, 'utf8');
+            strings = strings.replace(/(<string name="app_name">)([\s\S]*?)(<\/string>)/, '$1$2 (اختبار)$3');
+            fs.writeFileSync(stringsFile, strings);
           }
           NODE
 
