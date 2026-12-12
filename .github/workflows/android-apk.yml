@@ -191,6 +191,27 @@ jobs:
           }
           NODE
 
+      - name: Isolate PR APKs from installed production apps
+        if: github.event_name == 'pull_request'
+        working-directory: mobile/android/android
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const gradleFile = 'app/build.gradle';
+          let gradle = fs.readFileSync(gradleFile, 'utf8');
+          if (!/buildTypes\\s*\\{/.test(gradle)) throw new Error('Android buildTypes block was not found');
+          if (!gradle.includes('applicationIdSuffix ".staging"')) {
+            gradle = gradle.replace(/buildTypes\\s*\\{/, match => `${match}\\n        debug { applicationIdSuffix ".staging" }`);
+          }
+          fs.writeFileSync(gradleFile, gradle);
+          const stringsFile = 'app/src/main/res/values/strings.xml';
+          if (fs.existsSync(stringsFile)) {
+            let strings = fs.readFileSync(stringsFile, 'utf8');
+            strings = strings.replace(/(<string name="app_name">)([\\s\\S]*?)(<\\/string>)/, '$1$2 (اختبار)$3');
+            fs.writeFileSync(stringsFile, strings);
+          }
+          NODE
+
       - name: Build debug APK for pull-request validation
         if: github.event_name == 'pull_request'
         working-directory: mobile/android/android
