@@ -137,8 +137,12 @@ if (activityPath.endsWith('.java')) {
     private int absherRecoveryChecks = 0;
     private final Runnable absherRecoveryCheck = new Runnable() {
         @Override public void run() {
-            if (absherRecoveryChecks++ >= 18 || getBridge() == null || getBridge().getWebView() == null) {
+            if (absherRecoveryChecks++ >= 60) {
                 absherRecoveryHandler.removeCallbacks(this);
+                return;
+            }
+            if (getBridge() == null || getBridge().getWebView() == null) {
+                absherRecoveryHandler.postDelayed(this, 1000);
                 return;
             }
             WebView webView = getBridge().getWebView();
