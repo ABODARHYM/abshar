@@ -158,7 +158,8 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
           chmod 600 "$ANDROID_KEYSTORE_PATH"
           keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" -storepass:env ANDROID_KEYSTORE_PASSWORD >/dev/null
-          echo "ANDROID_KEYSTORE_PATH=$ANDROID_KEYSTORE_PATH" >> "$GITHUB_ENV"
+          cp "$ANDROID_KEYSTORE_PATH" android/app/release-key.jks
+          chmod 600 android/app/release-key.jks
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const file = 'android/app/build.gradle';
@@ -171,7 +172,7 @@ jobs:
             const signing = `
               signingConfigs {
                   release {
-                      storeFile file(System.getenv('ANDROID_KEYSTORE_PATH'))
+                      storeFile file('release-key.jks')
                       storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
                       keyAlias System.getenv('ANDROID_KEY_ALIAS')
                       keyPassword System.getenv('ANDROID_KEY_PASSWORD')
