@@ -222,7 +222,9 @@ jobs:
           else
             APK="mobile/android/android/app/build/outputs/apk/release/app-release.apk"
             OUT="dist/absher-bi-$APP_ROLE-release.apk"
-            apksigner verify --verbose --print-certs "$APK"
+            APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+            test -x "$APKSIGNER"
+            "$APKSIGNER" verify --verbose --print-certs "$APK"
           fi
           test -s "$APK"
           cp "$APK" "$OUT"
