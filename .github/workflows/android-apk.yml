@@ -118,7 +118,7 @@ jobs:
               allowNavigation: [url.hostname]
             }
           };
-          fs.writeFileSync('capacitor.config.json', JSON.stringify(config, null, 2) + '\n');
+          fs.writeFileSync('capacitor.config.json', JSON.stringify(config, null, 2) + '\\n');
           NODE
 
       - name: Generate Android project
@@ -137,21 +137,92 @@ jobs:
           APP_ROLE: ${{ matrix.role }}
         run: node scripts/create-icons.mjs
 
-      - name: Build debug APK
+      # Pull requests build an unsigned-key debug variant; repository secrets are not
+      # available to forked PRs. All trusted runs produce a release APK signed by the
+      # repository's protected Android release keystore.
+      - name: Configure protected release signing
+        if: github.event_name != 'pull_request'
+        working-directory: mobile/android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/absher-bi-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          chmod 600 "$ANDROID_KEYSTORE_PATH"
+          keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" -storepass:env ANDROID_KEYSTORE_PASSWORD >/dev/null
+          export ANDROID_KEYSTORE_PATH
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const file = 'android/app/build.gradle';
+          let gradle = fs.readFileSync(file, 'utf8');
+          if (!/android\\s*\\{/.test(gradle)) throw new Error('Android Gradle block not found');
+          if (!/buildTypes\\s*\\{\\s*release\\s*\\{/.test(gradle)) {
+            throw new Error('Generated release build type not found');
+          }
+          if (!gradle.includes('signingConfigs.release')) {
+            const signing = `
+              signingConfigs {
+                  release {
+                      storeFile file(System.getenv('ANDROID_KEYSTORE_PATH'))
+                      storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                      keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                      keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+                  }
+              }
+          `;
+            gradle = gradle.replace(/buildTypes\\s*\\{/, signing + '\\n            buildTypes {');
+            gradle = gradle.replace(/(buildTypes\\s*\\{\\s*release\\s*\\{)/, '$1\\n            signingConfig signingConfigs.release');
+          }
+          fs.writeFileSync(file, gradle);
+          if (!gradle.includes('signingConfig signingConfigs.release')) {
+            throw new Error('Release signing configuration was not applied');
+          }
+          NODE
+
+      - name: Build debug APK for pull-request validation
+        if: github.event_name == 'pull_request'
         working-directory: mobile/android/android
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
 
-      - name: Rename APK
+      - name: Build signed release APK
+        if: github.event_name != 'pull_request'
+        working-directory: mobile/android/android
         run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+
+      - name: Verify and stage APK
+        env:
+          APP_ROLE: ${{ matrix.role }}
+        run: |
+          set -euo pipefail
           mkdir -p dist
-          cp "mobile/android/android/app/build/outputs/apk/debug/app-debug.apk" "dist/absher-bi-${{ matrix.role }}-debug.apk"
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            APK="mobile/android/android/app/build/outputs/apk/debug/app-debug.apk"
+            OUT="dist/absher-bi-$APP_ROLE-debug.apk"
+          else
+            APK="mobile/android/android/app/build/outputs/apk/release/app-release.apk"
+            OUT="dist/absher-bi-$APP_ROLE-release.apk"
+            apksigner verify --verbose --print-certs "$APK"
+          fi
+          test -s "$APK"
+          cp "$APK" "$OUT"
+          sha256sum "$OUT"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: absher-bi-${{ matrix.role }}-apk
+          name: absher-bi-${{ matrix.role }}-${{ github.event_name == 'pull_request' && 'debug' || 'release' }}-apk
           path: dist/*.apk
           if-no-files-found: error
           retention-days: 30
