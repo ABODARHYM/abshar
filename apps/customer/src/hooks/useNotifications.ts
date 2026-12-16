@@ -42,7 +42,12 @@ export function useNotifications(opts: {
     const base = process.env.NEXT_PUBLIC_WS_URL || 'http://localhost:3000';
 
     const s = io(`${base}/notifications`, {
-      auth: { token, userId, role },
+      // Use the latest access token whenever Socket.IO reconnects after expiry or network loss.
+      auth: (callback) => callback({
+        token: localStorage.getItem('accessToken') || token,
+        userId,
+        role,
+      }),
       transports: ['websocket'],
       reconnection: true,
       reconnectionDelay: 1000,
