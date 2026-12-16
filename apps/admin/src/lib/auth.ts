@@ -1,4 +1,11 @@
 const API = '/api/v1';
+const AUTH_KEYS = ['accessToken', 'refreshToken', 'user'] as const;
+
+/** Clear authentication data only; preserve app preferences and other local settings. */
+function clearSession(): void {
+  for (const key of AUTH_KEYS) localStorage.removeItem(key);
+}
+
 
 let refreshing: Promise<string | null> | null = null;
 
@@ -17,7 +24,7 @@ async function refreshToken(): Promise<string | null> {
       });
 
       if (!res.ok) {
-        localStorage.clear();
+        clearSession();
         return null;
       }
 
@@ -59,7 +66,7 @@ export async function authFetch(url: string, options: RequestInit = {}): Promise
       res = await fetch(url, { ...options, headers });
     } else {
       if (typeof window !== 'undefined') {
-        localStorage.clear();
+        clearSession();
         window.location.href = '/login';
       }
     }
