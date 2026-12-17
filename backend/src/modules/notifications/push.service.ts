@@ -108,7 +108,16 @@ export class PushService {
         // Never log or persist subscription endpoints, provider URLs, or raw error bodies.
         this.logger.warn(`Push delivery failed: ${reason}`);
         if (statusCode === 410 || statusCode === 404) {
-          await this.repo.removePushSubscription(userId, sub.endpoint);
+          // Expired endpoints should be deactivated, but a transient database
+          // failure during cleanup must not reject Promise.all and discard
+          // successful deliveries from the other devices.
+          try {
+            await this.repo.removePushSubscription(userId, sub.endpoint);
+          } catch {
+            this.logger.warn('Could not deactivate expired push subscription');
+            failedEndpoints.push(sub.endpoint);
+            failureReasons.push('Subscription cleanup failed');
+          }
         } else {
           failedEndpoints.push(sub.endpoint);
           failureReasons.push(reason);
